@@ -4,6 +4,7 @@ import "../../common/PortalPageHeader.css";
 import { clearSessionPreservingLanguages } from '../../../i18n/languagePreferences';
 import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
 import "./UserDashboard.css";
+import "./UserMenuTabs.css";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import axiosInstance, { API_BASE_URL } from "../../../axiosConfig";
 import { logoIcon } from "../../../assets/brandAssets";
@@ -48,7 +49,6 @@ import axios from "axios";
 import socketService from "../../../services/socketService";
 import LocationNoticeToast from "../../common/LocationNoticeToast";
 import { useUserTranslation } from "../../../i18n/LanguageContext";
-import { translationService } from "../../../i18n/translationService";
 import { LanguageSelector } from "../../common/LanguageSelector";
 import AiChatPopup from "./components/AiChatPopup";
 import ChatButton from "./components/ChatButton";
@@ -95,7 +95,6 @@ const getAiChatLanguage = (language) => {
 };
 
 const AI_CHAT_ENDPOINT = `${API_BASE_URL}/api/ai-chat/send-message`;
-const TRANSLATION_ERROR_PATTERN = /please select two distinct languages|invalid language pair|translation failed/i;
 const CONSULTANTS_TAB_ID = "Live Chat";
 
 const normalizeDashboardTab = (tab) => {
@@ -115,16 +114,6 @@ const normalizeDashboardTab = (tab) => {
   }
 
   return value || "Chat";
-};
-
-const isEnglishLanguage = (language) =>
-  String(language || 'en-IN').split('-')[0].toLowerCase() === 'en';
-
-const isUsableTranslation = (translated, original) => {
-  const value = typeof translated === 'string' ? translated.trim() : '';
-  return Boolean(value && !TRANSLATION_ERROR_PATTERN.test(value))
-    ? value
-    : original;
 };
 
 export default function UserDashboard() {
@@ -546,6 +535,7 @@ export default function UserDashboard() {
       try {
         const { data } = await axiosInstance.get("/api/ai-chat/history");
 
+        if (data.success) setAiChatLimitReached(Boolean(data.chatLimitReached));
         if (data.success && Array.isArray(data.history) && data.history.length > 0) {
           const loadedMessages = data.history.map((msg, index) => ({
             id: Date.now() + index,
@@ -556,7 +546,6 @@ export default function UserDashboard() {
             consultants: msg.consultants || [],
           }));
           setChatMessages(loadedMessages);
-          setAiChatLimitReached(Boolean(data.chatLimitReached));
           if (data.sessionId) {
             setAiSessionId(data.sessionId);
           }
@@ -597,6 +586,7 @@ export default function UserDashboard() {
         });
        if (response.data?.success) {
   const aiReply = getAiReplyFromResponse(response.data);
+  setAiChatLimitReached(Boolean(response.data?.data?.chatLimitReached));
   const nextSessionId = getAiSessionIdFromResponse(response.data);
 
   if (nextSessionId) {
@@ -635,27 +625,11 @@ export default function UserDashboard() {
   // re-trigger after the user has already responded.
  const sendChat = async (text) => {
   const trimmed = (text || "").trim();
-  if (!trimmed) return;
-
-  let localizedUserText = trimmed;
-  // English is the default AI-chat language. Preserve exactly what the user
-  // typed unless they explicitly select a different dashboard language.
-  if (!isEnglishLanguage(selectedLang)) {
-    try {
-      const translated = await translationService.translate(
-        trimmed,
-        selectedLang,
-        'auto',
-      );
-      localizedUserText = isUsableTranslation(translated, trimmed);
-    } catch (error) {
-      console.warn('[AI-CHAT] outgoing translation failed:', error?.message || error);
-    }
-  }
+  if (!trimmed || isLoading || aiChatLimitReached) return;
 
   const userMessage = {
     id: Date.now(),
-    text: localizedUserText,
+    text: trimmed,
     sender: "user",
   };
 
@@ -689,21 +663,6 @@ export default function UserDashboard() {
 
     if (response.data && response.data.success) {
       const aiReply = getAiReplyFromResponse(response.data);
-      const serverLocalizedUserMessage =
-        response.data?.data?.localizedUserMessage?.trim();
-
-      if (
-        !isEnglishLanguage(selectedLang) &&
-        serverLocalizedUserMessage &&
-        !TRANSLATION_ERROR_PATTERN.test(serverLocalizedUserMessage)
-      ) {
-        setChatMessages((prev) => prev.map((item) =>
-          item.id === userMessage.id
-            ? { ...item, text: serverLocalizedUserMessage }
-            : item
-        ));
-      }
-
       if (!aiReply) {
         throw new Error("AI reply missing in response");
       }
@@ -729,6 +688,11 @@ export default function UserDashboard() {
     }
   } catch (error) {
     console.error("AI Chat error:", error?.response?.data || error.message);
+    if (error.response?.data?.code === 'AI_CHAT_LIMIT_REACHED') {
+      setAiChatLimitReached(true);
+      return;
+    }
+
 
     const errorMessage = {
       id: Date.now() + 1,
@@ -759,42 +723,6 @@ export default function UserDashboard() {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
-    }
-  };
-
-  const handleLangChange = async (newLang) => {
-    if (isLoading) return;
-    // sync with the global i18n context (strip -IN/-US suffix → base code)
-    setLang(newLang);
-    setIsLoading(true);
-    try {
-      await axiosInstance.delete(`${API_BASE_URL}/api/ai-chat/my-history`);
-    } catch (_) {}
-    setAiSessionId(null);
-    setAiChatLimitReached(false);
-    setNewMessage("");
-    setChatMessages([]);
-    try {
-      const response = await axiosInstance.post(AI_CHAT_ENDPOINT, {
-        message: "__humaelio_ai_opening__",
-        kind: "opening",
-        history: [],
-        language: getAiChatLanguage(newLang),
-      });
-      if (response.data?.success) {
-        const nextSessionId = getAiSessionIdFromResponse(response.data);
-        if (nextSessionId) setAiSessionId(nextSessionId);
-        setChatMessages([{
-          id: Date.now(),
-          text: getAiReplyFromResponse(response.data),
-          sender: "ai",
-          quickReplies: getAiQuickRepliesFromResponse(response.data),
-        }]);
-      }
-    } catch (err) {
-      console.warn("[AI-CHAT] lang change kickoff failed:", err.message);
-    } finally {
-      setIsLoading(false);
     }
   };
 

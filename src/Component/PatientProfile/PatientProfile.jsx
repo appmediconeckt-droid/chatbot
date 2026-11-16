@@ -891,7 +891,7 @@ const PatientProfile = () => {
           <div className="patient-profile-modal-container" onClick={(e) => e.stopPropagation()}>
             <div className="patient-profile-modal-header">
               <h3>{t('profile.editProfile')}</h3>
-              <button className="close-modal" onClick={handleCancelEdit}>
+              <button type="button" className="patient-profile-modal-close" aria-label="Close edit profile" onClick={handleCancelEdit}>
                 ×
               </button>
             </div>

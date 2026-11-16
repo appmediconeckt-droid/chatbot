@@ -1,6 +1,6 @@
 import { usePortalTranslator, usePortalLocale, PortalTemplate, PortalText, PortalElement } from "../../common/PortalTranslation";
 import socketService from "../../../services/socketService";
-import { getDoctorDashboardSummary, getTodayCompletedAppointments, getTodayActiveAppointments } from './doctorDashboardSummary.js';
+import { getDoctorDashboardSummary, getTodayCompletedAppointments, getTodayCancelledAppointments, getActiveAppointmentQueue } from './doctorDashboardSummary.js';
 import { getConsultationDurationMs } from '../AppointmentList/appointmentListSummary.js';
 import { getPatientAvailability } from '../appointmentFeed.js';
 import { normalizeApiList, getAppointmentSource, getAppointmentApiId, loadDoctorAppointmentFeed, formatBookedAppointmentTime, getAppointmentSchedule, normalizeAvailabilityRanges, getAppointmentStatusUrl, isAppointmentSlotExpired, getCancelledAppointmentHistory, getAppointmentCancellationState, shouldShowStartConsultation, canStartConsultation, isBookedAppointmentStartTimeReached } from "../appointmentFeed.js";
@@ -3126,7 +3126,7 @@ const DoctorDashboard = () => {
       } catch (availabilityError) {
         console.warn("Doctor availability schedules could not be loaded:", availabilityError);
       }
-      const todayAppointments = getTodayActiveAppointments(appointmentList);
+      const todayAppointments = getActiveAppointmentQueue(appointmentList);
 
       todayAppointments.sort((a, b) => {
         const isEmergA = String(a?.priority || "").toLowerCase() === "emergency" || a?.isEmergency;
@@ -3798,7 +3798,7 @@ const DoctorDashboard = () => {
   const breakRemainingMs = getBreakRemainingMs();
   const visibleAppointments = appointments.filter((appt) => !isAppointmentSlotExpired(appt, now));
   const skippedAppointments = visibleAppointments.filter((appt) => appt.status === "skipped");
-  const visibleCancelledAppointments = getCancelledAppointmentHistory([
+  const visibleCancelledAppointments = getTodayCancelledAppointments([
     ...appointments.filter((appt) => appt.id !== activeAppt?.id),
     ...cancelledAppointments,
   ], now);

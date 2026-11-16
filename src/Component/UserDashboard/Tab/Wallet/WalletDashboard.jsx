@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import axiosInstance from '../../../../axiosConfig';
 import { useUserTranslation } from '../../../../i18n/LanguageContext';
 import html2pdf from 'html2pdf.js';
+import { getRecordedWalletTransactions } from '../../../../utils/walletTransactions.js';
 import './WalletDashboard.css';
 
 const RAZORPAY_SCRIPT_ID = 'razorpay-checkout-script';
@@ -43,6 +44,7 @@ const WalletDashboard = ({ userData }) => {
     const [paymentNotice, setPaymentNotice] = useState('');
     const [paymentConfig, setPaymentConfig] = useState(null);
     const [transactions, setTransactions] = useState([]);
+    const recordedTransactions = getRecordedWalletTransactions(transactions);
     const [spendingSummary, setSpendingSummary] = useState({ total: 0, breakdown: [] });
     const [loading, setLoading] = useState(false);
     const [downloadLoading, setDownloadLoading] = useState(false);
@@ -168,13 +170,13 @@ const WalletDashboard = ({ userData }) => {
     const handleDownloadReport = async () => {
         setDownloadLoading(true);
         try {
-            if (transactions.length === 0) {
+            if (recordedTransactions.length === 0) {
                 alert('No transactions found for the selected date range.');
                 return;
             }
             // Generate HTML report
-            const totalCredit = transactions.filter(tx => tx.type === 'credit').reduce((acc, tx) => acc + tx.amount, 0);
-            const totalDebit = transactions.filter(tx => tx.type === 'debit').reduce((acc, tx) => acc + tx.amount, 0);
+            const totalCredit = recordedTransactions.filter(tx => tx.type === 'credit').reduce((acc, tx) => acc + tx.amount, 0);
+            const totalDebit = recordedTransactions.filter(tx => tx.type === 'debit').reduce((acc, tx) => acc + tx.amount, 0);
             const statementPhone = [
                 userData?.phone,
                 userData?.phoneNumber,
@@ -271,7 +273,7 @@ const WalletDashboard = ({ userData }) => {
                             </tr>
                         </thead>
                         <tbody>
-                            ${transactions.map((tx, idx) => `
+                            ${recordedTransactions.map((tx, idx) => `
                                 <tr style="background: ${idx % 2 === 0 ? '#f8f9ff' : 'white'};">
                                     <td style="padding: 10px; border: 1px solid #ddd;">${new Date(tx.createdAt).toLocaleDateString()}</td>
                                     <td style="padding: 10px; border: 1px solid #ddd; color: ${tx.type === 'credit' ? '#059669' : '#dc2626'}; font-weight: bold;">
@@ -483,16 +485,16 @@ const WalletDashboard = ({ userData }) => {
     // Pagination logic
     const indexOfLastTx = currentPage * transactionsPerPage;
     const indexOfFirstTx = indexOfLastTx - transactionsPerPage;
-    const currentTransactions = transactions.slice(indexOfFirstTx, indexOfLastTx);
-    const totalPages = Math.ceil(transactions.length / transactionsPerPage);
+    const currentTransactions = recordedTransactions.slice(indexOfFirstTx, indexOfLastTx);
+    const totalPages = Math.ceil(recordedTransactions.length / transactionsPerPage);
 
-    const totalCredits = transactions
-        .filter((tx) => tx.type === 'credit' && tx.status !== 'failed')
+    const totalCredits = recordedTransactions
+        .filter((tx) => tx.type === 'credit' && tx.status === 'completed')
         .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
     const totalSpent = transactions
         .filter((tx) => tx.type !== 'credit' && tx.status !== 'failed')
         .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-    const completedTransactions = transactions.filter((tx) => tx.status === 'completed').length;
+    const completedTransactions = recordedTransactions.filter((tx) => tx.status === 'completed').length;
     const quickAmounts = [500, 1000, 2000, 5000, 10000];
     const openTransactionHistory = async () => {
         setShowHistory(true);
@@ -500,7 +502,7 @@ const WalletDashboard = ({ userData }) => {
         await fetchWalletData({ from: '', to: '' });
         setHistoryLoading(false);
     };
-    const visibleHistory = transactions.filter((tx) => {
+    const visibleHistory = recordedTransactions.filter((tx) => {
         const haystack = `${tx.description || ''} ${tx.counselorId?.fullName || ''} ${tx.metadata?.sessionType || ''}`.toLowerCase();
         const matchesSearch = haystack.includes(historySearch.trim().toLowerCase());
         const matchesFilter =

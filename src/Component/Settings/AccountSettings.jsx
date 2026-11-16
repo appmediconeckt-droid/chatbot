@@ -1,5 +1,6 @@
 import { clearSessionPreservingLanguages } from '../../i18n/languagePreferences';
 import socketService from '../../services/socketService';
+import { formatPhoneWithCountryCode } from '../../utils/phoneDisplay.js';
 import { isProfessionalRole } from "../../authtication/authSession.js";
 import React, { useEffect, useMemo, useState } from "react";
 import api, { API_BASE_URL } from "../../axiosConfig";
@@ -42,6 +43,7 @@ const emptyAccount = {
   name: "",
   email: "",
   phone: "",
+  phoneCountryCode: "+91",
   role: "",
   authProvider: "",
   hasPassword: false,
@@ -143,6 +145,7 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
         name: data.fullName || data.name || "",
         email: data.email || "",
         phone: data.phoneNumber || data.phone || "",
+        phoneCountryCode: data.phoneCountryCode || "+91",
         role: data.role || (isCounselor ? "counsellor" : "user"),
         authProvider: data.authProvider || "",
         hasPassword:
@@ -458,7 +461,7 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
             </div>
             <dl>
               <div><dt><FaEnvelope /> {t("email")}</dt><dd>{account.email || t("not_added")}</dd></div>
-              <div><dt><FaPhoneAlt /> {t("phone")}</dt><dd>{account.phone || t("not_added")}</dd></div>
+              <div><dt><FaPhoneAlt /> {t("phone")}</dt><dd>{formatPhoneWithCountryCode(account.phone, account.phoneCountryCode) || t("not_added")}</dd></div>
               <div><dt><FaLock /> {t('login')}</dt><dd>{account.authProvider === "google" ? "Google" : `${t('email')} · ${t('password')}`}</dd></div>
             </dl>
           </section>
@@ -597,7 +600,7 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
             </div>
             <div>
               <dt><span><FaPhoneAlt /></span>{t('phone')}</dt>
-              <dd>{account.phone || t('not_added')}</dd>
+              <dd>{formatPhoneWithCountryCode(account.phone, account.phoneCountryCode) || t('not_added')}</dd>
             </div>
             {/* <div>
               <dt>{t('login')}</dt>

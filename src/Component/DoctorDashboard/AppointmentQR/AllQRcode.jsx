@@ -86,31 +86,41 @@ export default function QRcode() {
         {selected.clinic.room && <p><strong><PortalText text={"Room "} />{selected.clinic.room}</strong></p>}
         <div className="doctor-qr-frame"><img src={selected.walkinQrCode} alt={`Appointment QR for ${selected.clinic.name}`} /></div>
         <p><PortalText text={"Scan to join today's queue at "} />{selected.clinic.name}.</p>
-        {import.meta.env.DEV && <p><a href={selected.walkinQrUrl} target="_blank" rel="noreferrer">{selected.walkinQrUrl}</a></p>}
-      </section>
-      <aside className="doctor-qr-side">
-        <section className="doctor-qr-panel"><h3><PortalText text={"QR Management"} /></h3>
+        <div className="doctor-qr-management"><h3><PortalText text={"QR Management"} /></h3>
           <p><a href={selected.walkinQrCode} download={`clinic-${selected.doctorClinicId}-qr.png`}><PortalText text={"Download QR"} /></a></p>
           <div className="doctor-qr-actions"><button type="button" onClick={shareQr}><PortalText text={"Share QR"} /></button>
             <button type="button" onClick={() => window.print()}><PortalText text={"Print QR"} /></button></div>
-        </section>
-        <section className="doctor-qr-panel"><h3><PortalText text={"Clinic LED Display"} /></h3><p><PortalText text={"Shows this doctor's current and waiting tokens at "} />{selected.clinic.name}.</p>
+        </div>
+      </section>
+      <aside className="doctor-qr-side">
+        <section className="doctor-qr-panel doctor-qr-led-panel"><h3><PortalText text={"Clinic LED Display"} /></h3><p><PortalText text={"Shows this doctor's current and waiting tokens at "} />{selected.clinic.name}.</p>
+          <div className="doctor-qr-led-grid">
+          <div className="doctor-qr-led-setup">
           <form onSubmit={saveRoom} className="doctor-qr-room-form">
             <label htmlFor="qr-room"><PortalText text={"Doctor room number at this clinic"} /></label>
             <PortalElement as="input" id="qr-room" required maxLength={100} placeholder="e.g. 101 or OPD-2" value={room} disabled={savingRoom} onChange={event => setRoom(event.target.value)} />
             <button disabled={savingRoom}>{savingRoom ? <PortalText text={"Saving..."} /> : <PortalText text={"Save room number"} />}</button>
             {roomNotice && <p role="alert">{roomNotice}</p>}
           </form>
+          <details className="doctor-qr-help"><summary><PortalText text="LED setup instructions" /></summary>
           <ol><li><PortalText text={"Connect the outside LED to this laptop with HDMI."} /></li>
             <li><PortalText text={"Press Win + P and choose Extend."} /></li>
             <li><PortalText text={"Open the LED window below. With that window focused, press Win + Shift + Left/Right Arrow to move it to the outside LED."} /></li>
             <li><PortalText text={"Press F11 for full screen. Keep your doctor dashboard on the laptop."} /></li></ol>
-          <button type="button" onClick={() => window.open(ledUrl, '_blank', 'popup,width=1280,height=720,noopener,noreferrer')}><PortalText text={"Open separate LED window"} /></button>
+          </details>
+          </div>
+          <div className="doctor-qr-led-controls">
+          <button className="doctor-qr-open-led" type="button" onClick={() => window.open(ledUrl, '_blank', 'popup,width=1280,height=720,noopener,noreferrer')}><PortalText text={"Open separate LED window"} /></button>
+          <label className="doctor-qr-link-label"><PortalText text="LED screen link" />
           <PortalElement as="input" aria-label="LED screen link" readOnly value={ledUrl} onFocus={event => event.target.select()} className="doctor-qr-led-url" />
+          </label>
           <button type="button" onClick={() => copy(ledUrl, 'LED link')}><PortalText text={"Copy LED link"} /></button>
-          <p><a href={ledUrl} target="_blank" rel="noreferrer"><PortalText text={"Preview on this device"} /></a></p>
-          <DisplayAudioControl key={selectedId} displayId={selectedId} />
+          <details className="doctor-qr-help"><summary><PortalText text="Linked LED audio control" /></summary>
+            <DisplayAudioControl key={selectedId} displayId={selectedId} />
+          </details>
           <p><PortalText text={"The LED updates when the queue changes. Keep the receiver awake and connected to the internet."} /></p>
+          </div>
+          </div>
         </section>
         {notice && <p role="status">{translateUi(notice)}</p>}
       </aside>

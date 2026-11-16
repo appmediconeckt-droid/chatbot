@@ -368,7 +368,7 @@ export const getAppointmentCancellationState = (appointment) => {
   if (['completed', 'complete', 'done'].includes(status)) return { cancelled: false, noShow: false, completed: true };
   let timing = appointment.consultation_timing || appointment.consultationTiming || {};
   if (typeof timing === 'string') { try { timing = JSON.parse(timing); } catch { timing = {}; } }
-  const ended = appointment.consultation_ended_at || appointment.consultationEndedAt || timing.endedAt;
+  const ended = appointment.consultation_ended_at || appointment.consultationEndedAt || timing.endedAt || timing.ended_at;
   const completed = [appointment.status, appointment.appointment_status, appointment.appointmentStatus, appointment.walkin_status, queueStatus]
     .some(value => ['completed', 'complete', 'done'].includes(normalize(value))) ||
     ['completed', 'complete', 'done'].includes(normalize(timing.state)) ||

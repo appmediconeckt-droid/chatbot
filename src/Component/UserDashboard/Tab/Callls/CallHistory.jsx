@@ -468,7 +468,7 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
               {searchTerm && <button type="button" onClick={() => setSearchTerm("")} aria-label="Clear search">×</button>}
             </div>
             <div className="pch-filter-row">
-        {[["all", t("all")], ["missed", t("missed")], ["incoming", `↓ ${t("incoming")}`], ["outgoing", `↑ ${t("outgoing")}`]].map(([value, label]) => (
+        {[["all", t("all")], ["missed", t("missed")], ["incoming", t("incoming")], ["outgoing", t("outgoing")]].map(([value, label]) => (
                 <button type="button" key={value} className={activeFilter === value ? "active" : ""} onClick={() => setActiveFilter(value)}>{label}</button>
               ))}
             </div>

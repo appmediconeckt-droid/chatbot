@@ -266,6 +266,13 @@
   background: linear-gradient(100deg, #00843d 0%, #00c95a 100%);
   box-shadow: 0 5px 12px rgba(0, 156, 70, .2);
 }
+.notifications-page:not(.notifications-page--counselor) .notification-filter {
+  box-shadow: none;
+}
+.notifications-page:not(.notifications-page--counselor) .notification-filter:focus-visible {
+  outline: 2px solid #00843d;
+  outline-offset: -3px;
+}
 .notifications-page .notifications-panel {
   margin: 0 24px;
   overflow: visible;

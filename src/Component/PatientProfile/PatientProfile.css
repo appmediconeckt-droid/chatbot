@@ -565,7 +565,9 @@
   width: 100%;
   max-width: 900px;
   max-height: 90vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   animation: modalSlideUp 0.3s ease;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
@@ -582,6 +584,7 @@
 }
 
 .patient-profile-modal-header {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -598,29 +601,46 @@
   color: #1e293b;
 }
 
-.close-modal {
+.patient-profile-modal-header .patient-profile-modal-close {
   background: none;
   border: none;
   font-size: 32px;
   cursor: pointer;
   color: #94a3b8;
-  transition: all 0.2s;
+  transition: background-color 0.2s, color 0.2s;
+  box-sizing: border-box;
+  flex: 0 0 40px;
   width: 40px;
   height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
 }
 
-.close-modal:hover {
+.patient-profile-modal-header .patient-profile-modal-close:hover {
   background: #f1f5f9;
   color: #ef4444;
 }
 
 .patient-profile-modal-body {
-  padding: 28px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  margin-inline: 8px;
+  padding: 28px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
 }
+
+.patient-profile-modal-body::-webkit-scrollbar { width: 6px; }
+.patient-profile-modal-body::-webkit-scrollbar-track { background: transparent; }
+.patient-profile-modal-body::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
 
 .form-section {
   margin-bottom: 32px;
@@ -803,6 +823,7 @@
 }
 
 .patient-profile-modal-footer {
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
   gap: 16px;
@@ -849,7 +870,7 @@
   }
   
   .patient-profile-modal-body {
-    padding: 20px;
+    padding: 20px 12px;
   }
   
   .insurance-details {

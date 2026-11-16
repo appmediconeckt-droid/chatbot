@@ -156,7 +156,10 @@ export default function AppointmentForm({ clinicBooking = null }) {
         requestId: requestId.current,
       } : payload;
       const response = await axios.post(endpoint, bookingPayload, {
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json",
+          ...((localStorage.getItem('accessToken') || localStorage.getItem('token'))
+            ? { Authorization: `Bearer ${localStorage.getItem('accessToken') || localStorage.getItem('token')}` } : {}),
+        },
         withCredentials: false,
       });
       const created = response.data?.data || response.data?.appointment || response.data || {};

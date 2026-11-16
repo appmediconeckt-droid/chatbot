@@ -160,6 +160,10 @@
   box-shadow: 0 6px 14px var(--pch-accent-shadow);
 }
 
+.portal-call-history.pch-theme-user .pch-filter-row button.active {
+  box-shadow: none;
+}
+
 .portal-call-history.pch-theme-user .pch-compact-call.selected,
 .portal-call-history.pch-theme-counselor .pch-compact-call.selected {
   background: var(--pch-accent-soft);

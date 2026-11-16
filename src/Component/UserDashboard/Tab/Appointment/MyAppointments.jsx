@@ -123,7 +123,7 @@ const MyAppointments = () => {
     if (!window.confirm(tr('confirm_cancel_appointment', 'Cancel this appointment?'))) return;
     setActionLoading(`cancel-${apt._id}`);
     try {
-      await axios.patch(`${API_BASE_URL}/api/appointments/${apt._id}/cancel`, { source: 'online' },
+      await axios.patch(`${API_BASE_URL}/api/appointments/${apt._id}/cancel`, { source: apt.appointment_type === 'walkin' ? 'walkin' : 'online' },
         { headers: { Authorization: `Bearer ${token}` } });
       setSelectedApt(current => current?._id === apt._id ? { ...current, status: 'canceled', queue_status: 'canceled' } : current);
       await fetchAppointments();
@@ -237,6 +237,7 @@ const MyAppointments = () => {
       return tr("chat", "Chat");
     if (["inperson", "clinic", "clinicvisit", "offline", "physical", "visit", "onsite"].includes(key))
       return tr("in_person", "In-Person");
+    if (key === "walkin") return tr("walk_in", "Walk-in");
     if (key === "online") return tr("online", "Online");
     // Unknown value (e.g. "In-Clinic Visit"): show it as entered
     if (raw.includes("_")) {
@@ -804,16 +805,17 @@ const MyAppointments = () => {
 
                   {getAppointmentMode(apt) !== "N/A" && <div className="uap-history-mode"><FaLaptop aria-hidden="true" /><span>{getAppointmentMode(apt)}</span></div>}
 
-                  {getProfessionalRole(apt).isDoctor && (apt.delay_minutes > 0 && apt.estimatedTime || ['pending', 'confirmed'].includes(apt.status) || apt.cancellationReason === 'PATIENT_LATE') && <div className="user-appointment-live-timing">
+                  {getProfessionalRole(apt).isDoctor && (apt.delay_minutes > 0 && apt.estimatedTime || ['pending', 'confirmed'].includes(apt.status) || ['PATIENT_LATE', 'NO_SHOW_24_HOURS'].includes(apt.cancellationReason)) && <div className="user-appointment-live-timing">
                     {apt.delay_minutes > 0 && apt.estimatedTime && <span>{apt.status === 'completed' ? <PortalText text={"Consultation started"} /> : <PortalText text={"Updated estimate"} />}: {new Date(apt.estimatedTime).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}<PortalText text={" · Doctor/queue delay: "} />{apt.delay_minutes}<PortalText text={" min"} /></span>}
                     {['pending', 'confirmed'].includes(apt.status) && <>
                       <span><PortalText text={"Current token: "} />{apt.currentToken ?? '--'}</span>
                       {apt.waiting_minutes != null && <span><PortalText text={"Approximate wait: "} />{apt.waiting_minutes}<PortalText text={" min"} /></span>}
                       {apt.patientArrivalTime || ['waiting', 'in_progress'].includes(apt.queue_status)
                         ? <span><PortalText text={"Checked in · Waiting for your turn"} /></span>
-                        : apt.cancelDeadline && <span><PortalText text={"Please arrive before: "} />{new Date(apt.cancelDeadline).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}</span>}
+                        : apt.cancelDeadline && <span><PortalText text={"Check in within 24 hours, before: "} />{new Date(apt.cancelDeadline).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
                     </>}
                     {apt.cancellationReason === 'PATIENT_LATE' && <span><PortalText text={"Appointment Cancelled · Patient did not arrive before the adjusted appointment deadline."} /></span>}
+                    {apt.cancellationReason === 'NO_SHOW_24_HOURS' && <span><PortalText text="Automatically cancelled · No patient check-in was recorded within 24 hours." /></span>}
                   </div>}
 
                     {paymentNotice?.id === paymentId && <p role="status">{paymentNotice.message}</p>}
@@ -828,7 +830,7 @@ const MyAppointments = () => {
                         } catch (error) { if (error.code !== 'PAYMENT_CANCELLED') setPaymentNotice({ id: paymentId, message: error.response?.data?.message || error.message || 'Payment could not be completed.' }); }
                         finally { setActionLoading(null); }
                       }}><i className="fa-solid fa-credit-card" aria-hidden="true" /><PortalText text={actionLoading === `pay-${paymentId}` ? 'Processing payment...' : 'Pay Now'} /></button>}
-                      {getProfessionalRole(apt).isDoctor && ['pending', 'confirmed', 'accepted', 'booked', 'in-progress'].includes(apt.status)
+                      {apt.appointment_type !== 'walkin' && getProfessionalRole(apt).isDoctor && ['pending', 'confirmed', 'accepted', 'booked', 'in-progress'].includes(apt.status)
                         && !['completed', 'canceled', 'cancelled', 'no_show', 'skipped'].includes(apt.queue_status) && (
                         <button type="button" className={`user-appointment-action user-appointment-emergency ${apt.priority === 'emergency' ? 'is-sent' : ''}`}
                           disabled={apt.priority === 'emergency'} onClick={() => setEmergencyAppointment(apt)}>
@@ -836,7 +838,7 @@ const MyAppointments = () => {
                           <PortalText text={apt.priority === 'emergency' ? 'Emergency sent' : 'Emergency'} />
                         </button>
                       )}
-                      {getProfessionalRole(apt).isDoctor && apt.status === 'completed' && (
+                      {apt.appointment_type !== 'walkin' && getProfessionalRole(apt).isDoctor && apt.status === 'completed' && (
                         <button type="button" className="user-appointment-action secondary"
                           disabled={Boolean(ratedDoctor(apt))}
                           onClick={() => { setRatingType("doctor"); setRatingAppointment(apt); setRatingError(""); setRatingSuccess(false); }}>
@@ -845,7 +847,7 @@ const MyAppointments = () => {
                             : <><span aria-hidden="true">★</span><PortalText text={"Rate Doctor"} /></>}
                         </button>
                       )}
-                      {apt.status === 'completed' && apt.clinic_id && (
+                      {apt.appointment_type !== 'walkin' && apt.status === 'completed' && apt.clinic_id && (
                         <button type="button" className="user-appointment-action secondary" disabled={Boolean(ratedClinic(apt)) || Boolean(clinicRatingLoading)}
                           onClick={() => openClinicRating(apt)}>
                           <PortalText text={clinicRatingLoading === apt._id ? "Loading Clinic..." : ratedClinic(apt) ? "Clinic Rated" : "Rate Clinic"} />{ratedClinic(apt) ? ` (${ratedClinic(apt).stars}/5)` : ""}

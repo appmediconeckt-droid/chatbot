@@ -6,7 +6,7 @@ const MENTION_PATTERN = /(^|\s)(@[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}.'’_-]*(?:\s
 
 const TRANSLATION_ERROR_PATTERN = /please select two distinct languages|invalid language pair|translation failed/i;
 
-const TranslatedMessage = ({ text, lang, onConsultantMentionClick }) => {
+const TranslatedMessage = ({ text, lang, onConsultantMentionClick, preserveEnglish = true }) => {
   const [displayText, setDisplayText] = useState(text);
   const [isTranslating, setIsTranslating] = useState(false);
 
@@ -22,7 +22,7 @@ const TranslatedMessage = ({ text, lang, onConsultantMentionClick }) => {
     // translation to English can misread short text ("hii" -> "Huh") or
     // return a provider error as if it were the translated message.
     const targetLanguage = String(lang || 'en').split('-')[0].toLowerCase();
-    if (targetLanguage === 'en') {
+    if (preserveEnglish && targetLanguage === 'en') {
       setDisplayText(text);
       setIsTranslating(false);
       return () => { cancelled = true; };
@@ -51,7 +51,7 @@ const TranslatedMessage = ({ text, lang, onConsultantMentionClick }) => {
       });
 
     return () => { cancelled = true; };
-  }, [text, lang]);
+  }, [text, lang, preserveEnglish]);
 
   const renderText = () => {
     if (!onConsultantMentionClick || typeof displayText !== 'string') return displayText;

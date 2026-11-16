@@ -6,6 +6,7 @@ import "./PasswordChangePage.css";
 import { useUserTranslation, useCounselorTranslation } from "../../i18n/LanguageContext";
 import { getPasswordChecks, isStrongPassword, STRONG_PASSWORD_ERROR } from "../../utils/passwordStrength";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { CircleCheck, CircleX } from "lucide-react";
 
 const initialForm = {
   otp: "",
@@ -372,9 +373,10 @@ const PasswordChangePage = ({ email, hasPassword, initialMode, onPasswordUpdated
           </label>
           <div className="password-change-actions">
             <button type="submit" className="password-security-panel__primary" disabled={loading}>
+              <CircleCheck className="password-action-icon" aria-hidden="true" />
               {loading ? t("saving") : t("save_changes")}
             </button>
-            <button type="button" className="password-change-cancel" onClick={() => { setForm(initialForm); setOtpSent(false); setOtpVerified(false); clearStatus(); onCancel?.(); }}>{t("cancel")}</button>
+            <button type="button" className="password-change-cancel" onClick={() => { setForm(initialForm); setOtpSent(false); setOtpVerified(false); clearStatus(); onCancel?.(); }}><CircleX className="password-action-icon" aria-hidden="true" />{t("cancel")}</button>
           </div>
           </>}
         </form>
@@ -427,9 +429,10 @@ const PasswordChangePage = ({ email, hasPassword, initialMode, onPasswordUpdated
           </label>
           <div className="password-change-actions">
             <button type="submit" className="password-security-panel__primary" disabled={loading}>
+              <CircleCheck className="password-action-icon" aria-hidden="true" />
               {loading ? t('updating') : t("save_changes")}
             </button>
-            <button type="button" className="password-change-cancel" onClick={() => { setForm(initialForm); clearStatus(); onCancel?.(); }}>{t("cancel")}</button>
+            <button type="button" className="password-change-cancel" onClick={() => { setForm(initialForm); clearStatus(); onCancel?.(); }}><CircleX className="password-action-icon" aria-hidden="true" />{t("cancel")}</button>
           </div>
         </form>
       )}

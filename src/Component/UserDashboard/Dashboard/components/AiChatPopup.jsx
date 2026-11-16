@@ -13,6 +13,7 @@ import {
 } from "react-icons/fa";
 import { API_BASE_URL } from "../../../../axiosConfig";
 import AiFaceIcon from "../../../common/AiFaceIcon";
+import TranslatedMessage from "../../../common/TranslatedMessage";
 const VOICE_LANGUAGES = [
   { label: 'English (India)', code: 'en-IN' },
   { label: 'English (US)',    code: 'en-US' },
@@ -566,7 +567,9 @@ export default function AiChatPopup({
                 </div>
               )}
               <div className="ud-chat-bubble">
-                {renderMessageText(message.text)}
+                {message.sender === "user" ? (
+                  <TranslatedMessage text={message.text} lang={selectedLang} preserveEnglish={false} />
+                ) : renderMessageText(message.text)}
                 {message.sender === "ai" && (
                   <div className="ud-chat-bubble-actions">
                     <button

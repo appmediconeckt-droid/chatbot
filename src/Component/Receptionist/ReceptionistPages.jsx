@@ -4,7 +4,7 @@ import StaffAppointments from '../StaffDashboard/StaffAppointments.jsx';
 import ProfileAvatar from '../common/ProfileAvatar.jsx';
 import { Badge, DetailFields, PatientDialog, AppointmentTable } from './AppointmentViews.jsx';
 import { PortalText, PortalElement, PortalTemplate } from '../common/PortalTranslation';
-import { staffIdentity, staffShiftTiming } from '../StaffDashboard/staffProfileDetails.js';
+import { staffShiftTiming } from '../StaffDashboard/staffProfileDetails.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { CalendarDays, Clock3, Stethoscope, CheckCircle2, ArrowUpRight, Search, ListOrdered, Phone, Mail, MapPin, Building2, X, Users, AlertCircle, ExternalLink } from 'lucide-react';
@@ -122,7 +122,7 @@ export function ReceptionistProfile() {
     } catch (err) { setError(err.response?.data?.message || 'Unable to update your profile. Please try again.'); }
     finally { setSaving(false); }
   };
-  return <section className="rec-card"><div className="rec-doctor-heading"><ProfileAvatar photo={profile.profilePhoto} name={profile.fullName} className="rec-doctor-avatar" /><div><p className="rec-eyebrow"><PortalText text={"STAFF ACCOUNT"} /></p><h2>{profile.fullName}</h2><p><PortalText text={"Receptionist / Front desk team"} /></p></div><span className="rec-badge confirmed"><PortalText text={"Active account"} /></span><button type="button" className="rec-button primary" onClick={startEditing} disabled={editing}><PortalText text="Edit Profile" /></button></div>
+  return <section className="rec-card"><div className="rec-doctor-heading"><ProfileAvatar photo={profile.profilePhoto} name={profile.fullName} className="rec-doctor-avatar" /><div><p className="rec-eyebrow"><PortalText text={"STAFF ACCOUNT"} /></p><h2>{profile.fullName}</h2><p><PortalText text={"Receptionist "} /></p></div><span className="rec-badge confirmed"><PortalText text={"Active account"} /></span><button type="button" className="rec-button primary" onClick={startEditing} disabled={editing}><PortalText text="Edit Profile" /></button></div>
     {notice && <p className="rec-settings-success" role="status">{notice}</p>}
     <dialog ref={dialogRef} className="rec-patient-dialog rec-profile-dialog" aria-labelledby="rec-profile-dialog-title" aria-describedby="rec-profile-dialog-description" onCancel={event => { event.preventDefault(); closeEditor(); }} onClose={() => setEditing(false)}>
     {editing && <><div className="rec-card-heading"><div><p className="rec-eyebrow"><PortalText text="STAFF ACCOUNT" /></p><h2 id="rec-profile-dialog-title"><PortalText text="Edit Profile" /></h2><p id="rec-profile-dialog-description"><PortalText text="Update your personal details and profile photo." /></p></div><PortalElement as="button" type="button" className="rec-icon-button" aria-label="Close edit profile" disabled={saving} onClick={closeEditor}><X size={20} /></PortalElement></div>
@@ -135,6 +135,6 @@ export function ReceptionistProfile() {
     </form></>}
     </dialog>
     <div className="rec-contact-links"><span><Mail size={17} />{profile.email}</span><span><Phone size={17} />{profile.phoneNumber}</span></div><DetailFields fields={[
-    ['Assigned doctor', profile.assignedDoctorName], ['Assigned clinic', profile.clinic_name], ['Department', profile.department], ['Staff ID', staffIdentity(profile)], ['Shift', profile.shift], ['Shift timings', staffShiftTiming(profile)],
+    ['Assigned doctor', profile.assignedDoctorName], ['Assigned clinic', profile.clinic_name], ['Department', profile.department], ['Shift', profile.shift], ['Shift timings', staffShiftTiming(profile)],
   ]} /><div className="rec-queue-notice"><Stethoscope size={20} /><p><PortalText text={"Your doctor manages your role, clinic assignment and staff details. Contact them to update these details."} /></p></div></section>;
 }

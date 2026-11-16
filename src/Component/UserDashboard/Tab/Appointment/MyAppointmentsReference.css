@@ -8,15 +8,15 @@
 .uap-hero-decoration { display: grid; place-items: center; flex: 0 0 56px; width: 56px; height: 56px; margin-right: 4px; border: 1px solid #fff; border-radius: 18px; background: linear-gradient(145deg,#fff,#e4f2ff); color: #438bff; font-size: 26px; box-shadow: 0 6px 15px #73b5ff25; }
 .user-appointments-reference .user-appointments-filterbar { align-items: center; gap: 18px; margin-bottom: 17px; flex-wrap: wrap; }
 .user-appointments-reference .user-appointments-status-pills { display: flex; flex-wrap: nowrap; gap: 7px; overflow-x: auto; padding: 0 1px 4px; scrollbar-width: thin; }
-.user-appointments-reference .user-appointments-status-pills button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; min-width: 84px; min-height: 32px; padding: 7px 15px; border: 1px solid #e5ecf6; border-radius: 20px; color: #2d406e; background: #fff; box-shadow: 0 3px 8px #243b6c08; font-size: 11px; font-weight: 600; }
-.user-appointments-reference .user-appointments-status-pills button svg { color: #01b85e; font-size: 13px; }
+.user-appointments-reference .user-appointments-status-pills button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; min-width: 96px; min-height: 40px; padding: 9px 18px; border: 1px solid #e5ecf6; border-radius: 20px; color: #2d406e; background: #fff; box-shadow: 0 3px 8px #243b6c08; font-size: 14px; font-weight: 600; }
+.user-appointments-reference .user-appointments-status-pills button svg { color: #01b85e; font-size: 16px; }
 .user-appointments-reference .user-appointments-status-pills button[data-status=Pending] svg { color: #ffa600; }
 .user-appointments-reference .user-appointments-status-pills button[data-status=Completed] svg { color: #2780ff; }
 .user-appointments-reference .user-appointments-status-pills button[data-status=Cancelled] svg { color: #ff2346; }
 .user-appointments-reference .user-appointments-status-pills button.active { border-color: #01c851; color: #fff; background: linear-gradient(90deg,#006b2c,#01ce54); box-shadow: 0 5px 12px #009b4726; }
 .user-appointments-reference .user-appointments-status-pills button.active svg { color: #fff; }
 .user-appointments-reference .user-appointments-tabs { display: flex; flex-shrink: 0; gap: 0; margin: 0 0 4px auto; padding: 0; border: 1px solid #f0f4fa; border-radius: 24px; background: #fff; box-shadow: 0 4px 12px #314e7c14; }
-.user-appointments-reference .user-appointments-tab { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 88px; min-height: 33px; padding: 8px 17px; border: 0; border-radius: 22px; color: #304573; background: transparent; font-size: 11px; font-weight: 650; }
+.user-appointments-reference .user-appointments-tab { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 96px; min-height: 40px; padding: 9px 20px; border: 0; border-radius: 22px; color: #304573; background: transparent; font-size: 14px; font-weight: 650; }
 .user-appointments-reference .user-appointments-tab + .user-appointments-tab { position: relative; }
 .user-appointments-reference .user-appointments-tab + .user-appointments-tab::before { content: ''; position: absolute; top: 9px; bottom: 9px; left: 0; border-left: 1px solid #eef2f8; }
 .user-appointments-reference .user-appointments-tab.active { color: #fff; background: linear-gradient(90deg,#006b2c,#01ce54); box-shadow: 0 4px 10px #009b4725; }
@@ -70,8 +70,8 @@
   .uap-hero-decoration { flex-basis: 43px; width: 43px; height: 43px; font-size: 22px; border-radius: 13px; }
   .user-appointments-reference .user-appointments-status-pills { width: 100%; max-width: 100%; }
   .user-appointments-reference .user-appointments-filterbar { gap: 8px; }
-  .user-appointments-reference .user-appointments-status-pills button { min-width: auto; padding: 8px 12px; font-size: 10px; }
-  .user-appointments-reference .user-appointments-tab { min-width: 83px; }
+  .user-appointments-reference .user-appointments-status-pills button { min-width: auto; padding: 9px 14px; font-size: 13px; }
+  .user-appointments-reference .user-appointments-tab { min-width: 0; padding: 9px 14px; font-size: 13px; }
   .user-appointments-reference .user-provider-list-heading h2 { font-size: 17px; }
   .user-appointments-reference .user-provider-list-heading p { font-size: 11px; }
 }
@@ -107,7 +107,7 @@
 .user-appointments-reference .uap-history-card .user-appointment-schedule-item > svg { color: #1c9c62; font-size: 15px; width: 15px; height: 15px; }
 .user-appointments-reference .uap-history-card .user-appointment-schedule-item > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .user-appointments-reference .uap-history-card .user-appointment-schedule-item small { display: none; }
-.user-appointments-reference .uap-history-card .user-appointment-schedule-item strong { color: #354766; font-size: 11px; font-weight: 650; overflow-wrap: anywhere; }
+.user-appointments-reference .uap-history-card .user-appointment-schedule-item strong { color: #354766; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
 .user-appointments-reference .uap-history-card .user-appointment-token { grid-column: 1/-1; justify-self: start; margin: 0; padding: 3px 8px; color: #00743b; background: #e2f5e9; font-size: 10px; }
 .uap-history-mode { display: flex; align-items: center; gap: 8px; color: #577e6b; font-size: 11px; line-height: 1.5; }
 .uap-history-mode svg { color: #168c54; flex-shrink: 0; }
@@ -116,7 +116,7 @@
 .uap-history-notes p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; margin: 5px 0 0; overflow: hidden; overflow-wrap: anywhere; color: #6d7e9b; font-size: 12px; line-height: 1.6; }
 .user-appointments-reference .uap-history-card .user-appointment-live-timing { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 0; padding: 7px 9px; border: 1px solid #e2f0e7; border-radius: 9px; background: #f1faf5; color: #537a64; font-size: 11px; line-height: 1.6; }
 .user-appointments-reference .uap-history-card .user-appointment-actions { align-items: stretch; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid #edf2f7; }
-.user-appointments-reference .uap-history-card .user-appointment-action { min-height: 30px; border-radius: 7px; font-size: 11px; font-weight: 650; }
+.user-appointments-reference .uap-history-card .user-appointment-action { min-height: 30px; border-radius: 7px; font-size: 14px; font-weight: 650; }
 .user-appointments-reference .uap-history-card .uap-details-action { flex: 1 1 108px; padding: 6px 10px; border-color: transparent !important; color: #fff !important; background: linear-gradient(90deg,#006b2c,#01ce54) !important; box-shadow: 0 3px 9px #00843c14; }
 .user-appointments-reference .uap-history-card .uap-details-action:hover { filter: brightness(.96); }
 .user-appointments-reference .uap-history-card .user-appointment-action.secondary:not(.uap-details-action) { padding: 6px 9px; border-color: #c4e5d1 !important; }
