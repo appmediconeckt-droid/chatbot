@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { usePortalTranslator, PortalText, PortalElement } from "../../common/PortalTranslation";
 import { Stethoscope, Hospital, CreditCard, QrCode, KeyRound, LogOut, CircleHelp, ShieldCheck, Trash2, Star } from "lucide-react";
 import "./Setting.css";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import axios from "../../../axiosConfig.js";
 
 import DoctorRatings from "../DoctorProfile/DoctorRatings.jsx";
@@ -16,7 +16,7 @@ export default function SettingsPage() {
   const translateUi = usePortalTranslator();
   const [active, setActive] = useState("profile");
   const [showChangePassword, setShowChangePassword] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const { requestLogout } = useOutletContext();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteSuccess, setDeleteSuccess] = useState(false);
 
@@ -140,7 +140,7 @@ export default function SettingsPage() {
               label="Payment"
             />
             <MenuItem id="reviews" icon={<Star />} label="Reviews" />
-            <MenuItem id="profileQR" icon={<QrCode />} label="ProfileQR" />
+            <MenuItem id="profileQR" icon={<QrCode />} label="Profile QR" />
 
             <hr className="separator" />
 
@@ -154,7 +154,7 @@ export default function SettingsPage() {
             <button
               type="button"
               className="settingitem logout"
-              onClick={() => setShowLogoutConfirm(true)}
+              onClick={requestLogout}
             >
               <span className="settingicon" aria-hidden="true"><LogOut /></span><PortalText text={" Logout"} /></button>
           </div>
@@ -262,38 +262,18 @@ export default function SettingsPage() {
                 }
               />
 
-              <div className="show">
+              <div className="show password-modal-actions">
                 <button
                   type="button"
                   className="btn-light"
                   onClick={() => setShowChangePassword(false)}
                 ><PortalText text={"Cancel"} /></button>
 
-                <button type="submit" className="btn-primary m-lg-2" disabled={loading}>
+                <button type="submit" className="btn-primary" disabled={loading}>
                   {loading ? <PortalText text={"Saving..."} /> : <PortalText text={"Save"} />}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {showLogoutConfirm && (
-        <div className="modal-overlay">
-          <div className="modal-box">
-            <div className="modal-title"><PortalText text={"Confirm Logout"} /></div>
-            <p><PortalText text={"Are you sure?"} /></p>
-            <div className="show">
-              <button
-                type="button"
-                className="btn-light"
-                onClick={() => setShowLogoutConfirm(false)}
-              ><PortalText text={"Cancel"} /></button>
-
-              <Link to="/login">
-                <button type="button" className="btn-danger m-lg-2"><PortalText text={"Logout"} /></button>
-              </Link>
-            </div>
           </div>
         </div>
       )}

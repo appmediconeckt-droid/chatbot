@@ -7,8 +7,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import ProfileAvatar from '../common/ProfileAvatar.jsx';
 import useProfilePhotoRefresh from '../common/useProfilePhotoRefresh.js';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, CalendarDays, ListOrdered, Stethoscope, UserRound, Settings, LogOut, Menu, X, RefreshCw, Building2, ChevronDown, ShieldCheck, Monitor, FileText } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, ListOrdered, Stethoscope, UserRound, Settings, LogOut, Menu, X, RefreshCw, Building2, ChevronDown, ShieldCheck, Monitor, FileText, Bell } from 'lucide-react';
 import axios from '../../axiosConfig.js';
+import useSocketRefresh from '../../hooks/useSocketRefresh.js';
 import { persistAuthSession } from '../../authtication/authSession.js';
 import { receptionistMenu } from './receptionistRoutes.js';
 import { indiaToday, displayTime } from './receptionistView.js';
@@ -16,7 +17,7 @@ import { defaultPreferences, readPreferences } from './receptionistPreferences.j
 import './ReceptionistPortal.css';
 import { logoIcon } from '../../assets/brandAssets.js';
 
-const icons = { dashboard: LayoutDashboard, appointments: CalendarDays, queue: ListOrdered, display: Monitor, patients: FileText, doctor: Stethoscope, profile: UserRound, settings: Settings };
+const icons = { dashboard: LayoutDashboard, appointments: CalendarDays, queue: ListOrdered, display: Monitor, patients: FileText, doctor: Stethoscope, profile: UserRound, settings: Settings, notifications: Bell };
 export default function ReceptionistLayout() {
   const { lang, setLang, t } = usePortalLanguage("receptionist");
   usePreloadPortalCopy(receptionistCopy, 'receptionist');
@@ -39,6 +40,17 @@ export default function ReceptionistLayout() {
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const refreshUnread = async () => {
+    try { const response = await axios.get('/api/notifications/unread-count'); setUnreadCount(Number(response.data?.count) || 0); }
+    catch { /* Keep the last known count until the next refresh. */ }
+  };
+  useSocketRefresh(refreshUnread, ['notification:new', 'notifications:updated'], Boolean(profile));
+  useEffect(() => {
+    const update = () => { void refreshUnread(); };
+    window.addEventListener('notifications:changed', update);
+    return () => window.removeEventListener('notifications:changed', update);
+  }, []);
   useEffect(() => { setOpen(false); }, [location.pathname]);
   useEffect(() => {
     const close = event => { if (event.key === 'Escape') setOpen(false); };
@@ -71,9 +83,30 @@ export default function ReceptionistLayout() {
       try {
         const currentDate = indiaToday();
         const request = selectedDate => axios.get('/api/staff/receptionist/dashboard', { params: { date: selectedDate, clinic_id: clinic }, signal: controller.signal });
-        const [bookings, live] = await Promise.all([request(date), date === currentDate ? Promise.resolve(null) : request(currentDate)]);
+        const loadAllAppointments = async () => {
+          const rows = [];
+          let page = 1;
+          let total = 0;
+          do {
+            const response = await axios.get('/api/staff/appointments', { params: { clinic_id: clinic, page, limit: 100 }, signal: controller.signal });
+            const batch = response.data.appointments || [];
+            rows.push(...batch);
+            total = Number(response.data.total) || 0;
+            if (!batch.length) break;
+            page += 1;
+          } while (rows.length < total);
+          return rows;
+        };
+        const [bookings, live, allAppointments] = await Promise.all([request(date), date === currentDate ? Promise.resolve(null) : request(currentDate), loadAllAppointments().catch(() => null)]);
         if (controller.signal.aborted) return;
-        setData(bookings.data); setLiveData(live?.data || bookings.data);
+        const addAppointments = (dashboard) => {
+          if (!allAppointments) return dashboard;
+          const closed = new Set(['completed', 'complete', 'done', 'canceled', 'cancelled', 'rejected', 'reject', 'no_show', 'no-show']);
+          const active = row => !closed.has(String(row.status || '').toLowerCase()) && !closed.has(String(row.queueStatus || '').toLowerCase()) && !row.timing?.endedAt;
+          const todayRows = allAppointments.filter(row => row.date === dashboard.date);
+          return { ...dashboard, appointments: todayRows, outstandingAppointments: allAppointments.filter(row => row.date !== dashboard.date && active(row)) };
+        };
+        setData(addAppointments(bookings.data)); setLiveData(addAppointments(live?.data || bookings.data));
         const clinicRows = bookings.data.clinics || [];
         setClinics(clinicRows); setError('');
         const assignedClinic = String(clinicRows[0]?._id || clinicRows[0]?.id || '');
@@ -111,15 +144,15 @@ export default function ReceptionistLayout() {
   return <PortalLanguageScope.Provider value="receptionist"><div lang={lang} dir={/^(ar|fa|he|ur)(-|$)/.test(lang) ? "rtl" : "ltr"} className={`rec-portal ${preferences.compactTables ? 'rec-compact-tables' : ''}`}>
     {open && <PortalElement as="button" className="rec-backdrop" aria-label="Close navigation" onClick={() => setOpen(false)} />}
     <aside id="receptionist-sidebar" className={`rec-sidebar ${open ? 'is-open' : ''}`}>
-      <NavLink to="/receptionist/dashboard" className="rec-brand"><img className="rec-brand-logo" src={logoIcon} width="56" height="56" alt="Humaeli logo" /><div>Humaeli<small><PortalText text={"RECEPTIONIST PORTAL"} /></small></div></NavLink>
+      <div className="rec-brand"><img className="rec-brand-logo" src={logoIcon} width="56" height="56" alt="Humaeli logo" /><div>Humaeli<small><PortalText text={"RECEPTIONIST PORTAL"} /></small></div></div>
       <PortalElement as="button" className="rec-sidebar-close rec-icon-button" aria-label="Close navigation" onClick={() => setOpen(false)}><X size={20} /></PortalElement>
-      <div className="rec-sidebar-account"><ProfileAvatar photo={profile?.profilePhoto} name={profile?.fullName} fallback={initials} className="rec-avatar" /><strong>{profile?.fullName || <PortalText text={"Receptionist"} />}<small></small></strong></div>
+      <NavLink to="/receptionist/profile" className="rec-sidebar-account"><ProfileAvatar photo={profile?.profilePhoto} name={profile?.fullName} fallback={initials} className="rec-avatar" /><strong>{profile?.fullName || <PortalText text={"Receptionist"} />}</strong></NavLink>
       <p className="rec-nav-label"><PortalText text={"WORKSPACE"} /></p>
-      <PortalElement as="nav" aria-label="Receptionist navigation">{receptionistMenu.map(item => { const Icon = icons[item.icon]; return <NavLink end key={item.path} to={item.path} className={({ isActive }) => `rec-nav-item ${isActive ? 'active' : ''}`}><Icon size={19} /><span><PortalText text={item.title} /></span></NavLink>; })}</PortalElement>
-      <div className="rec-sidebar-bottom"><div className="rec-sidebar-language"><LanguageSelector lang={lang} setLang={setLang} t={t} /></div><div className="rec-access-note"><ShieldCheck size={18} /><span><PortalText text={"Connected to your"} /><br /><strong><PortalText text={"assigned doctor"} /></strong></span></div><button className="rec-nav-item rec-logout" disabled={busy} onClick={logout}><LogOut size={19} />{busy ? <PortalText text={"Logging out..."} /> : <PortalText text={"Logout"} />}</button></div>
+      <PortalElement as="nav" aria-label="Receptionist navigation">{receptionistMenu.map(item => { const Icon = icons[item.icon]; return <NavLink end key={item.path} to={item.path} className={({ isActive }) => `rec-nav-item ${isActive ? 'active' : ''}`}><Icon size={19} /><span><PortalText text={item.title} /></span>{item.icon === "notifications" && unreadCount > 0 && <span className="rec-notification-count" aria-label={`${unreadCount} unread`}>{unreadCount > 99 ? "99+" : unreadCount}</span>}</NavLink>; })}</PortalElement>
+      <div className="rec-sidebar-bottom"><div className="rec-sidebar-language"><LanguageSelector lang={lang} setLang={setLang} t={t} /></div><div className="rec-access-note"><ShieldCheck size={18} /><span><PortalText text={"Connected to your"} /><br /><strong><PortalText text={"assigned doctor"} /></strong></span></div></div><button className="rec-nav-item rec-logout" disabled={busy} onClick={logout}><LogOut size={19} />{busy ? <PortalText text={"Logging out..."} /> : <PortalText text={"Logout"} />}</button>
     </aside>
     <div className="rec-body">
-      {/* <header className="rec-topbar"><PortalElement as="button" className="rec-menu-toggle rec-icon-button" aria-label="Open navigation" aria-controls="receptionist-sidebar" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={22} /></PortalElement><div className="rec-breadcrumb"><PortalText text={"Receptionist "} /><span>/</span> <strong><PortalText text={page.title} /></strong></div><div className="rec-topbar-user"><ProfileAvatar photo={profile?.profilePhoto} name={profile?.fullName} fallback={initials} className="rec-avatar small" /><span>{profile?.fullName || <PortalText text={"Receptionist"} />}<small><PortalText text={"Front desk"} /></small></span></div></header> */}
+      <header className="rec-mobile-topbar"><PortalElement as="button" type="button" className="rec-menu-toggle rec-icon-button" aria-label="Open navigation" aria-controls="receptionist-sidebar" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={22} /></PortalElement><strong><PortalText text={page.title} /></strong></header>
       <main className="rec-content">
         <div className="rec-page-heading"><div><p className="rec-eyebrow"><PortalText text={"FRONT DESK WORKSPACE"} /></p><h1><PortalText text={page.title} /></h1><p><PortalText text={page.description} /></p></div><div className="rec-page-actions">{needsDashboard && <><span className="rec-sync"><span className={`rec-dot ${error ? 'warning' : ''}`} />{refreshing ? <PortalText text={"Updating..."} /> : liveData ? <PortalTemplate text="Updated {0}" values={[displayTime(liveData.updatedAt)]} /> : <PortalText text={"Connecting"} />}</span><button className="rec-button" disabled={refreshing || !profile} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={16} className={refreshing ? 'rec-spin' : ''} /><PortalText text={"Refresh"} /></button></>}</div></div>
         {accountError && <div className="rec-alert" role="alert">{accountError}</div>}

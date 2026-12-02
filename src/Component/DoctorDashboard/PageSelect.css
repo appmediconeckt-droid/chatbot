@@ -1,0 +1,8 @@
+.doctor-layout .doctor-page-select { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: #475569; font-size: 12px; white-space: nowrap; }
+.doctor-layout .doctor-page-select select { width: auto; min-width: 58px; height: 34px; margin: 0; padding: 4px 24px 4px 8px; border: 1px solid #dce3ed; border-radius: 6px; background-color: var(--doctor-surface, #fff); color: inherit; font: inherit; }
+.doctor-layout .doctor-page-select select:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+.doctor-layout .doctor-page-select { gap: 8px; margin-inline-end: 6px; }
+.doctor-layout .doctor-page-select select { height: 36px; }
+.doctor-layout :is(.appointment-pagination-buttons, .walkin-pagination > div, .fup-pagination, .docstaff-screen-pagination, .docstaff-screen-pages, .pd-pagination > div, .dr-pagination-controls, .dew-pagination-buttons) { align-items: center; row-gap: 8px; }
+.doctor-layout :is(.appointment-pagination, .walkin-pagination, .fup-table-footer, .docstaff-screen-pagination, .pd-pagination, .dr-pagination, .dew-pagination) { row-gap: 16px; }

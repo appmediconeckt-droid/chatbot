@@ -1,3 +1,4 @@
+import EntriesSelect from "../EntriesSelect.jsx";
 import { usePortalTranslator, usePortalLocale, PortalText, PortalElement } from "../../common/PortalTranslation";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { todayAppointmentDate } from '../AppointmentList/appointmentListSummary.js';
@@ -22,7 +23,7 @@ export default function WalkInAppointment() {
   const [apiError, setApiError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
 
   // ===== Filter States =====
   const [searchQuery, setSearchQuery] = useState("");
@@ -639,14 +640,14 @@ export default function WalkInAppointment() {
           </table>
         </div>
 
-        <div className="walkin-pagination">
+        <div className="walkin-pagination"><EntriesSelect value={pageSize} onChange={size => { setPageSize(size); setCurrentPage(1); }} />
           <span><PortalText text={"Showing "} />{filteredAppointments.length ? firstRowIndex + 1 : 0}<PortalText text={" to "} />{lastRowIndex}<PortalText text={" of "} />{filteredAppointments.length}<PortalText text={" entries"} /></span>
           <div>
-            <PortalElement as="button" type="button" aria-label="Previous page" disabled={safeCurrentPage === 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>‹</PortalElement>
+            <PortalElement as="button" type="button" aria-label="Previous page" disabled={safeCurrentPage === 1} onClick={() => setCurrentPage(page => Math.max(1, page - 1))}><span aria-hidden="true">&#8249;</span></PortalElement>
             {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
               <button type="button" key={page} className={page === safeCurrentPage ? "active" : ""} onClick={() => setCurrentPage(page)}>{page}</button>
             ))}
-            <PortalElement as="button" type="button" aria-label="Next page" disabled={safeCurrentPage === totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}>›</PortalElement>
+            <PortalElement as="button" type="button" aria-label="Next page" disabled={safeCurrentPage === totalPages} onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}><span aria-hidden="true">&#8250;</span></PortalElement>
           </div>
         </div>
       </section>

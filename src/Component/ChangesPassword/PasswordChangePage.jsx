@@ -253,9 +253,6 @@ const PasswordChangePage = ({ email, hasPassword, initialMode, onPasswordUpdated
         setError(msg);
       }
 
-      if (/no password set/i.test(msg)) {
-        setMode("set");
-      }
     } finally {
       setLoading(false);
     }
@@ -271,34 +268,6 @@ const PasswordChangePage = ({ email, hasPassword, initialMode, onPasswordUpdated
               ? t('add_reset_password_otp')
               : t("update_current_password")}
           </p>
-        </div>
-        <div className="password-security-panel__switch">
-          <button
-            type="button"
-            className={mode === "set" ? "active" : ""}
-            onClick={() => {
-              setMode("set");
-              setForm(initialForm);
-              setOtpSent(false);
-              setOtpVerified(false);
-              clearStatus();
-            }}
-          >
-            {t('add_button')}
-          </button>
-          <button
-            type="button"
-            className={mode === "change" ? "active" : ""}
-            onClick={() => {
-              setMode("change");
-              setForm(initialForm);
-              setOtpSent(false);
-              setOtpVerified(false);
-              clearStatus();
-            }}
-          >
-            {t('change_button')}
-          </button>
         </div>
       </div>
 

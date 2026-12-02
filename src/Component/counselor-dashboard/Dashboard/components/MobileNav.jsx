@@ -107,6 +107,7 @@ export function MobileMenuOverlay({
             </button>
           ))}
 
+        </nav>
           <button
             className="couns-mobile-nav-item logout"
             onClick={() => {
@@ -120,7 +121,6 @@ export function MobileMenuOverlay({
             <span className="couns-mobile-nav-label">{t('logout')}</span>
             <FaArrowRight className="couns-mobile-nav-arrow" />
           </button>
-        </nav>
       </div>
     </div>
   );

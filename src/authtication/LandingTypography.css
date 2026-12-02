@@ -51,6 +51,11 @@
   line-height: 1.3 !important;
 }
 
+.humaeli .service-card .service-title {
+  font-size: 1rem !important;
+  text-align: center;
+}
+
 .humaeli .service-description,
 .humaeli .step-description,
 .humaeli .feature-description,
@@ -83,6 +88,19 @@
 .humaeli .stat-number {
   font-size: 1.35rem !important;
   line-height: 1.2 !important;
+}
+
+.humaeli .hero-stats .stat-item-compact .stat-number {
+  font-size: 1.08rem !important;
+}
+
+.humaeli section.doctors .doctor-card .doctor-detail-location {
+  align-items: flex-start;
+}
+
+.humaeli section.doctors .doctor-card .doctor-detail-location i {
+  flex-shrink: 0;
+  line-height: inherit;
 }
 
 .humaeli .testimonial-display-text {

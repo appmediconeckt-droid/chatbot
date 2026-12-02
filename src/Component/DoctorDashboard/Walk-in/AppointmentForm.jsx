@@ -190,11 +190,13 @@ export default function AppointmentForm({ clinicBooking = null }) {
     <main className="qr-appointment-page"><PatientLanguageControl />
       <header className="qr-appointment-header">
         <button type="button" onClick={() => navigate(-1)}><PortalText text={"← Back to Scanner"} /></button>
+        <div className="qr-appointment-heading-copy">
         <h1><PortalText text={"Book Appointment"} /></h1>
         {doctor && <p><strong>{doctor.full_name}</strong> · {Array.isArray(doctor.specialization) ? doctor.specialization.join(", ") : doctor.specialization}</p>}
         {clinicBooking && <><p><strong>{clinicBooking.doctor.name}</strong> · {clinicBooking.clinic.name}</p>
           <p><PortalText text="Your appointment is for today at this clinic." /></p></>}
         <p><PortalText text={"Fill in your details to confirm appointment"} /></p>
+        </div>
       </header>
       <div className="qr-appointment-layout">
         <form className="qr-appointment-form" onSubmit={handleSubmit} autoComplete="off">

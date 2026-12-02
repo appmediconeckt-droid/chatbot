@@ -1,8 +1,10 @@
+import EntriesSelect from "../EntriesSelect.jsx";
 import { usePortalTranslator, usePortalLocale, PortalElement, PortalText } from "../../common/PortalTranslation";
 import React, { useEffect, useState } from 'react';
 import api from '../../../axiosConfig.js';
 import { subscribeSocketRefresh } from '../../../hooks/useSocketRefresh.js';
 import './DoctorWallet.css';
+import { matchesTransactionDate } from './transactionDate.js';
 
 
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
@@ -16,7 +18,9 @@ export default function DoctorWallet() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [method, setMethod] = useState('all');
+  const [transactionDate, setTransactionDate] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [settling, setSettling] = useState('');
   const [notice, setNotice] = useState('');
   const settle = async row => {
@@ -48,11 +52,12 @@ export default function DoctorWallet() {
   const testing = data?.mode === 'test';
   const wallet = data;
   const transactions = (wallet?.transactions || []).filter(row =>
+    matchesTransactionDate(row.createdAt, transactionDate) &&
     (status === 'all' || row.status === status) && (method === 'all' || row.method === method) &&
     [row.patient, row.appointmentId, row.paymentId, row.clinic].some(value => String(value || '').toLowerCase().includes(search.trim().toLowerCase())));
-  const pages = Math.max(1, Math.ceil(transactions.length / 10));
+  const pages = Math.max(1, Math.ceil(transactions.length / pageSize));
   const currentPage = Math.min(page, pages);
-  const visible = transactions.slice((currentPage - 1) * 10, currentPage * 10);
+  const visible = transactions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   return <PortalElement as="section" className="doctor-earnings-wallet" aria-label="Doctor earnings wallet">
     <header className="dew-heading"><span className="dew-icon"><i className="fa-solid fa-wallet" aria-hidden="true" /></span><div><h1><PortalText text={"Earnings"} /></h1><p><PortalText text={"Your wallet balance and appointment payment transactions"} /></p></div></header>
     {notice && <p role="status">{translateUi(notice)}</p>}
@@ -69,10 +74,19 @@ export default function DoctorWallet() {
     <h2><PortalText text={"Transaction history"} /></h2>
     <div className="dew-filters">
       <label data-search-field><PortalText text={"Search transactions"} /><PortalElement as="input" type="search" value={search} placeholder="Patient, appointment, reference or clinic" onChange={event => { setSearch(event.target.value); setPage(1); }} /></label>
+      <label><PortalText text="Date" /><PortalElement as="input" type="date" value={transactionDate} aria-label="Filter transactions by date" onChange={event => { setTransactionDate(event.target.value); setPage(1); }} /></label>
       <label><PortalText text={"Status"} /><select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}><option value="all"><PortalText text={"All statuses"} /></option><option value="pending"><PortalText text={"Pending earnings"} /></option><option value="available"><PortalText text={"Available balance"} /></option><option value="processing"><PortalText text={"Processing"} /></option><option value="settled"><PortalText text={"Settled to bank"} /></option><option value="held"><PortalText text={"Refund review"} /></option></select></label>
       <label><PortalText text={"Payment method"} /><select value={method} onChange={event => { setMethod(event.target.value); setPage(1); }}><option value="all"><PortalText text={"All methods"} /></option><option value="credit_card"><PortalText text={"Credit card"} /></option><option value="debit_card"><PortalText text={"Debit card"} /></option><option value="upi"><PortalText text={"UPI"} /></option><option value="wallet"><PortalText text={"Wallet"} /></option></select></label>
     </div>
-    <div className="dew-history"><table><caption><PortalText text={"Payment transaction history"} /></caption><thead><tr>{['Date', 'Patient', 'Appointment / reference', 'Clinic', 'Method', 'Total', 'Platform fee', 'Your earning', 'Status', 'Bank settlement'].map(title => <th key={title}>{<PortalText text={title} />}</th>)}</tr></thead><tbody>{visible.map(row => <tr key={row.id}><td>{new Date(row.createdAt).toLocaleString(portalLocale)}</td><td>{row.patient}</td><td>{row.appointmentId}<br /><small>{row.paymentId}</small></td><td>{row.clinic}</td><td>{<PortalText text={row.method.replaceAll('_', ' ')} />}</td><td>{money(row.gross)}</td><td>{money(row.platformFee)}</td><td>{money(row.net)}</td><td>{<PortalText text={({ processing: 'Bank settlement processing', pending: 'Pending appointment completion', available: 'Available · bank settlement pending', held: 'Held for refund review', settled: 'Bank settlement completed' })[row.status]} />}</td><td>{row.payoutUtr && <small><PortalText text={"UTR: "} />{row.payoutUtr}<br /></small>}{row.payoutFailure && <small>{row.payoutFailure}<br /></small>}{(row.payoutRequested || row.status === 'available') && <button type="button" disabled={Boolean(settling) || (!row.payoutRequested && (!data.settlement?.enabled || !data.settlement?.bankReady))} onClick={() => settle(row)}>{settling === row.id ? <PortalText text={"Checking..."} /> : row.payoutRequested ? <PortalText text={"Check status"} /> : testing ? <PortalText text={"Test bank payout"} /> : <PortalText text={"Settle to bank"} />}</button>}</td></tr>)}</tbody></table>{!transactions.length && <p>{wallet.transactions.length ? <PortalText text={"No transactions match your filters."} /> : <PortalText text={"No payments received yet."} />}</p>}</div><div className="dew-pagination"><span>{transactions.length}<PortalText text={" transactions"} /></span><button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><PortalText text={"Previous"} /></button><span><PortalText text={"Page "} />{currentPage}<PortalText text={" of "} />{pages}</span><button type="button" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><PortalText text={"Next"} /></button></div></>}
+    <div className="dew-history"><table><caption><PortalText text={"Payment transaction history"} /></caption><thead><tr>{['Date', 'Patient', 'Appointment / reference', 'Clinic', 'Method', 'Total', 'Platform fee', 'Your earning', 'Status', 'Bank settlement'].map(title => <th key={title}>{<PortalText text={title} />}</th>)}</tr></thead><tbody>{visible.map(row => <tr key={row.id}><td>{new Date(row.createdAt).toLocaleString(portalLocale)}</td><td>{row.patient}</td><td>{row.appointmentId}<br /><small>{row.paymentId}</small></td><td>{row.clinic}</td><td>{<PortalText text={row.method.replaceAll('_', ' ')} />}</td><td>{money(row.gross)}</td><td>{money(row.platformFee)}</td><td>{money(row.net)}</td><td>{<PortalText text={({ processing: 'Bank settlement processing', pending: 'Pending appointment completion', available: 'Available · bank settlement pending', held: 'Held for refund review', settled: 'Bank settlement completed' })[row.status]} />}</td><td>{row.payoutUtr && <small><PortalText text={"UTR: "} />{row.payoutUtr}<br /></small>}{row.payoutFailure && <small>{row.payoutFailure}<br /></small>}{(row.payoutRequested || row.status === 'available') && <button type="button" disabled={Boolean(settling) || (!row.payoutRequested && (!data.settlement?.enabled || !data.settlement?.bankReady))} onClick={() => settle(row)}>{settling === row.id ? <PortalText text={"Checking..."} /> : row.payoutRequested ? <PortalText text={"Check status"} /> : testing ? <PortalText text={"Test bank payout"} /> : <PortalText text={"Settle to bank"} />}</button>}</td></tr>)}</tbody></table>{!transactions.length && <p>{wallet.transactions.length ? <PortalText text={"No transactions match your filters."} /> : <PortalText text={"No payments received yet."} />}</p>}</div><nav className="dew-pagination" aria-label="Transaction pages">
+      <p><PortalText text="Showing" /> {transactions.length ? (currentPage - 1) * pageSize + 1 : 0} <PortalText text="to" /> {Math.min(currentPage * pageSize, transactions.length)} <PortalText text="of" /> {transactions.length} <PortalText text="transactions" /></p>
+      <div className="dew-pagination-buttons">
+        <EntriesSelect value={pageSize} onChange={size => { setPageSize(size); setPage(1); }} />
+        <button type="button" aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><i className="fa-solid fa-chevron-left" aria-hidden="true" /></button>
+        {Array.from({ length: pages }, (_, index) => index + 1).map(number => <button type="button" key={number} className={number === currentPage ? "active" : ""} aria-label={`Page ${number}`} aria-current={number === currentPage ? "page" : undefined} onClick={() => setPage(number)}>{number}</button>)}
+        <button type="button" aria-label="Next page" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><i className="fa-solid fa-chevron-right" aria-hidden="true" /></button>
+      </div>
+    </nav></>}
   </PortalElement>;
 }
 

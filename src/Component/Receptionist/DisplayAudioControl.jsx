@@ -4,6 +4,13 @@ import { clinicDisplayUrl } from './receptionistDisplay.js';
 import { PortalText } from '../common/PortalTranslation';
 import { downloadLedReceiverLauncher } from '../common/ledReceiverLauncher.js';
 
+const chooseMaleAnnouncementVoice = (voices = []) => {
+  const english = voices.filter(voice => /^en(?:-|_)/i.test(voice.lang || ''));
+  const male = voice => /\b(ravi|prabhat|david|mark|guy|ryan|george|daniel|james|thomas|alex|arthur|male)\b/i.test(voice.name || '') && !/\bfemale\b/i.test(voice.name || '');
+  return english.find(voice => male(voice) && /^en[-_]in$/i.test(voice.lang)) ||
+    english.find(male) || english.find(voice => /^en[-_]in$/i.test(voice.lang)) || english[0];
+};
+
 export default function DisplayAudioControl({ displayId, queue }) {
   const [enabled, setEnabled] = useState(null);
   const [localAudio, setLocalAudio] = useState(false);
@@ -43,6 +50,8 @@ export default function DisplayAudioControl({ displayId, queue }) {
     const utterance = new SpeechSynthesisUtterance(`Next token ${next.length === 1 ? 'number' : 'numbers'} ${next.join(' and ')}. Please be ready for your turn.`);
     utterance.lang = 'en-IN';
     utterance.rate = 0.9;
+    const voice = chooseMaleAnnouncementVoice(speechSynthesis.getVoices());
+    if (voice) utterance.voice = voice;
     utterance.onerror = event => {
       if (['canceled', 'interrupted'].includes(event.error) || !mounted.current) return;
       setLocalAudio(false);
@@ -79,7 +88,7 @@ export default function DisplayAudioControl({ displayId, queue }) {
     </div>
     <p role="status"><PortalText text={enabled === null ? 'Connecting audio controls...' : enabled ? 'Linked screen audio is enabled.' : 'Linked screen audio is muted.'} /></p>
     <p><PortalText text="For a separate Windows laptop or TV PC, run the downloaded launcher on that receiving device. It opens a dedicated Chrome display window with autoplay allowed, so you can control audio from here without clicking that screen." /></p>
-    <p><PortalText text="Other browsers may require Allow sound on this screen once. For HDMI, you can also play sound from this laptop and select the TV / HDMI speaker as its sound output." /></p>
+    <p><PortalText text="On the receiving screen, select Enable linked audio, then Enable / test sound on this screen once and check the speaker volume. For HDMI, select the TV / HDMI speaker as its sound output." /></p>
     {error && <p role="alert">{error}</p>}
     {!supported && <p><PortalText text="Speech playback is unavailable in this browser. Shared mute controls still work." /></p>}
   </div></div>;

@@ -6,9 +6,11 @@ import axiosInstance from "../../../axiosConfig";
 import {
   useCounselorApiTranslation,
   useCounselorTranslation,
+  useDoctorTranslation,
   useUserApiTranslation,
   useUserTranslation,
 } from "../../../i18n/LanguageContext";
+import { PortalText } from "../PortalTranslation";
 import "./Notifications.css";
 
 const typeIcon = {
@@ -27,13 +29,14 @@ const relativeTime = (date, lang, t) => {
   return new Date(date).toLocaleDateString(lang || "en-IN");
 };
 
-const NotificationCenter = ({ className = "", role = "user" }) => {
+const NotificationCenter = ({ className = "", role = "user", onViewAll }) => {
   const isCounselor = role === "counselor" || isProfessionalRole(role);
   const userTranslation = useUserTranslation();
   const counselorTranslation = useCounselorTranslation();
+  const doctorTranslation = useDoctorTranslation();
   const userApiTranslation = useUserApiTranslation();
   const counselorApiTranslation = useCounselorApiTranslation();
-  const { t, lang } = isCounselor ? counselorTranslation : userTranslation;
+  const { t, lang } = role === "doctor" ? doctorTranslation : isCounselor ? counselorTranslation : userTranslation;
   const { translate } = isCounselor ? counselorApiTranslation : userApiTranslation;
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -107,6 +110,8 @@ const NotificationCenter = ({ className = "", role = "user" }) => {
           if (!open) void loadNotifications();
         }}
         className={`notification-trigger ${open ? "is-open" : ""}`}
+        aria-expanded={open}
+        aria-haspopup="true"
         aria-label={`${t("notifications")}${unreadCount ? `, ${unreadCount} ${t("unread")}` : ""}`}
       >
         <FaBell />
@@ -161,6 +166,11 @@ const NotificationCenter = ({ className = "", role = "user" }) => {
               </button>
             ))}
           </div>
+          {onViewAll && (
+            <button type="button" className="notification-view-all" onClick={() => { setOpen(false); onViewAll(); }}>
+              <PortalText text="View all notifications" />
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -58,8 +58,37 @@
 
 
 import { defineConfig, loadEnv } from "vite";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { localQrPlugin, validateProductionApiUrl } from './scripts/localQrOrigin.js';
+
+// Serve the workspace LED UI during local development while keeping live queue
+// and audio requests on the configured backend proxy.
+function localLedPreview() {
+  const files = { '/led-assets/display.css': ['display.css', 'text/css; charset=utf-8'], '/led-assets/display.js': ['display.js', 'text/javascript; charset=utf-8'], '/led-assets/audio.js': ['audio.js', 'text/javascript; charset=utf-8'] };
+  const directory = new URL('../chatbot-backend/src/public/led/', import.meta.url);
+  return {
+    name: 'local-led-preview',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const path = new URL(req.url, 'http://localhost').pathname;
+        const file = /^\/display\/(?:clinic\/)?[a-zA-Z0-9_-]{1,191}\/?$/.test(path) ? ['index.html', 'text/html; charset=utf-8'] : files[path];
+        if (!file) return next();
+        try {
+          const data = await readFile(fileURLToPath(new URL(file[0], directory)));
+          res.setHeader('Content-Type', file[1]);
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(data);
+        } catch {
+          res.statusCode = 503;
+          res.end('Local LED preview files are unavailable.');
+        }
+      });
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode, command }) => {
@@ -73,7 +102,7 @@ export default defineConfig(({ mode, command }) => {
  return {
   server: {
     host: '0.0.0.0',
-    proxy: { '/api': proxy, '/uploads': proxy, '/socket.io': { ...proxy, ws: true } },
+    proxy: { '/api': proxy, '/uploads': proxy, '/display': proxy, '/led-assets': proxy, '/led-control': proxy, '/socket.io': { ...proxy, ws: true } },
   },
   plugins: [
     react({
@@ -81,6 +110,7 @@ export default defineConfig(({ mode, command }) => {
       include: "**/*.{js,jsx,ts,tsx}",
     }),
     localQrPlugin(env.VITE_QR_PUBLIC_ORIGIN),
+    localLedPreview(),
   ],
   resolve: {
     extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],

@@ -24,7 +24,7 @@ const getAuthHeaders = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
-const AppointmentBookingModal = ({ doctorData, onClose }) => {
+const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
   const location = useLocation();
   // Doctor passed in via prop (modal) or router state
   const incoming = doctorData || location.state?.doctor || location.state?.selectedCounselor || null;
@@ -37,7 +37,7 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
   const todayIndia = getTodayIndiaDateKey();
   const [clinicOpen, setClinicOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
-  const [selectedClinicId, setSelectedClinicId] = useState(null);
+  const [selectedClinicId, setSelectedClinicId] = useState(incoming?.followUpClinicId || null);
   const [selectedModeId, setSelectedModeId] = useState('in-clinic');
   const [appointmentLocation, setAppointmentLocation] = useState(incoming?.location || '');
   const [availabilityRanges, setAvailabilityRanges] = useState([]);
@@ -51,8 +51,23 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
   const [requestId, setRequestId] = useState('');
   const [apiClinics, setApiClinics] = useState([]);
   const [clinicsLoading, setClinicsLoading] = useState(false);
+  const [patientFollowUps, setPatientFollowUps] = useState([]);
+  const [selectedFollowUp, setSelectedFollowUp] = useState(incoming?.followUpId || '');
+  const [followUpNotice, setFollowUpNotice] = useState('');
 
   const doctorId = incoming?.id || incoming?._id || doctorData?.id || doctorData?._id;
+  useEffect(() => {
+    let active = true;
+    axios.get(`${API_BASE_URL}/api/followups/mine`, { headers: getAuthHeaders() })
+      .then(({ data }) => { if (active) setPatientFollowUps(Array.isArray(data) ? data : []); })
+      .catch(() => { if (active) setFollowUpNotice('Follow-ups could not be loaded. You can book a normal appointment.'); });
+    return () => { active = false; };
+  }, []);
+  const matchingFollowUps = patientFollowUps.filter(row => {
+    const provider = row.doctor_id?._id || row.doctor_id?.id || row.doctor_id;
+    const clinic = row.clinic_id?._id || row.clinic_id?.id || row.clinic_id;
+    return String(provider || '') === String(doctorId || '') && String(clinic || '') === String(selectedClinicId || '') && ['pending', 'upcoming', 'due_today', 'missed'].includes(row.status);
+  });
   const paymentOptions = useProviderPaymentOptions(doctorId);
 
   const [refreshRevision, setRefreshRevision] = useState(0);
@@ -66,14 +81,14 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
 
   const doctor = {
     id: doctorId,
-    name: incoming?.name || incoming?.fullName || 'Dr. Sarah Jenkins',
-    specialty: incoming?.specialization || incoming?.specialty || 'Cardiologist',
-    experience: incoming?.experience ? (String(incoming.experience).includes('Year') || String(incoming.experience).includes('year') ? incoming.experience : `${incoming.experience} Years Exp`) : '15 Years Exp',
+    name: incoming?.name || incoming?.fullName || 'Doctor',
+    specialty: incoming?.specialization || incoming?.specialty || 'Not specified',
+    experience: incoming?.experience ? (String(incoming.experience).includes('Year') || String(incoming.experience).includes('year') ? incoming.experience : `${incoming.experience} Years Exp`) : 'Experience not specified',
     rating: Number(incoming?.rating) || 0,
     reviews: `${Number(incoming?.ratingCount) || 0} ratings`,
-    languages: Array.isArray(incoming?.languages) ? incoming.languages.join(', ') : (incoming?.languages || 'English, Hindi'),
-    nextAvailable: incoming?.nextAvailable || 'Today',
-    consultationFee: incoming?.consultationFee ?? incoming?.fee ?? incoming?.consultation_fee ?? 150,
+    languages: Array.isArray(incoming?.languages) ? incoming.languages.join(', ') : (incoming?.languages || 'Not specified'),
+    nextAvailable: incoming?.nextAvailable || 'Not specified',
+    consultationFee: incoming?.consultationFee ?? incoming?.fee ?? incoming?.consultation_fee ?? 0,
     profilePhoto: incoming?.profilePhoto?.url || (typeof incoming?.profilePhoto === 'string' ? incoming?.profilePhoto : null) || incoming?.avatar || null,
   };
 
@@ -129,7 +144,7 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
         const list = res.data?.clinics || res.data?.data || (Array.isArray(res.data) ? res.data : []);
         setApiClinics(list);
         if (list.length > 0) {
-          setSelectedClinicId(list[0]._id || list[0].id);
+          setSelectedClinicId(current => list.some(clinic => String(clinic._id || clinic.id) === String(current)) ? current : list[0]._id || list[0].id);
         }
       })
       .catch((err) => {
@@ -508,6 +523,7 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
       consultation_mode: selectedMode.id,
       fee: totalFee,
       payment_method: paymentMethod,
+      follow_up_id: selectedFollowUp || undefined,
       notes: `Consultation: ${selectedMode.name} at ${selectedClinic.name}. Location: ${appointmentLocation.trim()}`,
       booking_source: 'online',
       priority: appointmentPriority,
@@ -528,6 +544,7 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
       setToken(respToken ?? selectedSlotToken ?? null);
       const appointmentId = String(data._id || data.id || '');
       setRequestId(appointmentId);
+      if (selectedFollowUp) onFollowUpBooked?.(selectedFollowUp);
       if (isOnlinePayment(paymentMethod)) await payForAppointment(appointmentId, paymentMethod);
       setStep('success');
     } catch (err) {
@@ -603,6 +620,7 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
                 <div className="abm-success-icon"><i className="fa-solid fa-check"></i></div>
                 <h2 className="abm-success-title">{isEmergency ? <PortalText text={"Emergency Appointment Requested"} /> : <PortalText text={"Appointment Booked Successfully!"} />}</h2>
                 <p className="abm-success-sub">{isEmergency ? <PortalText text={"Your emergency request has been sent to the clinic for the doctor and care team to review. The clinic will confirm consultation timing."} /> : <PortalText text={"A confirmation notification with all the details has been generated for you."} />}</p>
+                {followUpNotice && <p role="status">{followUpNotice}</p>}
               </div>
 
               <div className="abm-success-card">
@@ -673,6 +691,8 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
                   </div>
 
                   <ProviderPaymentChoices options={paymentOptions} value={paymentMethod} onChange={setPaymentMethod} disabled={booking || Boolean(requestId)} />
+                  {matchingFollowUps.length > 0 && <div className="abm-pay-card"><label htmlFor="appointment-followup"><strong>Is this a follow-up visit?</strong></label><select id="appointment-followup" value={selectedFollowUp} onChange={event => setSelectedFollowUp(event.target.value)} disabled={booking || Boolean(requestId) || Boolean(incoming?.followUpId)} style={{ display: 'block', width: '100%', marginTop: 8, padding: 10 }}><option value="">Normal appointment</option>{matchingFollowUps.map(row => <option key={row.id || row._id} value={row.id || row._id}>{new Date(row.follow_up_date).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })} — {row.reason || 'Follow-up'} ({String(row.status).replace(/_/g, ' ')})</option>)}</select>{incoming?.followUpId && <p role="status">This appointment is linked to the selected follow-up.</p>}</div>}
+                  {followUpNotice && <p role="status">{followUpNotice}</p>}
 
                   <div className="abm-pay-info">
                     <i className="fa-solid fa-circle-info"></i>
@@ -795,7 +815,7 @@ const AppointmentBookingModal = ({ doctorData, onClose }) => {
                           className={`abm-opt-card ${selectedClinicId === c.id ? 'selected' : ''}`}
                           onClick={() => {
                             if (booking) return;
-                            if (c.id) setSelectedClinicId(c.id);
+                            if (c.id) { setSelectedClinicId(c.id); setSelectedFollowUp(''); }
                             if (c.address) setAppointmentLocation(c.address);
                             setClinicOpen(false);
                           }}

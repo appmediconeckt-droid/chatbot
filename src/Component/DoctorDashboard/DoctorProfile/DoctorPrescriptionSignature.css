@@ -8,7 +8,12 @@
 .doctor-signature-preview img { max-width: 100%; max-height: 90px; object-fit: contain; }
 .doctor-signature-preview > span { display: grid; gap: 8px; justify-items: center; color: #7c928b; font-size: 12px; }
 .doctor-signature-controls label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 9px; }
-.doctor-signature-controls input { display: block; width: 100%; max-width: 100%; font-size: 13px; margin-bottom: 10px; }
+.doctor-signature-controls input { display: block; box-sizing: border-box; width: 100%; max-width: 100%; margin-bottom: 10px; padding: 6px; border: 1px solid #d3e1dc; border-radius: 9px; background: #fafcfb; color: #526d65; font: inherit; font-size: 13px; cursor: pointer; }
+.doctor-signature-controls input::file-selector-button { margin-inline-end: 12px; padding: 9px 14px; border: 1px solid #70aa96; border-radius: 6px; background: #e9f5ef; color: #216c58; font: inherit; font-weight: 600; cursor: pointer; }
+.doctor-signature-controls input:hover:not(:disabled)::file-selector-button { background: #d9eee4; }
+.doctor-signature-controls input:focus-visible { outline: 2px solid #257b68; outline-offset: 2px; }
+.doctor-signature-controls input:disabled { opacity: .55; cursor: not-allowed; }
+.doctor-signature-controls input:disabled::file-selector-button { cursor: not-allowed; }
 .doctor-signature-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .doctor-signature-actions button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 17px; border: 1px solid #d3e1dc; border-radius: 8px; background: #fff; color: #38564c; font-size: 13px; cursor: pointer; }
 .doctor-signature-actions .doctor-signature-save { background: #257b68; border-color: #257b68; color: #fff; }

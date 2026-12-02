@@ -4740,7 +4740,7 @@ html {
 
 .humaeli section.doctors .section-header {
   max-width: 600px;
-  margin: 0 auto 60px;
+  margin: 0 auto 24px;
   text-align: center;
 }
 
@@ -4776,13 +4776,19 @@ html {
   text-align: center;
 }
 
+@media (min-width: 761px) {
+  .humaeli section.doctors .doctors-grid > .doctor-card:only-child {
+    grid-column: 2;
+  }
+}
+
 .humaeli section.doctors .doctor-card {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 360px;
-  margin-top: 64px;
+  margin-top: 20px;
   padding: 67px 23px 18px;
   border: 1px solid rgba(226, 243, 240, .9);
   border-radius: 0 0 20px 20px;
@@ -5514,11 +5520,6 @@ html {
   -webkit-text-fill-color: currentColor;
   font-size: 2.65rem;
   line-height: 1.05;
-}
-.humaeli .hero-stats .stat-item-compact .stat-number {
-  font-size: 1.75rem;
-  line-height: 1.15;
-  white-space: nowrap;
 }
 .humaeli .stat-label {
   margin-bottom: 13px;
@@ -6268,6 +6269,18 @@ html {
 }
 
 /* Professionals: override older shared card/header declarations. */
+.humaeli section.doctors .doctor-card,
+.humaeli section.doctors .doctor-card:nth-of-type(2) {
+  height: auto;
+  min-height: 0;
+  padding-top: 32px;
+}
+.humaeli section.doctors .doctor-card .doctor-image,
+.humaeli section.doctors .doctor-card:nth-of-type(2) .doctor-image {
+  position: static;
+  margin: 0 auto 6px;
+  transform: none;
+}
 .humaeli section.doctors .doctor-card .doctor-header {
   display: flex;
   width: 100%;
@@ -6276,6 +6289,7 @@ html {
   padding: 0;
   flex-direction: column;
   align-items: center;
+  gap: 0;
   border: 0;
   border-radius: 0;
   color: inherit;

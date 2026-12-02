@@ -26,6 +26,7 @@ export function LanguageSelector({
   const [dropdownPos, setDropdownPos] = useState('bottom');
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingLang, setPendingLang] = useState(lang);
+  const [visibleViewport, setVisibleViewport] = useState(null);
   const ref = useRef(null);
   const dropdownRef = useRef(null);
   const current = SUPPORTED_LANGUAGES.find((l) => l.code === lang) || SUPPORTED_LANGUAGES[0];
@@ -86,8 +87,20 @@ export function LanguageSelector({
     if (!open || sidebar) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const viewport = window.visualViewport;
+    const updateViewport = () => setVisibleViewport({
+      height: viewport?.height || window.innerHeight,
+      top: viewport?.offsetTop || 0,
+    });
+    updateViewport();
+    viewport?.addEventListener('resize', updateViewport);
+    viewport?.addEventListener('scroll', updateViewport);
+    window.addEventListener('resize', updateViewport);
     return () => {
       document.body.style.overflow = previousOverflow;
+      viewport?.removeEventListener('resize', updateViewport);
+      viewport?.removeEventListener('scroll', updateViewport);
+      window.removeEventListener('resize', updateViewport);
     };
   }, [open, sidebar]);
 
@@ -162,11 +175,14 @@ export function LanguageSelector({
       </button>
 
       {open && createPortal(
-        <div className={`lang-modal-overlay lang-theme-${theme}`}>
+        <div className={`lang-modal-overlay lang-theme-${theme}`} style={visibleViewport ? {
+          '--lang-visible-height': `${visibleViewport.height}px`,
+          '--lang-visible-top': `${visibleViewport.top}px`,
+        } : undefined}>
           <div ref={dropdownRef} className="lang-selector-modal lang-selector-modal-centered" role="dialog" aria-modal="true">
             <div className="lang-modal-header">
               <div className="lang-modal-header-left">
-                <div className="lang-modal-icon-wrap">◎</div>
+                <div className="lang-modal-icon-wrap"><FaGlobe aria-hidden="true" /></div>
                 <div>
                   <div className="lang-modal-title">{t ? t('language') : 'Language'}</div>
                   <div className="lang-modal-subtitle">{t ? t('select_language') : 'Choose your preferred language'}</div>
@@ -184,7 +200,7 @@ export function LanguageSelector({
               {!searchQuery && <div className="lang-modal-section-title">{t ? t('recommended') : 'RECOMMENDED'}</div>}
               {!searchQuery && filteredLanguages.filter((item) => recommendedCodes.includes(item.code)).map((item) => (
                 <button key={`recommended-${item.code}`} type="button" className={`lang-modal-item ${pendingLang === item.code ? 'lang-modal-item--active' : ''}`} onClick={() => setPendingLang(item.code)}>
-                  <span className="lang-modal-flag">🇮🇳</span>
+                  <span className="lang-modal-flag"><FaGlobe aria-hidden="true" /></span>
                   <span className="lang-modal-labels"><strong>{nativeNames[item.code] || item.label}</strong><small>{item.label}</small></span>
                   <span className={pendingLang === item.code ? 'lang-modal-check' : 'lang-modal-check-empty'}>{pendingLang === item.code ? '✓' : ''}</span>
                 </button>
@@ -192,7 +208,7 @@ export function LanguageSelector({
               <div className="lang-modal-section-title">{t ? `${t('all')} ${t('language')}` : 'ALL LANGUAGES'}</div>
               {filteredLanguages.filter((item) => searchQuery || !recommendedCodes.includes(item.code)).map((item) => (
                 <button key={item.code} type="button" className={`lang-modal-item ${pendingLang === item.code ? 'lang-modal-item--active' : ''}`} onClick={() => setPendingLang(item.code)}>
-                  <span className="lang-modal-flag">🌐</span>
+                  <span className="lang-modal-flag"><FaGlobe aria-hidden="true" /></span>
                   <span className="lang-modal-labels"><strong>{nativeNames[item.code] || item.label}</strong><small>{item.label}</small></span>
                   <span className={pendingLang === item.code ? 'lang-modal-check' : 'lang-modal-check-empty'}>{pendingLang === item.code ? '✓' : ''}</span>
                 </button>

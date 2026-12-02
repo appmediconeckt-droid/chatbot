@@ -1,5 +1,6 @@
 import { PortalText, PortalElement } from '../common/PortalTranslation';
 import React, { useEffect, useRef, useState } from 'react';
+import EntriesSelect from '../Receptionist/EntriesSelect.jsx';
 import { FileText, Search, RefreshCw, X, Download, Users, CalendarCheck, Stethoscope } from 'lucide-react';
 import axios from '../../axiosConfig.js';
 import PrescriptionDocument from '../common/PrescriptionDocument.jsx';
@@ -17,6 +18,7 @@ export default function StaffPatientHistory() {
   const [filters, setFilters] = useState({ from: '', to: '', clinic_id: '', source: 'all', search: '' });
   const [query, setQuery] = useState(filters);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [refresh, setRefresh] = useState(0);
   const [selected, setSelected] = useState(null);
   const [downloading, setDownloading] = useState(false);
@@ -29,12 +31,12 @@ export default function StaffPatientHistory() {
     const controller = new AbortController();
     openingRequest.current?.abort(); setOpeningId('');
     setLoading(true); setError(''); setSelected(null);
-    axios.get('/api/staff/patient-history', { params: { ...query, page, limit: 10 }, signal: controller.signal }).then(({ data: response }) => {
-      if (!controller.signal.aborted) setData(response);
+    axios.get('/api/staff/patient-history', { params: { ...query, page, limit: pageSize }, signal: controller.signal }).then(({ data: response }) => {
+      if (!controller.signal.aborted) { setData(response); setPage(current => Math.min(current, Math.max(1, Math.ceil(response.total / pageSize)))); }
     }).catch(err => { if (!controller.signal.aborted) { setError(err.response?.data?.message || 'Patient history could not be loaded. Please retry.'); setData(null); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [query, page, refresh]);
+  }, [query, page, pageSize, refresh]);
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal();
     if (!selected && dialog.current?.open) dialog.current.close();
@@ -57,7 +59,7 @@ export default function StaffPatientHistory() {
     const controller = new AbortController(); openingRequest.current = controller;
     setOpeningId(record.id); setDownloadError(''); setError('');
     try {
-      const { data: fresh } = await axios.get('/api/staff/patient-history', { params: { ...query, page, limit: 10 }, signal: controller.signal, timeout: 15000 });
+      const { data: fresh } = await axios.get('/api/staff/patient-history', { params: { ...query, page, limit: pageSize }, signal: controller.signal, timeout: 15000 });
       if (controller.signal.aborted) return;
       const prescription = fresh.records.find(row => row.id === record.id);
       if (!prescription) throw new Error('This visit has changed. Refresh history and open it again.');
@@ -65,7 +67,7 @@ export default function StaffPatientHistory() {
     } catch (err) { if (!controller.signal.aborted) setError(err.response?.data?.message || err.message || 'Prescription could not be loaded. Please retry.'); }
     finally { if (!controller.signal.aborted) setOpeningId(''); }
   };
-  const pages = Math.max(1, Math.ceil((data?.total || 0) / 10));
+  const pages = Math.max(1, Math.ceil((data?.total || 0) / pageSize));
   return <div className="rec-portal rec-history-page">
     <div className="rec-card rec-history-intro"><div className="rec-card-heading"><div><h2><PortalText text={"Patients & prescriptions"} /></h2><p><PortalText text={"Doctor-wise completed checkups, visit dates and prescribed treatment."} /></p></div><button className="rec-button" disabled={loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={16} /><PortalText text={"Refresh history"} /></button></div>{data && <div className="rec-inline"><Stethoscope size={18} /><strong>{data.doctor.name}</strong><span className="rec-count"><PortalText text={"Updated "} />{displayTime(data.updatedAt)}</span></div>}</div>
     {data && <div className="rec-stats rec-history-stats">{[['Patients', data.summary.patients, Users], ['Completed visits', data.summary.visits, CalendarCheck], ['Treatment records', data.summary.prescriptions, FileText]].map(stat => { const [label, value, Icon] = stat; return <article className="rec-stat" key={label}><span className="rec-stat-icon teal"><Icon size={21} /></span><div><p><PortalText text={label} /></p><strong>{value}</strong></div></article>; })}</div>}
@@ -73,7 +75,7 @@ export default function StaffPatientHistory() {
       {error && <p className="rec-alert" role="alert">{error}</p>}{loading ? <p className="rec-loading" role="status"><PortalText text={"Loading patient history..."} /></p> : data && <>
         {data.separatePrescriptionsExcluded && <p className="rec-settings-note"><PortalText text={"Chat prescriptions are not linked to a clinic. Select All clinics to include them."} /></p>}
         {data.records.length ? <div className="rec-table-scroll"><table className="rec-table"><thead><tr><th><PortalText text={"Patient"} /></th><th><PortalText text={"Prescribing doctor"} /></th><th><PortalText text={"Checked / issued date"} /></th><th><PortalText text={"Record"} /></th><th><PortalText text={"Clinic"} /></th><th><PortalText text={"Diagnosis"} /></th><th><PortalText text={"Prescription"} /></th></tr></thead><tbody>{data.records.map(row => <tr key={row.id}><td><strong>{row.patient.name}</strong><small>{row.patient.phoneNumber || <PortalText text={"Phone not recorded"} />}</small></td><td><strong>{doctorFor(row)}</strong></td><td><strong>{dateLabel(row.checkedDate)}</strong><small>{row.checkedAt ? displayTime(row.checkedAt) : row.appointmentTime || <PortalText text={"Time not recorded"} />}</small></td><td><span className={row.isEmergency ? "rec-history-emergency-badge" : "rec-badge completed"}>{row.isEmergency ? <PortalText text="Emergency appointment" /> : row.source === 'prescription' ? <PortalText text={"Chat prescription"} /> : `${statusLabel(row.source)} checkup`}</span>{row.isEmergency && row.emergencyReason && <small className="rec-history-emergency-reason">{row.emergencyReason}</small>}{row.token != null && <small><PortalText text={"Token #"} />{row.token}</small>}</td><td>{row.source === 'prescription' ? <PortalText text={"Chat consultation"} /> : clinicName(data.clinics, row.clinicId)}</td><td className="rec-history-diagnosis">{row.diagnosis || row.prescription.problem || <PortalText text={"Not recorded"} />}</td><td><button className="rec-button compact" disabled={Boolean(openingId)} onClick={() => open(row)}><FileText size={14} />{openingId === row.id ? <PortalText text="Opening..." /> : row.hasPrescription ? <PortalText text={"View prescription"} /> : <PortalText text={"Visit details"} />}</button>{!row.hasPrescription && <small><PortalText text={"Prescription not recorded"} /></small>}</td></tr>)}</tbody></table></div> : <div className="rec-empty"><Users size={30} /><h3><PortalText text={"No completed visits or prescriptions found"} /></h3><p><PortalText text={"Change your filters or refresh after your doctor completes a consultation."} /></p></div>}
-        <div className="rec-pagination"><span>{data.total}<PortalText text={" records"} /></span><div><button className="rec-button compact" disabled={page <= 1} onClick={() => setPage(value => value - 1)}><PortalText text={"Previous"} /></button><span><PortalText text={"Page "} />{page}<PortalText text={" of "} />{pages}</span><button className="rec-button compact" disabled={page >= pages} onClick={() => setPage(value => value + 1)}><PortalText text={"Next"} /></button></div></div>
+        <div className="rec-pagination"><span>{data.total}<PortalText text={" records"} /></span><div><EntriesSelect value={pageSize} onChange={size => { setPageSize(size); setPage(1); }} /><button aria-label="Previous page" className="rec-button compact" disabled={page <= 1} onClick={() => setPage(value => value - 1)}><span aria-hidden="true">&#8249;</span></button><span><PortalText text={"Page "} />{page}<PortalText text={" of "} />{pages}</span><button aria-label="Next page" className="rec-button compact" disabled={page >= pages} onClick={() => setPage(value => value + 1)}><span aria-hidden="true">&#8250;</span></button></div></div>
       </>}
     </section>
     <dialog ref={dialog} className="rec-patient-dialog rec-history-dialog" aria-label="Prescription preview" onCancel={() => setSelected(null)} onClose={() => setSelected(null)}>{selected && <>

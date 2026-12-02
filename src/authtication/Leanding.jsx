@@ -1119,7 +1119,7 @@ const DoctorsSection = () => {
                       <i className="fas fa-globe"></i>
                       <span>{consultationModes.join(', ') || t('landing_doctor_online_consultation')}</span>
                     </div>
-                    <div className="doctor-detail">
+                    <div className="doctor-detail doctor-detail-location">
                       <i className="fas fa-map-marker-alt"></i>
                       <span>{doctor.location || t('landing_doctor_location_default')}</span>
                     </div>
@@ -1403,7 +1403,7 @@ const Footer = () => {
         </div>
         <div className="footer-legal">
           <Link to="/privacy-policy">{t('landing_footer_legal_privacy')}</Link>
-          <a href="#">{t('landing_footer_legal_terms')}</a>
+          <Link to="/terms-of-service">{t('landing_footer_legal_terms')}</Link>
           <a href="#">{t('landing_footer_legal_disclaimer')}</a>
           <a href="#">{t('landing_footer_legal_grievance')}</a>
         </div>

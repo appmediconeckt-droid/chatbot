@@ -1486,6 +1486,7 @@
 .appointment-detail-modal {
   width: min(620px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
+  box-sizing: border-box;
   padding: 26px;
   border: 0;
   border-radius: 18px;
@@ -1498,6 +1499,10 @@
   right: 26px;
   width: 36px;
   height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  box-sizing: border-box;
   border: 0;
   background: #eef2fa;
   color: #52606d;
@@ -1909,3 +1914,10 @@
 .user-appointments-page .user-appointment-pay { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 16px; border: 1px solid #006b2c; border-radius: 9px; color: #fff; background: #006b2c; font-size: 13px; font-weight: 650; line-height: 1.4; }
 .user-appointments-page .user-appointment-pay:hover:not(:disabled) { color: #fff; background: #005321; border-color: #005321; }
 .user-appointment-demo-paid { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 8px; background: #edfdf3; color: #006b2c; font-size: 13px; font-weight: 600; }
+
+.appointment-detail-queue { display:flex; flex-direction:column; gap:9px; margin-top:18px; padding:16px; border:1px solid #dcebe1; border-radius:12px; background:#f1faf5; color:#436251; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+.appointment-detail-queue h3 { margin:0 0 3px; color:#183e29; font-size:15px; font-weight:700; }
+.appointment-detail-actions .appointment-detail-action.cancel { grid-column:1 / -1; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 16px; border:1px solid #fecaca; border-radius:10px; background:#fff1f2; color:#b91c1c; font-size:13px; font-weight:600; cursor:pointer; }
+.appointment-detail-actions .appointment-detail-action.cancel:hover:not(:disabled) { background:#fee2e2; color:#991b1b; }
+.appointment-detail-actions .appointment-detail-action.cancel:disabled { opacity:.6; cursor:wait; }
+.appointment-detail-actions .appointment-detail-action.cancel:focus-visible { outline:2px solid #b91c1c; outline-offset:3px; }

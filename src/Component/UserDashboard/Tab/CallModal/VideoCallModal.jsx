@@ -12,6 +12,7 @@ import {
   CallingState,
   DefaultParticipantViewUI,
   DefaultVideoPlaceholder,
+  hasAudio,
   OwnCapability,
   ParticipantView,
   StreamCall,
@@ -290,6 +291,7 @@ const StreamVideoBody = ({
   elapsedSeconds,
   remoteProfilePhoto,
   muteRemoteAudio,
+  isMicMuted,
 }) => {
   const {
     useCallCallingState,
@@ -406,6 +408,7 @@ const StreamVideoBody = ({
   const localParticipantName = localParticipant
     ? resolveDisplayName(localParticipant, currentUserRole)
     : "You";
+  const remoteMicMuted = mainParticipant && Array.isArray(mainParticipant.publishedTracks) && !hasAudio(mainParticipant);
 
   useEffect(() => {
     if (callingState === CallingState.LEFT) {
@@ -436,6 +439,10 @@ const StreamVideoBody = ({
                 </div>
               </div>
               <div className="stream-voice-name">{voiceParticipantName}</div>
+              <div className="stream-mute-indicators" aria-live="polite">
+                {remoteMicMuted && <span><FaMicrophoneSlash aria-hidden="true" /> {voiceParticipantName} muted</span>}
+                {isMicMuted && <span><FaMicrophoneSlash aria-hidden="true" /> You muted</span>}
+              </div>
               <div className="stream-voice-activity-card">
                 <div className="stream-voice-status">
                   <span aria-hidden="true" />
@@ -500,6 +507,7 @@ const StreamVideoBody = ({
                 trackType={isPresentingMain ? "screenShareTrack" : "videoTrack"}
                 muteAudio={muteRemoteAudio}
               />
+              {remoteMicMuted && <span className="stream-participant-muted stream-remote-muted" role="status"><FaMicrophoneSlash aria-hidden="true" /> Muted</span>}
              
             </>
           ) : (
@@ -519,6 +527,7 @@ const StreamVideoBody = ({
               participant={localParticipant}
               muteAudio={true}
             />
+            {isMicMuted && <span className="stream-participant-muted stream-local-muted" role="status"><FaMicrophoneSlash aria-hidden="true" /> Muted</span>}
           </div>
         )}
       </div>
@@ -1745,6 +1754,7 @@ const VideoCallModal = ({
                   elapsedSeconds={elapsedSeconds}
                   remoteProfilePhoto={remoteProfilePhoto}
                   muteRemoteAudio={isSpeakerMuted}
+                  isMicMuted={isMicMuted}
                 />
               </StreamCall>
             </StreamVideo>

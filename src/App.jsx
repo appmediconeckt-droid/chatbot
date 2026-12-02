@@ -14,6 +14,7 @@ import { isNurseRoute } from "./Component/Nurse/nurseRoutes.js";
 import { isReceptionistRoute } from './Component/Receptionist/receptionistRoutes.js';
 const StaffAppointments = lazy(() => import('./Component/StaffDashboard/StaffAppointments.jsx'));
 const StaffPatientHistory = lazy(() => import('./Component/StaffDashboard/StaffPatientHistory.jsx'));
+const ReceptionistNotifications = lazy(() => import('./Component/Receptionist/ReceptionistNotifications.jsx'));
 const ReceptionistSettings = lazy(() => import('./Component/Receptionist/ReceptionistSettings.jsx'));
 const ReceptionistLedDisplay = lazy(() => import('./Component/Receptionist/ReceptionistLedDisplay.jsx'));
 const ReceptionistLayout = lazy(() => import('./Component/Receptionist/ReceptionistLayout.jsx'));
@@ -40,6 +41,7 @@ const Leanding = lazy(() => import("./authtication/Leanding"));
 const LandingPrivacyPolicy = lazy(
   () => import("./authtication/LandingPrivacyPolicy"),
 );
+const LandingTerms = lazy(() => import("./authtication/LandingTerms"));
 const LandingSupport = lazy(() => import("./authtication/LandingSupport"));
 const UserDashboard = lazy(
   () => import("./Component/UserDashboard/Dashboard/UserDashboard"),
@@ -147,6 +149,7 @@ function App() {
           {/* Public Routes */}
           <Route path="/" element={<Leanding />} />
           <Route path="/privacy-policy" element={<LandingPrivacyPolicy />} />
+          <Route path="/terms-of-service" element={<LandingTerms />} />
           <Route path="/support" element={<LandingSupport />} />
           <Route path="/login" element={<UserSignup key="login" />} />
           <Route path="/role-selector" element={<Navigate to="/login" replace />} />
@@ -191,6 +194,7 @@ function App() {
             <Route path="patients" element={<StaffPatientHistory />} />
             <Route path="profile" element={<ReceptionistProfile />} />
             <Route path="settings" element={<ReceptionistSettings />} />
+            <Route path="notifications" element={<ReceptionistNotifications />} />
             <Route path="*" element={<Navigate to="/receptionist/dashboard" replace />} />
           </Route>
 

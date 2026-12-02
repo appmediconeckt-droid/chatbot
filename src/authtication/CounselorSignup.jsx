@@ -33,6 +33,7 @@ import { dashboardForRole, persistAuthSession } from "./authSession";
 import LocationGate from "./LocationGate";
 import { PHONE_COUNTRIES } from "../Component/PatientProfile/PatientProfile";
 import StrongPasswordChecklist from "../Component/common/StrongPasswordChecklist";
+import TermsDialog from "./TermsDialog";
 import { isStrongPassword, STRONG_PASSWORD_ERROR } from "../utils/passwordStrength";
 
 const calculateAgeFromDateOfBirth = (dateOfBirth) => {
@@ -75,6 +76,7 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
   const navigate = useNavigate();
   const signupAccountRole = normalizeSignupRole(accountRole);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 968);
+  const [showTerms, setShowTerms] = useState(false);
   const isLogin = false;
   const [slideAnim, setSlideAnim] = useState("");
   const [phoneCountry, setPhoneCountry] = useState("IN");
@@ -1469,8 +1471,8 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
             {!isLogin && (
               <p className="cs-terms">
                 By signing up, you agree to our{" "}
-                <a href="#" className={isLoading ? "cs-disabled" : ""}>
-                  Terms of Service
+                <a href="/terms-of-service" onClick={(event) => { event.preventDefault(); if (!isLoading) setShowTerms(true); }} className={isLoading ? "cs-disabled" : ""}>
+                  Terms &amp; Conditions
                 </a>{" "}
                 and{" "}
                 <a href="/privacy-policy" className={isLoading ? "cs-disabled" : ""}>
@@ -1482,6 +1484,7 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
         </div>
       </div>
 
+      {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}
       {pendingNav && (
         <LocationGate
           event={pendingNav.event}

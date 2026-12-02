@@ -1561,12 +1561,14 @@
 .appointment-table-shell {
   background: var(--doctor-surface, #ffffff);
   border-radius: 0;
-  overflow-x: auto;
+  overflow: auto;
+  max-height: min(600px, 65vh);
   width: 100%;
 }
 
 .appointment-table-shell::-webkit-scrollbar {
   height: 8px;
+  width: 8px;
 }
 
 .appointment-table-shell::-webkit-scrollbar-track {
@@ -1589,6 +1591,10 @@
 }
 
 .appointment-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--doctor-surface, #ffffff);
   border-bottom: 1px solid #eef0f4;
   color: #20242c;
   font-size: 12px;
@@ -2156,10 +2162,13 @@
 .appointment-page .appointment-list-controls { display:flex; align-items:center; justify-content:space-between; gap:16px; background:var(--doctor-surface, #fff); border:1px solid #e4e9f0; border-bottom:0; border-radius:10px 10px 0 0; padding:16px 18px; margin:0; }
 .appointment-list-controls h2 { margin:0; font-size:20px; font-weight:700; white-space:nowrap; }
 .appointment-list-filter-controls { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.appointment-page .appointment-export-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:9px 14px; border:1px solid #dce3ed; border-radius:8px; background:var(--doctor-surface, #fff); color:var(--doctor-text, #344054); font-size:13px; cursor:pointer; }
+.appointment-page .appointment-export-btn:disabled { opacity:.6; cursor:default; }
+.appointment-page .appointment-export-btn:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
 .appointment-page .appointment-list-filter-controls .appointment-search-input { display:flex; align-items:center; gap:10px; min-width:240px; padding:9px 12px; background:transparent; border:1px solid #dce3ed; border-radius:8px; color:#7c8799; }
 .appointment-list-filter-controls .appointment-search-input input { width:100%; border:0; background:transparent; color:var(--doctor-text, #344054); font-size:13px; outline-offset:4px; }
 .appointment-page .appointment-status-selector { display:flex; align-items:center; gap:8px; height:38px; min-height:38px; margin:0; padding:0 12px; border:1px solid #dce3ed; border-radius:8px; color:#536177; }
-.appointment-page .appointment-status-selector select { border:0; background:transparent; height:36px; min-height:0; margin:0; padding:0 20px 0 0; line-height:normal; font-size:13px; color:inherit; }
+.appointment-page .appointment-status-selector select { border:0; background:transparent; height:36px; min-height:0; margin:0; padding:0 24px 0 8px; line-height:normal; font-size:13px; color:inherit; }
 .appointment-page .appointment-list-controls .appointment-toggle { display:flex; align-items:center; gap:7px; margin:0; font-size:12px; white-space:nowrap; }
 .appointment-page .appointment-list-controls .clear-filters-btn { height:38px; padding:8px 12px; font-size:12px; }
 .appointment-page .appointment-table-shell { border-radius:0 0 10px 10px; margin-top:0; }
@@ -2177,3 +2186,51 @@
 .appointment-review-empty { color: #94a3b8; font-size: 12px; }
 .appointment-detail-review { min-width: 0; padding: 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
 .appointment-detail-review h3 { margin: 0 0 10px; font-size: 13px; color: #475569; }
+.appointment-patient-copy .appointment-patient-phone { color:#64748b; font-size:12px; line-height:1.4; overflow-wrap:anywhere; }
+.appointment-page .appointment-table .appointment-date-column { min-width:150px; white-space:nowrap; vertical-align:middle; }
+.appointment-date-column time { display:inline-block; color:#334155; font-size:13px; font-weight:600; line-height:1.5; font-variant-numeric:tabular-nums; }
+
+.appointment-page .appointment-time-column { min-width:110px; white-space:nowrap; vertical-align:middle; font-variant-numeric:tabular-nums; }
+.appointment-time-column > span { font-weight:600; font-size:13px; color:#334155; }
+
+/* Compact date filter with an explicit apply action. */
+.appointment-page .appointment-header { flex-wrap:wrap; }
+.appointment-date-filter { position:relative; max-width:100%; }
+.appointment-date-filter > summary { display:flex; align-items:center; gap:10px; min-height:42px; padding:10px 14px; border:1px solid #dce3ed; border-radius:10px; background:var(--doctor-surface, #fff); color:var(--doctor-text, #334155); font-size:14px; cursor:pointer; list-style:none; }
+.appointment-date-filter > summary::-webkit-details-marker { display:none; }
+.appointment-date-filter > summary span { overflow-wrap:anywhere; }
+.appointment-date-filter > summary > i:last-child { margin-left:auto; font-size:11px; }
+.appointment-date-filter[open] > summary { border-color:#2563eb; }
+.appointment-page .appointment-date-panel { position:absolute; top:calc(100% + 8px); right:0; z-index:30; width:340px; max-width:calc(100vw - 48px); box-sizing:border-box; padding:20px; border:1px solid #e2e8f0; border-radius:14px; background:var(--doctor-surface, #fff); box-shadow:0 12px 32px #0f172a1a; }
+.appointment-date-panel h2 { margin:0 0 16px; font-size:16px; color:var(--doctor-text, #101828); }
+.appointment-page .appointment-range-toggle { display:flex; align-items:center; gap:8px; margin:0 0 18px; font-size:14px; cursor:pointer; }
+.appointment-page .appointment-range-toggle input { appearance:auto; position:static; opacity:1; width:16px; height:16px; min-height:0; margin:0; accent-color:#2563eb; }
+.appointment-date-fields { display:flex; gap:12px; }
+.appointment-page .appointment-date-fields label { display:flex; flex:1; flex-direction:column; gap:6px; min-width:0; margin:0; font-size:13px; color:var(--doctor-text, #475569); }
+.appointment-page .appointment-date-fields input { width:100%; min-width:0; box-sizing:border-box; height:42px; padding:8px; margin:0; border:1px solid #dce3ed; border-radius:8px; background:var(--doctor-surface, #fff); color:var(--doctor-text, #334155); font:inherit; }
+.appointment-date-panel-actions { display:flex; justify-content:space-between; gap:12px; margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0; }
+.appointment-date-panel-actions button { min-height:40px; padding:8px 18px; border:1px solid #dce3ed; border-radius:8px; background:transparent; color:var(--doctor-text, #475569); cursor:pointer; }
+.appointment-date-panel-actions button[type="submit"] { background:#2563eb; border-color:#2563eb; color:#fff; }
+.appointment-date-filter :is(summary, input, button):focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+@media(max-width:640px) {
+  .appointment-date-filter { width:100%; }
+  .appointment-page .appointment-date-panel { position:relative; top:auto; right:auto; width:100%; max-width:100%; margin-top:8px; box-shadow:none; }
+}
+@media(max-width:380px) { .appointment-date-fields { flex-direction:column; } }
+
+/* Keep short fields compact and leave room for longer addresses and reviews. */
+.appointment-page .appointment-table .test-column,
+.appointment-page .appointment-table .test-cell { width: 130px; min-width: 130px; max-width: 180px; }
+.appointment-page .appointment-table .test-cell { white-space: normal; overflow-wrap: anywhere; }
+.appointment-page .appointment-table .location-column,
+.appointment-page .appointment-table .location-cell { width: 220px; min-width: 220px; max-width: 280px; }
+.appointment-page .appointment-table .location-cell { white-space: normal; overflow-wrap: anywhere; }
+.appointment-page .appointment-table .review-column,
+.appointment-page .appointment-table .appointment-review-cell { width: 150px; min-width: 150px; max-width: 190px; }
+.appointment-page .appointment-table .more-cell { width: 48px; min-width: 48px; }
+
+/* Keep the horizontal table scrollbar accessible at the bottom of the viewport. */
+.appointment-sticky-scroll { position: sticky; bottom: 0; z-index: 5; width: 100%; overflow-x: auto; overflow-y: hidden; background: var(--doctor-surface, #fff); scrollbar-color: #aab8cd #eef2f7; scrollbar-width: auto; }
+.appointment-sticky-scroll::-webkit-scrollbar { height: 12px; }
+.appointment-sticky-scroll::-webkit-scrollbar-track { background: #eef2f7; }
+.appointment-sticky-scroll::-webkit-scrollbar-thumb { background: #aab8cd; border-radius: 999px; }

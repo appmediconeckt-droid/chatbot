@@ -9,7 +9,7 @@
 .nurse-layout-menu-item { display: flex; align-items: center; gap: 12px; padding: 12px; border: 0; border-radius: 10px; background: transparent; color: #4b5563; text-decoration: none; font-size: 14px; text-align: left; cursor: pointer; }
 .nurse-layout-menu-item i { width: 20px; text-align: center; }
 .nurse-layout-menu-item:hover, .nurse-layout-menu-item.active { color: #c2185b; background: #ffe4ef; }
-.nurse-layout-logout { margin-top: auto; color: #b42345; }
+.nurse-layout-logout { position: sticky; bottom: -24px; z-index: 2; flex-shrink: 0; margin-top: auto; background: #fff; color: #b42345; }
 .nurse-layout-content { margin-left: 250px; min-width: 0; padding: 24px; }
 .nurse-layout-mobile-header, .nurse-layout-backdrop { display: none; }
 .nurse-layout-error { background: #fff1f1; color: #9b2424; padding: 14px; border-radius: 10px; }

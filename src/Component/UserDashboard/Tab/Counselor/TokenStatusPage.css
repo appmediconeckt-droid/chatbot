@@ -36,6 +36,11 @@
 .token-status-page .appointment-status { font-size: 12px; line-height: 1.4; color: #006b2c; background: #e4f7eb; padding: 1px 6px; border-radius: 7px; text-transform: capitalize; }
 .token-status-page .appointment-token-number { font-size: 20px; line-height: 1.3; font-weight: 800; margin-top: 3px; }
 .token-status-page .token-detail-panel { display: flex; align-items: flex-start; min-height: 620px; }
+.token-status-page .token-detail-placeholder { width: 100%; min-height: 300px; padding: 40px 24px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border: 1px solid #dceee2; border-radius: 16px; background: #fff; }
+.token-status-page .token-detail-placeholder-icon { width: 64px; height: 64px; display: grid; place-items: center; color: #00883b; background: #e7f8ee; border-radius: 50%; }
+.token-status-page .token-detail-placeholder-icon svg { width: 30px; height: 30px; }
+.token-status-page .token-detail-placeholder h3 { margin: 18px 0 8px; color: #173b2a; font-size: 20px; }
+.token-status-page .token-detail-placeholder p { max-width: 390px; margin: 0; color: #64776c; line-height: 1.6; font-size: 14px; }
 .token-status-page .token-card { width: 100%; min-width: 0; }
 .token-status-page .token-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 9px; }
 .token-status-page .token-doctor-line { font-size: 22px; font-weight: 800; letter-spacing: -.6px; overflow-wrap: anywhere; }

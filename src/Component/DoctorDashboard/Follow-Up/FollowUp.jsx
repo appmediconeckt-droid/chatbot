@@ -1,3 +1,5 @@
+import EntriesSelect from "../EntriesSelect.jsx";
+import { filterFollowUps } from "./followUpFilters.js";
 import { buildFollowUpPatients, followUpPatient, followUpDemographics, recordId } from "./followUpPatients.js";
 import { usePortalLocale, usePortalTranslator, PortalText, PortalElement } from "../../common/PortalTranslation";
 import React, { useEffect, useMemo, useState } from "react";
@@ -7,13 +9,15 @@ import {
   CalendarDays,
   CheckCircle,
   Download,
-  Filter,
   Plus,
   Search,
   Users,
+  X,
 } from "lucide-react";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
 import "./FollowUp.css";
+import { downloadDirectoryCsv, followUpExportColumns } from "../../../utils/directoryExport.js";
+import useSocketRefresh from "../../../hooks/useSocketRefresh";
 
 const FOLLOWUP_BASE_URL = `${API_BASE_URL}/followups`;
 
@@ -27,8 +31,17 @@ function FollowUp() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterType, setFilterType] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [filterDoctor, setFilterDoctor] = useState("all");
+  const invalidDateRange = Boolean(dateFrom && dateTo && dateFrom > dateTo);
+  const clearFilters = () => {
+    setDateFrom(""); setDateTo(""); setFilterDoctor("all");
+    setFilterStatus("all"); setFilterType("all"); setSearchTerm("");
+  };
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
   const [showAddModal, setShowAddModal] = useState(false);
   const [activeActionsId, setActiveActionsId] = useState(null);
   const [viewFollowUp, setViewFollowUp] = useState(null);
@@ -103,10 +116,10 @@ function FollowUp() {
   };
 
   const normalizeStatus = (value) => {
-    const statusValue = String(value || "pending").toLowerCase();
+    const statusValue = String(value || "pending").toLowerCase().replace(/[\s-]+/g, "_");
     if (statusValue === "completed" || statusValue === "complete") return "completed";
-    if (statusValue === "scheduled" || statusValue === "booked") return "scheduled";
-    return "pending";
+    if (["pending", "scheduled", "upcoming", "due_today", "booked", "arrived", "in_progress", "missed", "cancelled"].includes(statusValue)) return statusValue;
+    return statusValue;
   };
 
   const normalizeType = (value) => {
@@ -147,7 +160,10 @@ function FollowUp() {
         patient.phone ||
         matchedPatient?.phone ||
         "N/A",
-      lastVisit: followUp.last_visit || followUp.lastVisit || matchedPatient?.lastVisit || followUp.created_at,
+      lastVisit: followUp.previous_visit_date || followUp.last_visit || followUp.lastVisit || null,
+      actualVisit: followUp.actual_visit_date || null,
+      reason: followUp.reason || '',
+      linkedAppointmentId: recordId(followUp.follow_up_appointment_id || followUp.follow_up_walkin_id),
       followUpDate: followUp.follow_up_date || followUp.followUpDate || followUp.date,
       followUpTime: followUp.followup_time || followUp.follow_up_time || followUp.followUpTime || followUp.time || "",
       followUpStatus: normalizeStatus(followUp.status || followUp.followup_status || followUp.followUpStatus),
@@ -226,33 +242,15 @@ function FollowUp() {
     loadData(controller.signal);
     return () => controller.abort();
   }, [authUser]);
+  useSocketRefresh(() => loadData(), ['followups:updated'], Boolean(authUser), { initial: false, fallbackIntervalMs: 30000 });
 
   useEffect(() => {
-    let result = followUps;
-
-    if (filterStatus !== "all") {
-      result = result.filter((patient) => patient.followUpStatus === filterStatus);
-    }
-
-    if (filterType !== "all") {
-      result = result.filter((patient) => patient.followUpType === filterType);
-    }
-
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      result = result.filter((patient) =>
-        patient.name.toLowerCase().includes(term) ||
-        String(patient.phone).includes(term) ||
-        patient.doctor.toLowerCase().includes(term)
-      );
-    }
-
-    setFilteredPatients(result);
-  }, [followUps, filterStatus, filterType, searchTerm]);
+    setFilteredPatients(filterFollowUps(followUps, { filterStatus, filterType, searchTerm, dateFrom, dateTo, filterDoctor }));
+  }, [followUps, filterStatus, filterType, searchTerm, dateFrom, dateTo, filterDoctor]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterStatus, filterType, searchTerm]);
+  }, [filterStatus, filterType, searchTerm, dateFrom, dateTo, filterDoctor]);
 
   const selectedPatient = useMemo(
     () => appointmentPatients.find((patient) => String(patient.id) === String(newPatient.patientId)),
@@ -339,7 +337,7 @@ function FollowUp() {
   };
 
   const handleDeleteFollowUp = async (followUpId) => {
-    if (!window.confirm(translateUi("Are you sure you want to delete this follow-up?"))) return;
+    if (!window.confirm(translateUi("Cancel this follow-up?"))) return;
 
     if (String(followUpId).startsWith("demo-")) {
       setActiveActionsId(null);
@@ -347,14 +345,11 @@ function FollowUp() {
     }
 
     try {
-      await axios.delete(`${FOLLOWUP_BASE_URL}/${followUpId}`, {
-        headers: getAuthHeaders(),
-        data: { doctor_id: getDoctorId() },
-      });
-      setFollowUps((prev) => prev.filter((item) => item.id !== followUpId));
+      await axios.patch(`${FOLLOWUP_BASE_URL}/${followUpId}/cancel`, { doctor_id: getDoctorId() }, { headers: getAuthHeaders() });
+      await loadData();
       setActiveActionsId(null);
     } catch (error) {
-      alert(translateUi(error.response?.data?.message || error.response?.data?.error || "Failed to delete follow-up"));
+      alert(translateUi(error.response?.data?.message || error.response?.data?.error || "Failed to cancel follow-up"));
     }
   };
 
@@ -410,25 +405,17 @@ function FollowUp() {
           follow_up_time: updated.followUpTime || undefined,
           follow_up_type: updated.followUpType,
           type: updated.followUpType,
-          status: updated.followUpStatus,
           notes: updated.notes,
         },
         { headers: getAuthHeaders() }
       );
-      setFollowUps((previous) =>
-        previous.map((item) => (item.id === updated.id ? updated : item))
-      );
+      await loadData();
       setEditFollowUp(null);
     } catch (error) {
       alert(translateUi(error.response?.data?.message || error.response?.data?.error || "Failed to update follow-up"));
     } finally {
       setIsSaving(false);
     }
-  };
-
-  const handleRefreshFollowUps = async () => {
-    setActiveActionsId(null);
-    await loadData();
   };
 
   const handleInputChange = (e) => {
@@ -494,6 +481,14 @@ function FollowUp() {
   };
 
   const displayRows = filteredPatients;
+  const handleExportFollowUps = () => {
+    if (status !== "succeeded" || !displayRows.length || invalidDateRange) return;
+    try {
+      downloadDirectoryCsv(displayRows, followUpExportColumns, "follow-ups");
+    } catch {
+      alert(translateUi("Unable to export follow-ups. Please try again."));
+    }
+  };
   const totalPages = Math.max(1, Math.ceil(displayRows.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const firstRowIndex = displayRows.length ? (safeCurrentPage - 1) * pageSize : 0;
@@ -512,8 +507,8 @@ function FollowUp() {
     return Array.from({ length: end - start + 1 }, (_, index) => start + index);
   };
   const totalCount = displayRows.length;
-  const pendingCount = followUps.filter((p) => p.followUpStatus === "pending").length;
-  const todayCount = getDueTodayCount();
+  const pendingCount = followUps.filter((p) => ['pending', 'upcoming'].includes(p.followUpStatus)).length;
+  const todayCount = followUps.filter((p) => p.followUpStatus === 'due_today').length;
   const completedCount = followUps.filter((p) => p.followUpStatus === "completed").length;
   const getPriorityLabel = (type) => (type === "consultation" ? "Medium" : type.charAt(0).toUpperCase() + type.slice(1));
 
@@ -526,7 +521,7 @@ function FollowUp() {
         </div>
 
         <div className="fup-header-actions">
-          <button className="fup-export-button" type="button">
+          <button className="fup-export-button" type="button" onClick={handleExportFollowUps} disabled={status !== "succeeded" || !displayRows.length || invalidDateRange}>
             <Download size={15} /><PortalText text={" Export"} /></button>
           <button className="fup-add-button" onClick={() => setShowAddModal(true)} type="button">
             <Plus size={16} /><PortalText text={" Add Follow-up"} /></button>
@@ -554,7 +549,7 @@ function FollowUp() {
             <span className="fup-stat-icon fup-orange"><CalendarDays size={18} /></span>
             <span className="fup-trend muted"><PortalText text={"Live data"} /></span>
           </div>
-          <p><PortalText text={"Pending Follow-ups"} /></p>
+          <p><PortalText text={"Upcoming"} /></p>
           <strong>{pendingCount.toLocaleString(portalLocale)}</strong>
         </article>
 
@@ -575,6 +570,9 @@ function FollowUp() {
           <p><PortalText text={"Completed"} /></p>
           <strong>{completedCount.toLocaleString(portalLocale)}</strong>
         </article>
+        {[
+          ['Booked', 'booked'], ['Arrived', 'arrived'], ['In Progress', 'in_progress'], ['Missed', 'missed'],
+        ].map(([label, value]) => <article className="fup-stat-card" key={value}><div className="fup-stat-top"><span className="fup-stat-icon fup-blue"><CalendarDays size={18} /></span></div><p><PortalText text={label} /></p><strong>{followUps.filter(item => item.followUpStatus === value).length.toLocaleString(portalLocale)}</strong></article>)}
       </section>
 
       <section className="fup-list-card">
@@ -591,7 +589,7 @@ function FollowUp() {
 
           <div className="fup-toolbar-actions">
             <select className="fup-filter-select" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-              <PortalElement as="option" value="all"><PortalText text={"Doctor"} /></PortalElement>
+              <PortalElement as="option" value="all"><PortalText text={"All priorities"} /></PortalElement>
               <PortalElement as="option" value="routine"><PortalText text={"Routine"} /></PortalElement>
               <PortalElement as="option" value="urgent"><PortalText text={"Urgent"} /></PortalElement>
               <PortalElement as="option" value="consultation"><PortalText text={"Consultation"} /></PortalElement>
@@ -600,15 +598,38 @@ function FollowUp() {
               <PortalElement as="option" value="all"><PortalText text={"Status"} /></PortalElement>
               <PortalElement as="option" value="pending"><PortalText text={"Pending"} /></PortalElement>
               <PortalElement as="option" value="scheduled"><PortalText text={"Scheduled"} /></PortalElement>
+              <PortalElement as="option" value="upcoming"><PortalText text={"Upcoming"} /></PortalElement>
+              <PortalElement as="option" value="due_today"><PortalText text={"Due Today"} /></PortalElement>
+              <PortalElement as="option" value="booked"><PortalText text={"Booked"} /></PortalElement>
+              <PortalElement as="option" value="arrived"><PortalText text={"Arrived"} /></PortalElement>
+              <PortalElement as="option" value="in_progress"><PortalText text={"In Progress"} /></PortalElement>
               <PortalElement as="option" value="completed"><PortalText text={"Completed"} /></PortalElement>
+              <PortalElement as="option" value="missed"><PortalText text={"Missed"} /></PortalElement>
+              <PortalElement as="option" value="cancelled"><PortalText text={"Cancelled"} /></PortalElement>
             </select>
-            <button className="fup-date-button" type="button"><PortalText text={"Date Range "} /><CalendarDays size={15} />
+            <button className="fup-date-button" type="button" aria-expanded={showFilters} aria-controls="followup-filter-panel" onClick={() => setShowFilters(value => !value)}><PortalText text={"Date Range "} /><CalendarDays size={15} />
             </button>
-            <PortalElement as="button" className="fup-icon-button" type="button" aria-label="More filters">
-              <Filter size={16} />
-            </PortalElement>
           </div>
         </div>
+
+        {showFilters && (
+          <section id="followup-filter-panel" className="fup-filter-panel" aria-label={translateUi("Follow-up filters")}>
+            <label><PortalText text="From date" /><input type="date" value={dateFrom} max={dateTo || undefined} onChange={event => setDateFrom(event.target.value)} aria-invalid={invalidDateRange} /></label>
+            <label><PortalText text="To date" /><input type="date" value={dateTo} min={dateFrom || undefined} onChange={event => setDateTo(event.target.value)} aria-invalid={invalidDateRange} /></label>
+            <label><PortalText text="Doctor" /><select value={filterDoctor} onChange={event => setFilterDoctor(event.target.value)}>
+              <option value="all">{translateUi("All doctors")}</option>
+              {[...new Set(followUps.map(row => row.doctor).filter(Boolean))].sort().map(doctor => <option key={doctor} value={doctor}>{doctor}</option>)}
+            </select></label>
+            <button type="button" onClick={clearFilters}><PortalText text="Clear filters" /></button>
+            {invalidDateRange && <p role="alert"><PortalText text="From date must be on or before To date." /></p>}
+          </section>
+        )}
+        {(dateFrom || dateTo || filterDoctor !== "all") && <div className="fup-applied-filters" role="status">
+          {dateFrom && <span><PortalText text="From date" />: {formatDate(dateFrom)}</span>}
+          {dateTo && <span><PortalText text="To date" />: {formatDate(dateTo)}</span>}
+          {filterDoctor !== "all" && <span>{filterDoctor}</span>}
+          <button type="button" onClick={clearFilters}><PortalText text="Clear filters" /></button>
+        </div>}
 
         <div className="fup-table-scroll">
           <table className="fup-followup-table">
@@ -651,25 +672,22 @@ function FollowUp() {
                     </td>
                     <td>
                       <span className={`fup-status-badge ${getStatusClass(patient.followUpStatus)}`}>
-                        {patient.followUpStatus.charAt(0).toUpperCase() + patient.followUpStatus.slice(1)}
+                        {patient.followUpStatus.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())}
                       </span>
                     </td>
                     <td>
                       <div className="fup-row-actions">
                         {activeActionsId === patient.id ? (
                           <>
-                            <PortalElement as="button" type="button" title="Refresh" aria-label="Refresh follow-ups" onClick={handleRefreshFollowUps}>
-                              <i className="fa-solid fa-rotate-left"></i>
-                            </PortalElement>
-                            <PortalElement as="button" type="button" title="Update" aria-label={`Update ${patient.name}`} onClick={() => openEditFollowUp(patient)}>
+                            {['pending', 'upcoming', 'due_today', 'missed'].includes(patient.followUpStatus) && <PortalElement as="button" type="button" title="Update" aria-label={`Update ${patient.name}`} onClick={() => openEditFollowUp(patient)}>
                               <i className="fa-solid fa-pen"></i>
-                            </PortalElement>
+                            </PortalElement>}
                             <PortalElement as="button" type="button" title="View" aria-label={`View ${patient.name}`} onClick={() => { setViewFollowUp(patient); setActiveActionsId(null); }}>
                               <i className="fa-solid fa-eye"></i>
                             </PortalElement>
-                            <PortalElement as="button" type="button" className="danger" title="Delete" aria-label={`Delete ${patient.name}`} onClick={() => handleDeleteFollowUp(patient.id)}>
+                            {['pending', 'upcoming', 'due_today', 'missed'].includes(patient.followUpStatus) && <PortalElement as="button" type="button" className="danger" title="Cancel" aria-label={`Cancel follow-up for ${patient.name}`} onClick={() => handleDeleteFollowUp(patient.id)}>
                               <i className="fa-solid fa-trash"></i>
-                            </PortalElement>
+                            </PortalElement>}
                             <PortalElement as="button" type="button" title="Close" aria-label="Close actions" onClick={() => setActiveActionsId(null)}>
                               <i className="fa-solid fa-ellipsis-vertical"></i>
                             </PortalElement>
@@ -694,15 +712,12 @@ function FollowUp() {
 
         <footer className="fup-table-footer">
           <span><PortalText text={"Showing "} />{displayRows.length ? firstRowIndex + 1 : 0}<PortalText text={" to "} />{lastRowIndex}<PortalText text={" of "} />{displayRows.length}<PortalText text={" entries"} /></span>
-          <PortalElement as="div" className="fup-pagination" aria-label="Follow-up table pagination">
+          <PortalElement as="div" className="fup-pagination" aria-label="Follow-up table pagination"><EntriesSelect value={pageSize} onChange={size => { setPageSize(size); setCurrentPage(1); }} />
             <PortalElement as="button"
               type="button"
               aria-label="Previous page"
               disabled={safeCurrentPage === 1}
-              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-            >
-              ‹
-            </PortalElement>
+              onClick={() => setCurrentPage(page => Math.max(1, page - 1))}><span aria-hidden="true">&#8249;</span></PortalElement>
             {getVisiblePageNumbers().map((pageNumber) => (
               <button
                 type="button"
@@ -718,10 +733,7 @@ function FollowUp() {
               type="button"
               aria-label="Next page"
               disabled={safeCurrentPage === totalPages}
-              onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
-            >
-              ›
-            </PortalElement>
+              onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}><span aria-hidden="true">&#8250;</span></PortalElement>
           </PortalElement>
         </footer>
       </section>
@@ -731,9 +743,9 @@ function FollowUp() {
           <div className="fup-modal" onClick={(event) => event.stopPropagation()}>
             <div className="fup-modal-header">
               <h2 className="fup-modal-title"><PortalText text={"Add New Follow-up"} /></h2>
-              <button className="fup-modal-close" onClick={() => setShowAddModal(false)} type="button">
-                ×
-              </button>
+              <PortalElement as="button" className="fup-modal-close" onClick={() => setShowAddModal(false)} type="button" aria-label="Close add follow-up">
+                <X size={20} aria-hidden="true" />
+              </PortalElement>
             </div>
 
             <div className="fup-modal-body">
@@ -756,16 +768,9 @@ function FollowUp() {
                 </div>
               )}
 
-              <div className="fup-form-row">
-                <div className="fup-form-group fup-form-half">
-                  <label className="fup-form-label"><PortalText text={"Follow-up Date *"} /></label>
-                  <input type="date" name="followUpDate" className="fup-form-input" value={newPatient.followUpDate} onChange={handleInputChange} />
-                </div>
-
-                <div className="fup-form-group fup-form-half">
-                  <label className="fup-form-label"><PortalText text={"Follow-up Time"} /></label>
-                  <input type="time" name="followUpTime" className="fup-form-input" value={newPatient.followUpTime} onChange={handleInputChange} />
-                </div>
+              <div className="fup-form-group">
+                <label className="fup-form-label"><PortalText text={"Follow-up Date *"} /></label>
+                <input type="date" name="followUpDate" className="fup-form-input" value={newPatient.followUpDate} onChange={handleInputChange} />
               </div>
 
               <div className="fup-form-group">
@@ -804,15 +809,9 @@ function FollowUp() {
               <PortalElement as="button" className="fup-modal-close" type="button" onClick={() => setEditFollowUp(null)} aria-label="Close">×</PortalElement>
             </div>
             <div className="fup-modal-body">
-              <div className="fup-form-row">
-                <div className="fup-form-group fup-form-half">
-                  <label className="fup-form-label"><PortalText text={"Follow-up Date *"} /></label>
-                  <input required type="date" className="fup-form-input" value={editFollowUp.form.followUpDate} onChange={(event) => updateEditFollowUp("followUpDate", event.target.value)} />
-                </div>
-                <div className="fup-form-group fup-form-half">
-                  <label className="fup-form-label"><PortalText text={"Follow-up Time"} /></label>
-                  <input type="time" className="fup-form-input" value={editFollowUp.form.followUpTime} onChange={(event) => updateEditFollowUp("followUpTime", event.target.value)} />
-                </div>
+              <div className="fup-form-group">
+                <label className="fup-form-label"><PortalText text={"Follow-up Date *"} /></label>
+                <input required type="date" className="fup-form-input" value={editFollowUp.form.followUpDate} onChange={(event) => updateEditFollowUp("followUpDate", event.target.value)} />
               </div>
               <div className="fup-form-row">
                 <div className="fup-form-group fup-form-half">
@@ -823,14 +822,7 @@ function FollowUp() {
                     <PortalElement as="option" value="consultation"><PortalText text={"Medium"} /></PortalElement>
                   </select>
                 </div>
-                <div className="fup-form-group fup-form-half">
-                  <label className="fup-form-label"><PortalText text={"Status"} /></label>
-                  <select className="fup-form-input" value={editFollowUp.form.followUpStatus} onChange={(event) => updateEditFollowUp("followUpStatus", event.target.value)}>
-                    <PortalElement as="option" value="pending"><PortalText text={"Pending"} /></PortalElement>
-                    <PortalElement as="option" value="scheduled"><PortalText text={"Scheduled"} /></PortalElement>
-                    <PortalElement as="option" value="completed"><PortalText text={"Completed"} /></PortalElement>
-                  </select>
-                </div>
+                <div className="fup-form-group fup-form-half"><label className="fup-form-label"><PortalText text={"Status"} /></label><div className="fup-form-input">{editFollowUp.form.followUpStatus.replace(/_/g, ' ')}</div></div>
               </div>
               <div className="fup-form-group">
                 <label className="fup-form-label"><PortalText text={"Notes"} /></label>
@@ -857,11 +849,16 @@ function FollowUp() {
             </div>
             <div className="fup-modal-body fup-detail-grid">
               <div><span><PortalText text={"Patient"} /></span><strong>{viewFollowUp.name}</strong></div>
+              <div><span><PortalText text="Patient ID" /></span><strong>{viewFollowUp.patientId || <PortalText text="Accountless walk-in" />}</strong></div>
+              <div><span><PortalText text="Previous visit" /></span><strong>{viewFollowUp.lastVisit ? formatDate(viewFollowUp.lastVisit) : '—'}</strong></div>
+              <div><span><PortalText text="Actual visit" /></span><strong>{viewFollowUp.actualVisit ? formatDate(viewFollowUp.actualVisit) : '—'}</strong></div>
               <div><span><PortalText text={"Age / Gender"} /></span><strong>{viewFollowUp.age ?? <PortalText text={"N/A"} />} / {viewFollowUp.gender || <PortalText text={"N/A"} />}</strong></div>
               <div><span><PortalText text={"Next Follow-up"} /></span><strong>{formatFollowUpDateTime(viewFollowUp)}</strong></div>
               <div><span><PortalText text={"Doctor"} /></span><strong>{viewFollowUp.doctor}</strong></div>
               <div><span><PortalText text={"Priority"} /></span><strong>{getPriorityLabel(viewFollowUp.followUpType)}</strong></div>
               <div><span><PortalText text={"Status"} /></span><strong>{viewFollowUp.followUpStatus}</strong></div>
+              <div><span><PortalText text="Linked appointment ID" /></span><strong>{viewFollowUp.linkedAppointmentId || '—'}</strong></div>
+              <div className="wide-field"><span><PortalText text="Reason" /></span><strong>{viewFollowUp.reason || '—'}</strong></div>
               <div className="wide-field"><span><PortalText text={"Notes"} /></span><strong>{viewFollowUp.notes || <PortalText text={"N/A"} />}</strong></div>
             </div>
           </div>

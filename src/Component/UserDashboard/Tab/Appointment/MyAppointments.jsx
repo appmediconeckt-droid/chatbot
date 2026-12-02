@@ -1,8 +1,10 @@
 import ProviderRating from './ProviderRating.jsx';
+import MyFollowUps from './MyFollowUps.jsx';
 import { payForAppointment, isOnlinePayment } from '../../../../utils/providerPayments.js';
 const appointmentPaymentId = value => String(value?._id || value?.id || value?.appointmentId || value || '');
 import { readAppointmentList } from './appointmentListCache.js';
 import { loadAppointmentList } from './appointmentListLoader.js';
+import { ownAppointments } from './appointmentOwnership.js';
 import useSocketRefresh from "../../../../hooks/useSocketRefresh";
 import socketService from "../../../../services/socketService";
 import { PortalElement, PortalText } from "../../../common/PortalTranslation";
@@ -33,6 +35,7 @@ import './MyAppointmentsReference.css';
 import AppointmentProviderCard from './AppointmentProviderCard'; // Import the CSS file for styling
 import { isUnscheduledEmergency } from './emergencyBooking.js';
 import { filterAppointments } from './appointmentFilters.js';
+import { filterAppointmentHistory } from './appointmentHistoryFilters.js';
 import { canCancelAppointment } from '../../../../utils/appointmentCancellation.js';
 import { groupAppointmentsByProvider } from './appointmentProviderGroups.js';
 import { getAppointmentDuration } from './appointmentDuration.js';
@@ -45,18 +48,25 @@ const MyAppointments = () => {
   };
   const navigate = useNavigate();
   const sessionCacheKey = localStorage.getItem("token") || localStorage.getItem("accessToken");
-  const [appointments, setAppointments] = useState(() => readAppointmentList(sessionCacheKey) || []);
+  const [appointments, setAppointments] = useState(() => ownAppointments(readAppointmentList(sessionCacheKey), localStorage.getItem('userId')));
   useEffect(() => {
     const refreshPayment = () => { setAppointments(rows => [...rows]); setPaymentNotice(null); };
     window.addEventListener('storage', refreshPayment);
     return () => { window.removeEventListener('storage', refreshPayment); };
   }, []);
   const [selectedProviderKey, setSelectedProviderKey] = useState(null);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyStartDate, setHistoryStartDate] = useState("");
+  const [historyEndDate, setHistoryEndDate] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize, setHistoryPageSize] = useState(10);
+  const resetHistoryFilters = () => { setHistorySearch(""); setHistoryStartDate(""); setHistoryEndDate(""); };
   const [counselors, setCounselors] = useState([]);
   const [loading, setLoading] = useState(() => !readAppointmentList(sessionCacheKey));
   const [bookingLoading, setBookingLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  useEffect(() => { setHistoryPage(1); }, [selectedProviderKey, historySearch, historyStartDate, historyEndDate, activeTab, statusFilter, historyPageSize]);
   const [selectedApt, setSelectedApt] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [showBookingModal, setShowBookingModal] = useState(false);
@@ -137,6 +147,7 @@ const MyAppointments = () => {
     try {
       const rows = await loadAppointmentList(sessionCacheKey, { refresh: true });
       setAppointments(rows);
+      setSelectedApt(current => current ? rows.find(row => row._id === current._id) || current : null);
     } catch (err) {
       console.error("Error fetching appointments:", err);
     } finally {
@@ -319,15 +330,6 @@ const MyAppointments = () => {
     };
   };
 
-  const getAppointmentDateKey = (apt) => {
-    const source = apt?.appointment_date || apt?.date;
-    const parsed = new Date(source);
-    if (Number.isNaN(parsed.getTime())) {
-      return String(source || "unscheduled").slice(0, 10) || "unscheduled";
-    }
-    return parsed.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  };
-
   const getAppointmentToken = (apt) =>
     apt?.token_number ??
     apt?.tokenNumber ??
@@ -340,18 +342,13 @@ const MyAppointments = () => {
   const selectedProvider = selectedProviderKey
     ? groupAppointmentsByProvider(appointments).find(group => group.key === selectedProviderKey) : null;
   const selectedProviderAppointments = providerGroups.find(group => group.key === selectedProviderKey)?.appointments || [];
-  const appointmentDateGroups = selectedProviderAppointments.reduce((groups, apt) => {
-    const key = getAppointmentDateKey(apt);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(apt);
-    return groups;
-  }, new Map());
-
-  const groupedDisplayApts = Array.from(appointmentDateGroups.entries()).map(([dateKey, items]) => ({
-    dateKey,
-    label: items[0] ? formatAppointmentDateTime(items[0].date).date : dateKey,
-    items,
-  }));
+  const historyAppointments = filterAppointmentHistory(selectedProviderAppointments, {
+    search: historySearch, startDate: historyStartDate, endDate: historyEndDate,
+  });
+  const historyPages = Math.max(1, Math.ceil(historyAppointments.length / historyPageSize));
+  const safeHistoryPage = Math.min(historyPage, historyPages);
+  const historyStart = (safeHistoryPage - 1) * historyPageSize;
+  const historyRows = historyAppointments.slice(historyStart, historyStart + historyPageSize);
 
   const resetBookingForm = () => {
     setSelectedCounselorId("");
@@ -616,7 +613,19 @@ const MyAppointments = () => {
             </div>
           </div>
 
-          <div className="appointment-detail-actions">
+                  {getProfessionalRole(selectedApt).isDoctor && (selectedApt.delay_minutes > 0 && selectedApt.estimatedTime || ['pending', 'confirmed'].includes(selectedApt.status) || ['PATIENT_LATE', 'NO_SHOW_24_HOURS'].includes(selectedApt.cancellationReason)) && <section className="appointment-detail-queue" aria-label="Queue updates"><h3><PortalText text="Queue updates" /></h3>
+                    {selectedApt.delay_minutes > 0 && selectedApt.estimatedTime && <span>{selectedApt.status === 'completed' ? <PortalText text={"Consultation started"} /> : <PortalText text={"Updated estimate"} />}: {new Date(selectedApt.estimatedTime).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}<PortalText text={" · Doctor/queue delay: "} />{selectedApt.delay_minutes}<PortalText text={" min"} /></span>}
+                    {['pending', 'confirmed'].includes(selectedApt.status) && <>
+                      {selectedApt.waiting_minutes != null && <span><PortalText text={"Approximate wait: "} />{selectedApt.waiting_minutes}<PortalText text={" min"} /></span>}
+                      {selectedApt.patientArrivalTime || ['waiting', 'in_progress'].includes(selectedApt.queue_status)
+                        ? <span><PortalText text={"Checked in · Waiting for your turn"} /></span>
+                        : selectedApt.cancelDeadline && <span><PortalText text={"Check in within 24 hours, before: "} />{new Date(selectedApt.cancelDeadline).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
+                    </>}
+                    {selectedApt.cancellationReason === 'PATIENT_LATE' && <span><PortalText text={"Appointment Cancelled · Patient did not arrive before the adjusted appointment deadline."} /></span>}
+                    {selectedApt.cancellationReason === 'NO_SHOW_24_HOURS' && <span><PortalText text="Automatically cancelled · No patient check-in was recorded within 24 hours." /></span>}
+                  </section>}
+
+          {(!getProfessionalRole(selectedApt).isDoctor || canCancelAppointment(selectedApt)) && <div className="appointment-detail-actions">
             {!getProfessionalRole(selectedApt).isDoctor && (
             <button
               type="button"
@@ -628,8 +637,8 @@ const MyAppointments = () => {
               {actionLoading === `video-${selectedApt._id}` ? tr('loading', 'Loading...') : tr('start_video_call', 'Start Video Call')}
             </button>
             )}
-            {canCancelAppointment(selectedApt) && <button type="button" disabled={Boolean(actionLoading)} onClick={() => cancelAppointment(selectedApt)}>
-              <PortalText text={actionLoading === `cancel-${selectedApt._id}` ? 'Cancelling...' : 'Cancel Appointment'} />
+            {canCancelAppointment(selectedApt) && <button type="button" className="appointment-detail-action cancel" disabled={Boolean(actionLoading)} onClick={() => cancelAppointment(selectedApt)}>
+              <FaRegTimesCircle aria-hidden="true" /><PortalText text={actionLoading === `cancel-${selectedApt._id}` ? 'Cancelling...' : 'Cancel Appointment'} />
             </button>}
             {!getProfessionalRole(selectedApt).isDoctor && (
               <button
@@ -651,7 +660,7 @@ const MyAppointments = () => {
               <FaPhoneAlt />
               {actionLoading === `voice-${selectedApt._id}` ? t('loading') : t('voice_call')}
             </button>}
-          </div>
+          </div>}
         </div>
       </PortalElement>,
       document.body,
@@ -723,15 +732,22 @@ const MyAppointments = () => {
         ) : (
           <>
           {selectedProviderKey && <div className="user-provider-history-header">
-            <button type="button" className="user-provider-back-button" onClick={() => setSelectedProviderKey(null)}><FaArrowLeft aria-hidden="true" /><PortalText text="Back to doctors & consultants" /></button>
+            <button type="button" className="user-provider-back-button" onClick={() => { setSelectedProviderKey(null); resetHistoryFilters(); }}><FaArrowLeft aria-hidden="true" /><PortalText text="Back to doctors & consultants" /></button>
             {selectedProvider && <div className="user-provider-history-person">
               <ProfileAvatar photo={selectedProvider.latest.counselor?.profilePhoto} name={selectedProvider.latest.counselor?.fullName || selectedProvider.latest.counselor?.name || 'Provider'} size={56} />
               <div><h2>{selectedProvider.latest.counselor?.fullName || selectedProvider.latest.counselor?.name || <PortalText text="Provider unavailable" />}</h2>{renderRoleBadge(selectedProvider.latest)}<p>{selectedProviderAppointments.length} <PortalText text={selectedProviderAppointments.length === 1 ? 'appointment' : 'appointments'} /></p></div>
             </div>}
           </div>}
           {!selectedProviderKey && <div className="user-provider-list-heading"><FaUsers aria-hidden="true" /><div><h2><PortalText text="Doctors & Consultants" /></h2><p><PortalText text="Select a doctor or consultant to view your appointment history." /></p></div></div>}
+          {selectedProviderKey && <div className="uap-history-filters">
+            <label className="uap-history-search"><span><PortalText text="Search appointments" /></span><PortalElement as="input" type="search" placeholder="Search token, clinic, mode..." value={historySearch} onChange={event => setHistorySearch(event.target.value)} /></label>
+            <label><span><PortalText text="From date" /></span><PortalElement as="input" type="date" value={historyStartDate} onChange={event => { setHistoryStartDate(event.target.value); if (historyEndDate && event.target.value > historyEndDate) setHistoryEndDate(event.target.value); }} /></label>
+            <label><span><PortalText text="To date" /></span><PortalElement as="input" type="date" min={historyStartDate || undefined} value={historyEndDate} onChange={event => setHistoryEndDate(event.target.value)} /></label>
+            <button type="button" onClick={() => { resetHistoryFilters(); setStatusFilter("All"); setActiveTab("All"); }}><PortalText text="Clear filters" /></button>
+            <p role="status">{historyAppointments.length} <PortalText text="appointments found" /></p>
+          </div>}
           <div className="user-appointments-grid">
-            {(selectedProviderKey ? selectedProviderAppointments.length === 0 : providerGroups.length === 0) ? (
+            {(selectedProviderKey ? historyAppointments.length === 0 : providerGroups.length === 0) ? (
               <div className="bg-white rounded-xl p-8 sm:p-16 border border-dashed border-slate-200 text-center shadow-[0px_4px_20px_rgba(0,0,0,0.05)]">
                 <span className="material-symbols-outlined text-slate-300 text-5xl block mb-3"><PortalText text={"calendar_today"} /></span>
                 <p className="text-[#464554] text-sm">
@@ -740,17 +756,14 @@ const MyAppointments = () => {
               </div>
             ) : !selectedProviderKey ? (
               <div className="user-appointment-providers">
-                {providerGroups.map((provider, index) => <AppointmentProviderCard key={provider.key} group={provider} role={getProfessionalRole(provider.latest)} schedule={formatAppointmentDateTime(provider.latest.date)} t={(key) => tr(key, key)} featured={index === 0} onOpen={(status) => { setSelectedProviderKey(provider.key); if (status) { setStatusFilter(status); setActiveTab("All"); } }} />)}
+                {providerGroups.map((provider, index) => <AppointmentProviderCard key={provider.key} group={provider} role={getProfessionalRole(provider.latest)} schedule={formatAppointmentDateTime(provider.latest.date)} t={(key) => tr(key, key)} featured={index === 0} onOpen={(status) => { resetHistoryFilters(); setSelectedProviderKey(provider.key); if (status) { setStatusFilter(status); setActiveTab("All"); } }} />)}
               </div>
             ) : (
-              groupedDisplayApts.map((group) => (
-                <section className="user-appointment-date-group" key={group.dateKey}>
-                  <div className="user-appointment-date-heading">
-                    <span>{group.label}</span>
-                    <strong>{group.items.length}<PortalText text={" appointment"} />{group.items.length === 1 ? "" : "s"}</strong>
-                  </div>
-                  <div className="user-appointment-date-grid">
-                    {group.items.map((apt) => {
+              <div className="uap-history-results"><div className="uap-history-table-wrap" role="region" aria-label="Appointment history" tabIndex={0}>
+                <table className="uap-history-table">
+                  <caption className="uap-visually-hidden"><PortalText text="Appointment history for the selected doctor or consultant" /></caption>
+                  <thead><tr>{['Date & Time', 'Token', 'Clinic', 'Mode', 'Status', 'Actions'].map(label => <th scope="col" key={label}><PortalText text={label} /></th>)}</tr></thead>
+                  <tbody>{historyRows.map((apt) => {
                 const paymentId = appointmentPaymentId(apt);
                 const paymentComplete = apt.payment_status === 'paid';
                 const appointmentSchedule = formatAppointmentDateTime(apt.date);
@@ -758,66 +771,13 @@ const MyAppointments = () => {
                 const appointmentToken = getAppointmentToken(apt);
 
                 return (
-                  <div
-                  key={apt._id}
-                  className="user-appointment-card uap-history-card"
-                >
-                  <div className="user-appointment-profile">
-                    <ProfileAvatar photo={apt.counselor?.profilePhoto || apt.counselor?.profileImage} name={apt.counselor?.fullName || apt.counselor?.name || "Consultant"} size={42} className="user-appointment-avatar uap-history-avatar" />
-                    <div className="user-appointment-person">
-                      <h2 title={apt.counselor?.fullName || apt.counselor?.name || "Consultant"}>
-                        {apt.counselor?.fullName || apt.counselor?.name || <PortalText text={"Consultant"} />}
-                        {/* <FaCheckCircle aria-label="Verified" /> */}
-                      </h2>
-                      {renderRoleBadge(apt)}
-                      {apt.priority === 'emergency' && <span className="user-emergency-badge"><PortalText text={"Emergency"} /></span>}
-                      <p>
-                        {Array.isArray(apt.counselor?.specialization)
-                          ? apt.counselor.specialization.join(" | ")
-                          : apt.counselor?.specialization || t('medical_specialist')}
-                      </p>
-                    </div>
-                    <span className={`user-appointment-status ${apt.status || "pending"}`}>
-                      <i></i>{t(apt.status || "pending")}
-                    </span>
-                    <div className="user-appointment-meta">
-                      <span><FaBriefcase /> {apt.counselor?.experience || 0} {t('years')}</span>
-                      <ProviderRating provider={apt.counselor} />
-                    </div>
-                  </div>
-
-                  <div className="user-appointment-schedule">
-                    <span className="user-appointment-schedule-item">
-                      <FaCalendarAlt aria-hidden="true" />
-                      <span><small>{tr("date", "Date")}</small><strong>{appointmentSchedule.date}</strong></span>
-                    </span>
-                    <span className="user-appointment-schedule-item">
-                      <FaClock aria-hidden="true" />
-                      <span><small>{tr("time", "Time")}</small><strong>{appointmentSchedule.time || tr("unavailable", "Unavailable")}</strong></span>
-                    </span>
-                    {appointmentToken != null && (
-                      <>
-                        <span className="user-appointment-token"><PortalText text={"Token #"} />{appointmentToken}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  {getAppointmentMode(apt) !== "N/A" && <div className="uap-history-mode"><FaLaptop aria-hidden="true" /><span>{getAppointmentMode(apt)}</span></div>}
-
-                  {getProfessionalRole(apt).isDoctor && (apt.delay_minutes > 0 && apt.estimatedTime || ['pending', 'confirmed'].includes(apt.status) || ['PATIENT_LATE', 'NO_SHOW_24_HOURS'].includes(apt.cancellationReason)) && <div className="user-appointment-live-timing">
-                    {apt.delay_minutes > 0 && apt.estimatedTime && <span>{apt.status === 'completed' ? <PortalText text={"Consultation started"} /> : <PortalText text={"Updated estimate"} />}: {new Date(apt.estimatedTime).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}<PortalText text={" · Doctor/queue delay: "} />{apt.delay_minutes}<PortalText text={" min"} /></span>}
-                    {['pending', 'confirmed'].includes(apt.status) && <>
-                      <span><PortalText text={"Current token: "} />{apt.currentToken ?? '--'}</span>
-                      {apt.waiting_minutes != null && <span><PortalText text={"Approximate wait: "} />{apt.waiting_minutes}<PortalText text={" min"} /></span>}
-                      {apt.patientArrivalTime || ['waiting', 'in_progress'].includes(apt.queue_status)
-                        ? <span><PortalText text={"Checked in · Waiting for your turn"} /></span>
-                        : apt.cancelDeadline && <span><PortalText text={"Check in within 24 hours, before: "} />{new Date(apt.cancelDeadline).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
-                    </>}
-                    {apt.cancellationReason === 'PATIENT_LATE' && <span><PortalText text={"Appointment Cancelled · Patient did not arrive before the adjusted appointment deadline."} /></span>}
-                    {apt.cancellationReason === 'NO_SHOW_24_HOURS' && <span><PortalText text="Automatically cancelled · No patient check-in was recorded within 24 hours." /></span>}
-                  </div>}
-
+                  <tr key={apt._id || apt.id}>
+                    <td><strong>{appointmentSchedule.date}</strong><span className="uap-table-subtext">{appointmentSchedule.time || tr("unavailable", "Unavailable")}</span>{apt.priority === 'emergency' && <span className="user-emergency-badge"><PortalText text="Emergency" /></span>}</td>
+                    <td><span className="uap-table-token">{appointmentToken != null ? appointmentToken : '--'}</span></td>
+                    <td><strong>{apt.clinic_name || apt.clinic_id?.clinic_name || apt.clinic_id?.name || <PortalText text="Not provided" />}</strong></td>
+                    <td><PortalText text={apt.appointment_type === 'walkin' ? 'Walk-in' : 'Online booking'} /></td>
+                    <td><span className={`user-appointment-status ${apt.status || "pending"}`}><i></i>{t(apt.status || "pending")}</span></td>
+                    <td>
                     {paymentNotice?.id === paymentId && <p role="status">{paymentNotice.message}</p>}
                     {clinicRatingLoadError?.id === apt._id && <p role="alert">{clinicRatingLoadError.message}</p>}
                     <div className="user-appointment-actions">
@@ -900,16 +860,26 @@ const MyAppointments = () => {
                         </PortalElement>
                       )}
                     </div>
-                  </div>
+                    </td>
+                  </tr>
                 );
-                    })}
-                  </div>
-                </section>
-              ))
+                  })}</tbody>
+                </table>
+              </div>
+              <nav className="uap-history-pagination" aria-label="Appointment history pagination">
+                <span><PortalText text="Showing" /> {historyStart + 1} <PortalText text="to" /> {Math.min(historyStart + historyPageSize, historyAppointments.length)} <PortalText text="of" /> {historyAppointments.length}</span>
+                <div><label><PortalText text="Show" /><select aria-label="Items per page" value={historyPageSize} onChange={event => setHistoryPageSize(Number(event.target.value))}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select><PortalText text="entries" /></label>
+                  <button type="button" aria-label="Previous page" disabled={safeHistoryPage <= 1} onClick={() => setHistoryPage(safeHistoryPage - 1)}><span aria-hidden="true">&#8249;</span></button>
+                  <span><PortalText text="Page" /> {safeHistoryPage} <PortalText text="of" /> {historyPages}</span>
+                  <button type="button" aria-label="Next page" disabled={safeHistoryPage >= historyPages} onClick={() => setHistoryPage(safeHistoryPage + 1)}><span aria-hidden="true">&#8250;</span></button>
+                </div>
+              </nav></div>
             )}
           </div>
           </>
         )}
+
+        <MyFollowUps />
 
         {renderAppointmentDetailsModal()}
         {emergencyAppointment && createPortal(<PatientEmergencyModal appointment={emergencyAppointment} token={token}

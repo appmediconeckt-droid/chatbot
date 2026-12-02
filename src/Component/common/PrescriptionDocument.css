@@ -160,7 +160,7 @@
 .prescription-export .prescription-document{width:794px;max-width:794px;min-height:0;padding:24px 26px 18px}
 .prescription-export .prescription-document-header{grid-template-columns:100px minmax(0,1fr) 88px;gap:16px;padding:12px 14px}
 .prescription-export .prescription-brand{grid-column:auto;justify-self:stretch;text-align:center}
-.prescription-export .prescription-brand img{width:90px;height:72px;margin:auto}
+.prescription-export .prescription-brand img{width:90px;height:auto;margin:auto}
 .prescription-export .prescription-brand>strong{font-size:13px}
 .prescription-export .prescription-issuer{padding-left:14px;border-left:1px solid #cce7e2}
 .prescription-export .prescription-issuer h2{font-size:20px}
@@ -179,7 +179,7 @@
 
 /* Compact spacing is shared by previews, PDF downloads and printed copies. */
 .prescription-document-header{grid-template-columns:100px minmax(0,1fr) 88px;gap:16px;padding:12px 14px}
-.prescription-brand img{width:90px;height:72px}
+.prescription-brand img{width:90px;height:auto}
 .prescription-issuer{padding-left:14px}
 .prescription-document .prescription-issuer h2{font-size:20px;margin-bottom:4px}
 .prescription-issuer-label{margin-bottom:4px}
@@ -207,7 +207,7 @@
 .prescription-paper-page .prescription-page-footer{margin-top:0}
 @media screen and (max-width:650px){
   .prescription-document-header{grid-template-columns:76px minmax(0,1fr) 72px;gap:9px;padding:10px}
-  .prescription-brand img{width:72px;height:60px}
+  .prescription-brand img{width:72px;height:auto}
   .prescription-document .prescription-issuer h2{font-size:16px}
   .prescription-issuer{padding-left:10px}
   .prescription-booking-qr img{width:60px}

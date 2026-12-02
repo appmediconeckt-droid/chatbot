@@ -31,6 +31,8 @@
   color: #667eea; font-size: 12px; font-weight: 750; cursor: pointer;
 }
 .notification-list { max-height: min(430px, calc(100vh - 100px)); overflow-y: auto; }
+.notification-view-all { display: block; width: 100%; padding: 13px 16px; border: 0; border-top: 1px solid #edf0f4; background: #fff; color: #315779; font-weight: 700; text-align: center; cursor: pointer; }
+.notification-view-all:hover { background: #f8fafc; }
 .notification-item {
   width: 100%; display: flex; gap: 12px; padding: 14px 16px; border: 0;
   border-bottom: 1px solid #f0f2f5; background: #fff; text-align: left; cursor: pointer; transition: .15s;
@@ -134,6 +136,12 @@
 .notification-filter.active { background:linear-gradient(135deg,#667eea,#764ba2); color:#fff; }
 .notifications-unread-toggle { margin-left:auto; display:flex; align-items:center; gap:8px; color:#526075; font-size:12px; font-weight:650; cursor:pointer; }
 .notifications-panel { overflow:hidden; border:1px solid #e2e8f0; border-radius:16px; background:#fff; box-shadow:0 8px 25px rgba(15,23,42,.06); }
+.notifications-pagination, .notifications-pagination > div, .notifications-pagination label { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.notifications-pagination { justify-content:space-between; padding:14px 0; color:#667180; font-size:13px; }
+.notifications-pagination button, .notifications-pagination select { padding:7px 10px; border:1px solid #d6dde3; border-radius:7px; color:#334155; background:#fff; font:inherit; }
+.notifications-pagination button { cursor:pointer; }
+.notifications-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+.notifications-pagination :is(button, select):focus-visible { outline:2px solid #00863a; outline-offset:2px; }
 .notifications-page-item {
   position:relative; display:flex; align-items:flex-start; gap:15px; padding:18px 20px;
   border-bottom:1px solid #edf0f4; background:#fff; transition:.18s ease;
@@ -505,3 +513,9 @@
 .notifications-page .notifications-page-item-icon.type-system {
   color: #111827;
 }
+
+.notifications-pagination { gap: 16px; padding: 16px; }
+.notifications-pagination > div { gap: 8px; }
+.notifications-pagination label { gap: 8px; margin-inline-end: 4px; }
+.notifications-pagination button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; padding: 6px; font-size: 20px; line-height: 1; }
+.notifications-pagination select { min-height: 36px; padding: 6px 10px; }

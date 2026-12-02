@@ -35,7 +35,6 @@ import {
   FaDownload,
   FaChevronDown,
   FaChevronUp,
-  FaSearch,
   FaExclamationTriangle,
   FaFileAlt,
   FaUpload,
@@ -124,7 +123,6 @@ export default function UserDashboard() {
   const [, setLanguageUpdate] = useState(0);
   const [active, setActive] = useState(() => normalizeDashboardTab(location.state?.activePortalTab));
   const [openPrivacySection, setOpenPrivacySection] = useState("Chats & Calls");
-  const [helpSearch, setHelpSearch] = useState("");
   const [openHelpQuestion, setOpenHelpQuestion] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const [targetCounselor, setTargetCounselor] = useState(() => location.state?.consultantName || "");
@@ -506,6 +504,7 @@ export default function UserDashboard() {
   const [chatMessages, setChatMessages] = useState([]);
   const [aiSessionId, setAiSessionId] = useState(null);
   const [aiChatLimitReached, setAiChatLimitReached] = useState(false);
+  const [aiHistoryLoaded, setAiHistoryLoaded] = useState(false);
   // The AI chat always follows the language selected for the user dashboard.
   // It deliberately has no separate language preference or selector.
   const selectedLang = getAiChatLanguage(lang);
@@ -529,13 +528,15 @@ export default function UserDashboard() {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  // Load chat history from backend on mount
-  useEffect(() => {
-    const loadChatHistory = async () => {
+  // Restore the same conversation and account limit on mount and refresh.
+  const loadChatHistory = async () => {
       try {
         const { data } = await axiosInstance.get("/api/ai-chat/history");
 
-        if (data.success) setAiChatLimitReached(Boolean(data.chatLimitReached));
+        if (data.success) {
+          setAiChatLimitReached(Boolean(data.chatLimitReached));
+          setAiHistoryLoaded(true);
+        }
         if (data.success && Array.isArray(data.history) && data.history.length > 0) {
           const loadedMessages = data.history.map((msg, index) => ({
             id: Date.now() + index,
@@ -555,7 +556,8 @@ export default function UserDashboard() {
       }
     };
 
-    loadChatHistory();
+  useEffect(() => {
+    void loadChatHistory();
   }, []);
 
   useEffect(() => {
@@ -571,7 +573,7 @@ export default function UserDashboard() {
   // fires immediately when the user first opens the chat. We don't render
   // the synthetic "hi" in the bubble list — only the AI's onboarding reply.
   useEffect(() => {
-    if (!chatOpen) return;
+    if (!chatOpen || !aiHistoryLoaded) return;
     if (chatMessages.length > 0) return;
     if (isLoading) return;
 
@@ -618,14 +620,14 @@ export default function UserDashboard() {
 
     void kickoff();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chatOpen]);
+  }, [chatOpen, aiHistoryLoaded]);
 
   // Single send pipeline used by both the text input and the mood quick-reply
   // buttons. Strips quickReplies from older AI messages so old buttons don't
   // re-trigger after the user has already responded.
  const sendChat = async (text) => {
   const trimmed = (text || "").trim();
-  if (!trimmed || isLoading || aiChatLimitReached) return;
+  if (!trimmed || isLoading || !aiHistoryLoaded || aiChatLimitReached) return;
 
   const userMessage = {
     id: Date.now(),
@@ -1178,9 +1180,7 @@ export default function UserDashboard() {
       [t("support.faq.securityQuestion"), t("support.faq.securityAnswer")],
       [t("support.faq.fraudQuestion"), t("support.faq.fraudAnswer")],
       [t("support.faq.walletQuestion"), t("support.faq.walletAnswer")],
-    ].filter(([question, answer]) =>
-      `${question} ${answer}`.toLowerCase().includes(helpSearch.trim().toLowerCase()),
-    );
+    ];
 
     return (
       <section className="ud-content-section ud-help-page">
@@ -1191,11 +1191,6 @@ export default function UserDashboard() {
 
         <div className="ud-help-page-body">
             <h1>{t("how_can_we_help")}</h1>
-          <label data-search-field className="ud-help-search">
-            <FaSearch />
-            <input type="search" value={helpSearch} onChange={(event) => setHelpSearch(event.target.value)} placeholder={t("support.searchPlaceholder")} />
-          </label>
-
           <div className="ud-help-channel-grid">
             {[
               [<FaCommentDots />, t("support.liveChat"), t("support.chatDescription"), t("support.twoMinutes"), () => setChatOpen(true)],
@@ -1544,6 +1539,7 @@ export default function UserDashboard() {
                   </span>
                   <span className="ud-sidebar-text">{t('my_profile')}</span>
                 </button>
+              </div>
                 <button
                   className="ud-sidebar-item ud-logout"
                   onClick={handleLogoutClick}
@@ -1553,7 +1549,6 @@ export default function UserDashboard() {
                   </span>
                   <span className="ud-sidebar-text">{t('logout')}</span>
                 </button>
-              </div>
             </div>
           </aside>
         )}
@@ -1629,24 +1624,13 @@ export default function UserDashboard() {
           setNewMessage={setNewMessage}
           sendMessage={sendMessage}
           handleKeyPress={handleKeyPress}
-          isLoading={isLoading}
+          isLoading={isLoading || !aiHistoryLoaded}
           onClose={() => setChatOpen(false)}
           onReset={async () => {
             if (isLoading) return;
-            const ok = window.confirm(
-              `${t('start_conversation')} ${t('no_messages')}?`,
-            );
-            if (!ok) return;
             setIsLoading(true);
             try {
-              await axiosInstance.delete(
-                `${API_BASE_URL}/api/ai-chat/my-history`,
-              );
-              setChatMessages([]);
-              setAiSessionId(null);
-              setAiChatLimitReached(false);
-              // The chatOpen useEffect will fire kickoff again because
-              // chatMessages is now empty.
+              await loadChatHistory();
             } catch (err) {
               console.warn("[AI-CHAT] reset failed:", err.message);
             } finally {

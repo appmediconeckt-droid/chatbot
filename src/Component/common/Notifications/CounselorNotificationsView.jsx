@@ -1,5 +1,5 @@
 import React from "react";
-import { FaBell, FaCalendarAlt, FaCheck, FaCommentDots, FaRegComment, FaPhoneAlt, FaRegCircle, FaThLarge, FaTrash, FaListUl, FaPlus } from "react-icons/fa";
+import { FaBell, FaCalendarAlt, FaCheck, FaCommentDots, FaRegComment, FaPhoneAlt, FaEnvelope, FaThLarge, FaTrash, FaListUl, FaPlus } from "react-icons/fa";
 import "./CounselorNotificationsView.css";
 
 const categories = {
@@ -28,9 +28,9 @@ function NotificationLeaves() {
   </svg>;
 }
 
-export default function CounselorNotificationsView({ t, lang, notifications, loading, unreadCount, activeFilter, onFilter, onMarkRead, onMarkAll, onRemove, onOpen }) {
+export default function CounselorNotificationsView({ t, lang, notifications, loading, unreadCount, activeFilter, onFilter, onMarkRead, onMarkAll, onRemove, onOpen, page, pageSize, total, onPageChange, onPageSizeChange }) {
   const filters = [
-    ["all", "all", FaThLarge], ["unread", "unread", FaRegCircle],
+    ["all", "all", FaThLarge], ["unread", "unread", FaEnvelope],
     ["appointment", "appointments", FaCalendarAlt], ["message", "chats", FaRegComment], ["call", "Calls", FaPhoneAlt],
   ];
   return <div className="counselor-notifications">
@@ -58,5 +58,13 @@ export default function CounselorNotificationsView({ t, lang, notifications, loa
         </article>;
       })}
     </section>
+    {!loading && <nav className="cn-pagination" aria-label={t("Notifications pagination")}>
+      <span>{t("Showing")} {total ? (page - 1) * pageSize + 1 : 0} {t("to")} {Math.min(page * pageSize, total)} {t("of")} {total}</span>
+      <div><label>{t("Show")} <select aria-label={t("Items per page")} value={pageSize} onChange={event => onPageSizeChange(Number(event.target.value))}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select> {t("entries")}</label>
+        <button type="button" aria-label={t("Previous page")} disabled={page <= 1} onClick={() => onPageChange(page - 1)}><span aria-hidden="true">&#8249;</span></button>
+        <span>{t("Page")} {page} {t("of")} {Math.max(1, Math.ceil(total / pageSize))}</span>
+        <button type="button" aria-label={t("Next page")} disabled={page >= Math.ceil(total / pageSize)} onClick={() => onPageChange(page + 1)}><span aria-hidden="true">&#8250;</span></button>
+      </div>
+    </nav>}
   </div>;
 }

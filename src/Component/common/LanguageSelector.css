@@ -32,10 +32,10 @@
 .lang-selector-modal-centered .lang-modal-search input { height: 36px; padding: 8px 12px 8px 35px; border: 0; border-radius: 8px; background: #f3f5f6; font-size: 11px; }
 .lang-selector-modal-centered .lang-modal-search-icon { left: 29px; font-size: 11px; }
 .lang-selector-modal-centered .lang-modal-list { padding: 0 17px 8px; max-height: min(500px, calc(100vh - 220px)); }
-.lang-modal-section-title { padding: 8px 0 7px; color: #76817b; font-size: 8px; font-weight: 750; letter-spacing: .07em; }
+.lang-modal-section-title { padding: 8px 0 7px; color: #59665f; font-size: 13px; font-weight: 750; letter-spacing: .07em; }
 .lang-selector-modal-centered .lang-modal-item { min-height: 57px; margin-bottom: 8px; padding: 9px 11px; border: 1px solid #dfe6e1; border-left: 1px solid #dfe6e1; border-radius: 8px; gap: 10px; }
 .lang-selector-modal-centered .lang-modal-item--active { border-color: #00b84f; background: #f7fff9; box-shadow: 0 0 0 1px rgba(0, 184, 79, .08); }
-.lang-modal-flag { flex: 0 0 22px; width: 22px; font-size: 15px; text-align: center; }
+.lang-modal-flag { flex: 0 0 22px; width: 22px; color: #00883b; font-size: 17px; text-align: center; }
 .lang-selector-modal-centered .lang-modal-labels { display: flex; flex-direction: column; }
 .lang-selector-modal-centered .lang-modal-labels strong { color: #1f2937; font-size: 12px; font-weight: 650; }
 .lang-selector-modal-centered .lang-modal-labels small { margin-top: 2px; color: #77828d; font-size: 9px; }
@@ -43,7 +43,7 @@
 .lang-selector-modal-centered .lang-modal-check-empty { width: 17px; height: 17px; }
 .lang-modal-empty { padding: 25px; color: #84909d; text-align: center; font-size: 12px; }
 .lang-modal-actions { padding: 12px 17px 16px; border-top: 1px solid #e6ebe7; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.lang-modal-actions button { height: 40px; border: 0; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.lang-modal-actions button { height: 40px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .lang-modal-cancel { color: #007e36; background: #eaf7ee; }
 .lang-modal-apply { color: #fff; background: linear-gradient(90deg, #007d35, #00c956); }
 .lang-theme-counselor .lang-modal-apply {
@@ -396,3 +396,42 @@
 
 .patient-language-control .language-selector-root { width: auto; }
 .patient-language-control .lang-selector-trigger { background: #fff; color: #244b41; border: 1px solid #ceded7; border-radius: 8px; }
+
+/* Size against the visible screen, including when the mobile keyboard is open. */
+.lang-modal-overlay {
+  box-sizing:border-box;
+  top:var(--lang-visible-top, 0px);
+  bottom:auto;
+  height:var(--lang-visible-height, 100vh);
+  height:var(--lang-visible-height, 100dvh);
+  min-height:0;
+  padding:max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  grid-template-rows:minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr);
+}
+.lang-modal-overlay .lang-selector-modal-centered {
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  width:min(430px, 100%);
+  min-height:0;
+  max-height:100%;
+}
+.lang-selector-modal-centered :is(.lang-modal-header, .lang-modal-search, .lang-modal-actions) { flex:0 0 auto; min-width:0; box-sizing:border-box; }
+.lang-selector-modal-centered .lang-modal-list { flex:1 1 auto; min-height:0; max-height:500px; overflow-y:auto; overscroll-behavior:contain; }
+.lang-selector-modal-centered .lang-modal-actions { position:relative; z-index:1; grid-template-columns:repeat(2,minmax(0,1fr)); background:#fff; }
+.lang-selector-modal-centered .lang-modal-actions button { min-width:0; min-height:44px; height:auto; padding:10px 12px; line-height:1.4; white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:768px), (any-pointer:coarse) {
+  .lang-selector-modal-centered .lang-modal-search input { font-size:16px; }
+}
+@media(max-height:450px) {
+  .lang-selector-modal-centered .lang-modal-header { padding:8px 12px; }
+  .lang-selector-modal-centered .lang-modal-search { padding:6px 12px; }
+  .lang-selector-modal-centered .lang-modal-actions { padding:8px 12px; }
+}
+
+/* Align language names with the other navigation labels for every portal. */
+.lang-selector-trigger .lang-trigger-label { flex: 1 1 auto; min-width: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; }
+.lang-selector-trigger .lang-trigger-chevron { flex: 0 0 auto; margin-inline-start: auto; }
+:is(.doctor-sidebar-language, .rec-sidebar-language, .couns-sidebar-actions, .ud-sidebar-actions) .lang-selector-trigger { gap: 13px; text-align: start; }
+:is(.doctor-sidebar-language, .rec-sidebar-language, .couns-sidebar-actions, .ud-sidebar-actions) .lang-trigger-globe { width: 20px; flex: 0 0 20px; }

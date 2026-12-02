@@ -279,6 +279,8 @@ export default function ClinicPage() {
   const [clinicDepartments, setClinicDepartments] = useState([]);
   const [clinicAppointments, setClinicAppointments] = useState([]);
   const [resourceStatus, setResourceStatus] = useState("idle");
+  const [opdRanges, setOpdRanges] = useState([]);
+  const [opdStatus, setOpdStatus] = useState("idle");
 
   const loadClinic = useCallback(async (signal) => {
     if (!doctorId) {
@@ -320,6 +322,59 @@ export default function ClinicPage() {
   }, [loadClinic]);
 
   const clinic = clinics[activeClinicIndex] || fallbackClinic;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setOpdRanges([]);
+    if (!doctorId || clinic.id === "fallback-clinic") {
+      setOpdStatus("idle");
+      return () => controller.abort();
+    }
+    setOpdStatus("loading");
+    axios.get(`${API_BASE_URL}/availability/ranges`, {
+      headers: getAuthHeaders(),
+      params: { doctor_id: doctorId, clinic_id: clinic.id },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      setOpdRanges(unwrapApiArray(data));
+      setOpdStatus("succeeded");
+    }).catch((err) => {
+      if (!axios.isCancel(err)) setOpdStatus("failed");
+    });
+    return () => controller.abort();
+  }, [doctorId, clinic.id]);
+
+  const opdSchedule = useMemo(() => {
+    const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const today = new Date();
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const formatTime = (value) => {
+      const match = String(value || "").match(/^(\d{1,2}):(\d{2})/);
+      if (!match) return "";
+      const hour = Number(match[1]);
+      if (hour > 23 || Number(match[2]) > 59) return "";
+      return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
+    };
+    const entries = new Map();
+    opdRanges.forEach((range) => {
+      if (range.is_unavailable || range.blocked || range.status === "unavailable") return;
+      const start = range.start_time || range.start;
+      const end = range.end_time || range.end;
+      const startLabel = formatTime(start);
+      const endLabel = formatTime(end);
+      if (!startLabel || !endLabel) return;
+      const date = String(range.availability_date || range.date || "").slice(0, 10);
+      if (date && date < todayKey) return;
+      const weekday = Number(range.weekday);
+      if (!date && (range.weekday == null || !Number.isInteger(weekday) || weekday < 0 || weekday > 6)) return;
+      const hour = Number(String(start).split(":")[0]);
+      const period = hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
+      const day = date || weekdays[weekday];
+      const key = `${date ? `1-${date}` : `0-${weekday}`}|${start}|${end}`;
+      entries.set(key, { day, period, time: `${startLabel} - ${endLabel}` });
+    });
+    return [...entries.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, entry]) => entry);
+  }, [opdRanges]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -461,6 +516,9 @@ export default function ClinicPage() {
         if (!editForm[field]?.trim()) throw new Error("Please fill all required fields.");
         body.append(field, editForm[field].trim());
       }
+      if (!editForm.opening_time || !editForm.closing_time || editForm.opening_time === editForm.closing_time) throw new Error('Enter valid, different clinic opening and closing times.');
+      body.append('opening_time', editForm.opening_time);
+      body.append('closing_time', editForm.closing_time);
       if (editPhoto) body.append('clinic_photo', editPhoto);
       const { data } = await axios.patch(`${CLINICS_BASE_URL}/${clinic.id}`, body, { headers: getAuthHeaders() });
       if (!data.success || data.clinic?.fee == null || Number(data.clinic.fee) !== Number(editForm.fee) || Number(data.clinic?.videoConsultationAdditionalFee ?? 0) !== Number(editForm.videoConsultationAdditionalFee ?? 0)) throw new Error('Clinic fee was not saved. Refresh this page and retry. If the issue continues, contact support.');
@@ -511,6 +569,9 @@ export default function ClinicPage() {
           <label><PortalText text={"Phone Number"} /><input required type="tel" maxLength={2000} value={editForm.phone_number} onChange={e => setEditForm({ ...editForm, phone_number: e.target.value })} /></label>
           </div>
           <label><PortalText text={"Address"} /><textarea required rows={3} maxLength={2000} value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })} /></label>
+          <label><PortalText text="Opening Time" /><input required type="time" value={editForm.opening_time} onChange={e => setEditForm({ ...editForm, opening_time: e.target.value })} /></label>
+          <label><PortalText text="Closing Time" /><input required type="time" value={editForm.closing_time} onChange={e => setEditForm({ ...editForm, closing_time: e.target.value })} /></label>
+          <small><PortalText text="A closing time earlier than the opening time means the clinic closes the next day." /></small>
           <PortalElement as="section" className="clinic-edit-fee-section" aria-label="Consultation fee"><ClinicFeeFields value={editForm.fee} onChange={fee => setEditForm({ ...editForm, fee })} videoFee={editForm.videoConsultationAdditionalFee ?? 0} onVideoFeeChange={videoConsultationAdditionalFee => setEditForm({ ...editForm, videoConsultationAdditionalFee })} doctor={user} /></PortalElement>
           <label><PortalText text={"Clinic Photo (optional)"} /><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {
             const file = e.target.files?.[0];
@@ -536,7 +597,7 @@ export default function ClinicPage() {
         <div className="doctor-clinic-hero-overlay" />
         <PortalElement as="div" className="doctor-clinic-image-actions" role="group" aria-label="Clinic actions">
           <PortalElement as="button" ref={editButtonRef} type="button" className="doctor-clinic-image-action" aria-label="Edit Clinic" title="Edit Clinic" disabled={saving || isDeleting || editing} onClick={() => {
-            setEditForm({ clinic_name: clinic.name, phone_number: clinic.phone, location: clinic.raw?.location || clinic.address, fee: clinic.raw?.fee ?? user.consultationFee ?? '', videoConsultationAdditionalFee: clinic.raw?.videoConsultationAdditionalFee ?? 0 });
+            setEditForm({ clinic_name: clinic.name, phone_number: clinic.phone, location: clinic.raw?.location || clinic.address, opening_time: clinic.raw?.opening_time?.slice(0, 5) || '', closing_time: clinic.raw?.closing_time?.slice(0, 5) || '', fee: clinic.raw?.fee ?? user.consultationFee ?? '', videoConsultationAdditionalFee: clinic.raw?.videoConsultationAdditionalFee ?? 0 });
             setEditPhoto(null); setEditMessage(''); setEditing(true);
           }}><Pencil size={18} aria-hidden="true" /></PortalElement>
           <button type="button" className="doctor-clinic-image-action doctor-clinic-image-delete" aria-label={isDeleting ? 'Deleting clinic' : 'Delete Clinic'} title={isDeleting ? 'Deleting...' : 'Delete Clinic'} aria-busy={isDeleting} disabled={isDeleting || editing || saving} onClick={handleDeleteClinic}>
@@ -661,14 +722,23 @@ export default function ClinicPage() {
 
             <div className="doctor-clinic-hours">
               <h3><PortalText text={"Hours"} /></h3>
+              <p><span><PortalText text="Clinic Hours" /></span><strong>{clinic.raw?.opening_time && clinic.raw?.closing_time ? `${clinic.raw.opening_time.slice(0, 5)} - ${clinic.raw.closing_time.slice(0, 5)}${clinic.raw.closing_time < clinic.raw.opening_time ? ' (+1 day)' : ''}` : <PortalText text="Not configured" />}</strong></p>
               <p>
                 <span><PortalText text={"Emergency"} /></span>
                 <strong><PortalText text={"24/7 Open"} /></strong>
               </p>
               <p>
                 <span><PortalText text={"OPD Timings"} /></span>
-                <strong><PortalText text={"8:00 AM - 8:00 PM"} /></strong>
+                {opdStatus === "loading" && <strong><PortalText text="Loading..." /></strong>}
+                {opdStatus === "failed" && <strong><PortalText text="Unable to load timings" /></strong>}
+                {opdStatus !== "loading" && opdStatus !== "failed" && !opdSchedule.length && <strong><PortalText text="No timings configured" /></strong>}
               </p>
+              {opdSchedule.map((entry) => (
+                <p key={`${entry.day}-${entry.period}-${entry.time}`}>
+                  <span><PortalText text={entry.day} /> · <PortalText text={entry.period} /></span>
+                  <strong>{entry.time}</strong>
+                </p>
+              ))}
             </div>
           </aside>}
         </section>}

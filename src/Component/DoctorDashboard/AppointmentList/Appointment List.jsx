@@ -1,14 +1,15 @@
+import EntriesSelect from "../EntriesSelect.jsx";
 import { usePortalLocale, usePortalTranslator, PortalTemplate, PortalText, PortalElement } from "../../common/PortalTranslation";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import DoctorVitalsButton from '../DoctorVitalsButton.jsx';
-import { formatQueueDelay } from '../formatQueueDelay.js';
 import { useDoctorUser } from "../doctorApi.js";
 import axios from "../../../axiosConfig.js";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
 import "./Appointment List.css";
+import { downloadDirectoryCsv, appointmentExportColumns } from '../../../utils/directoryExport.js';
 import { getAppointmentPatientDetails } from "./patientDetails.js";
 import { getAppointmentSource, getAppointmentApiId, mergeAppointmentLists, getAppointmentCancellationState, isActiveDoctorAppointment } from "../appointmentFeed.js";
-import { todayAppointmentDate, getAppointmentListSummary, getConsultationDurationMs, getAppointmentListType } from "./appointmentListSummary.js";
+import { todayAppointmentDate, getAppointmentListSummary, matchesAppointmentDate, getConsultationDurationMs, getAppointmentListType } from "./appointmentListSummary.js";
 
 const getPatientInitials = (name = "") => {
   const words = String(name || "")
@@ -47,19 +48,60 @@ function AppointmentReview({ value }) {
 }
 
 export default function AppointmentList() {
+  const tableScrollRef = useRef(null);
+  const bottomScrollRef = useRef(null);
+  const [tableScrollWidth, setTableScrollWidth] = useState(0);
+  const [showStickyScroll, setShowStickyScroll] = useState(false);
+
+  useEffect(() => {
+    const container = tableScrollRef.current;
+    const table = container?.querySelector("table");
+    if (!container || !table) return;
+    const updateWidth = () => setTableScrollWidth(table.scrollWidth);
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(container);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const container = tableScrollRef.current;
+    if (!container) return;
+    const updateVisibility = () => {
+      const rect = container.getBoundingClientRect();
+      setShowStickyScroll(rect.top < window.innerHeight && rect.bottom > window.innerHeight && container.scrollWidth > container.clientWidth);
+    };
+    const observer = new ResizeObserver(updateVisibility);
+    observer.observe(container);
+    window.addEventListener("scroll", updateVisibility, true);
+    window.addEventListener("resize", updateVisibility);
+    updateVisibility();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", updateVisibility, true);
+      window.removeEventListener("resize", updateVisibility);
+    };
+  }, [tableScrollWidth]);
+
   const portalLocale = usePortalLocale();
   const translateUi = usePortalTranslator();
   const authUser = useDoctorUser();
   const [appointments, setAppointments] = useState([]);
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
-  const [statusFilter, setStatusFilter] = useState("Active");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [searchText, setSearchText] = useState("");
   const [selectedRows, setSelectedRows] = useState([]);
-  const [selectedDate, setSelectedDate] = useState(todayAppointmentDate);
+  const [selectedDate, setSelectedDate] = useState("");
+  const [dateMode, setDateMode] = useState("single");
+  const [endDate, setEndDate] = useState("");
+  const [draftDate, setDraftDate] = useState("");
+  const [draftEndDate, setDraftEndDate] = useState("");
+  const [useDateRange, setUseDateRange] = useState(false);
   const [appointmentTab, setAppointmentTab] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
   const [activeActionsId, setActiveActionsId] = useState(null);
   const [showNewModal, setShowNewModal] = useState(false);
   const [viewAppointment, setViewAppointment] = useState(null);
@@ -186,16 +228,19 @@ export default function AppointmentList() {
       return date.toLocaleTimeString(portalLocale, {
         hour: "2-digit",
         minute: "2-digit",
+        hour12: true,
       });
     }
 
     const [hours, minutes] = String(value).split(":");
-    if (!hours || !minutes) return value;
+    if (!hours || !minutes) return "N/A";
+    if (!Number.isFinite(Number(hours)) || !Number.isFinite(Number(minutes)) || Number(hours) < 0 || Number(hours) > 23 || Number(minutes) < 0 || Number(minutes) > 59) return "N/A";
     const time = new Date();
     time.setHours(Number(hours), Number(minutes), 0, 0);
     return time.toLocaleTimeString(portalLocale, {
       hour: "2-digit",
       minute: "2-digit",
+        hour12: true,
     });
   };
 
@@ -345,37 +390,16 @@ export default function AppointmentList() {
     return { label: "Pending", className: "pending", icon: "fa-solid fa-clock" };
   };
 
-  const formatTimeParts = (timeStr) => {
-    if (!timeStr) return "";
-    const parts = String(timeStr).split(":");
-    if (parts.length < 2) return timeStr;
-    const h = Number(parts[0]);
-    const m = Number(parts[1]);
-    const ampm = h >= 12 ? "PM" : "AM";
-    const hr12 = (h % 12) || 12;
-    return `${hr12}:${String(m).padStart(2, "0")} ${ampm}`;
-  };
-
-  const getTimeRange = (appointment) => {
-    if (appointment.awaitingEmergency) return "Emergency — time not assigned";
-    if (appointment.delayMinutes > 0 && appointment.estimatedTime) {
-      const orig = formatTimeParts(appointment.originalTime || appointment.rawTime);
-      const est = formatTimeParts(appointment.estimatedTime);
-      if (est) {
-        return orig ? `${orig} → ${est} (+${formatQueueDelay(appointment.delayMinutes)})` : `~${est} (+${formatQueueDelay(appointment.delayMinutes)})`;
-      }
-    }
-    if (!appointment.rawTime || appointment.rawTime === "N/A") return appointment.time;
-    const date = new Date(appointment.rawTime);
-    if (Number.isNaN(date.getTime())) return appointment.time;
-    const end = new Date(date.getTime() + 30 * 60000);
-    return `${formatTime(date)} - ${formatTime(end)}`;
+  const getAppointmentTime = (appointment) => {
+    if (appointment.awaitingEmergency) return "Emergency ? time not assigned";
+    const bookedTime = appointment.originalTime || appointment.rawTime;
+    return bookedTime && bookedTime !== "N/A" ? formatTime(bookedTime) : appointment.time;
   };
 
   const filteredAppointments = appointments.filter((appointment) => {
     const matchesTab = appointmentTab === "all" || appointment.appointmentType === appointmentTab;
     const matchesStatus = statusFilter === 'Active' ? appointment.active : statusFilter === "All" || appointment.status === statusFilter;
-    const matchesDate = !selectedDate || appointment.rawDate === selectedDate;
+    const matchesDate = matchesAppointmentDate(appointment.rawDate, selectedDate, dateMode === "range" ? endDate : selectedDate);
     const query = searchText.trim().toLowerCase();
     const matchesSearch =
       !query ||
@@ -385,16 +409,25 @@ export default function AppointmentList() {
         .includes(query);
     return matchesTab && matchesStatus && matchesDate && matchesSearch;
   });
-  const summary = getAppointmentListSummary(appointments, selectedDate);
+  const summary = getAppointmentListSummary(appointments, selectedDate, dateMode === "range" ? endDate : selectedDate);
   const totalPages = Math.max(1, Math.ceil(filteredAppointments.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const firstRowIndex = filteredAppointments.length ? (safeCurrentPage - 1) * pageSize : 0;
   const paginatedAppointments = filteredAppointments.slice(firstRowIndex, firstRowIndex + pageSize);
   const lastRowIndex = Math.min(firstRowIndex + pageSize, filteredAppointments.length);
 
+  const handleExportAppointments = () => {
+    if (status !== 'succeeded' || !filteredAppointments.length) return;
+    try {
+      downloadDirectoryCsv(filteredAppointments, appointmentExportColumns, 'appointments');
+    } catch {
+      alert(translateUi('Unable to export appointments. Please try again.'));
+    }
+  };
+
   useEffect(() => {
     setCurrentPage(1);
-  }, [statusFilter, searchText, selectedDate, appointmentTab]);
+  }, [statusFilter, searchText, selectedDate, endDate, dateMode, appointmentTab]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -553,6 +586,8 @@ export default function AppointmentList() {
     setStatusFilter("All");
     setSearchText("");
     setSelectedDate("");
+    setEndDate("");
+    setDateMode("single");
   };
 
   const activeFilterChips = [
@@ -563,8 +598,8 @@ export default function AppointmentList() {
     },
     selectedDate && {
       key: "date",
-      label: `Date: ${formatDateLabel(selectedDate)}`,
-      onClear: () => setSelectedDate(""),
+      label: `Date: ${formatDateLabel(selectedDate)}${dateMode === "range" ? ` - ${formatDateLabel(endDate)}` : ""}`,
+      onClear: () => { setSelectedDate(""); setEndDate(""); setDateMode("single"); },
     },
     searchText.trim() && {
       key: "search",
@@ -577,15 +612,7 @@ export default function AppointmentList() {
     <div className="appointment-page">
       <section className="appointment-header">
         <div><h1><PortalText text={"Appointments"} /></h1></div>
-        <div className="appointment-header-date">
-          <label className="appointment-date-selector">
-            <i className="fa-regular fa-calendar" aria-hidden="true"></i>
-            <PortalElement as="input" type="date" aria-label="Filter appointments by date" value={selectedDate}
-              onChange={(event) => setSelectedDate(event.target.value)} />
-          </label>
-          <button type="button" className="appointment-today-btn" onClick={() => setSelectedDate(todayAppointmentDate())}><PortalText text={"Today"} /></button>
-          <button type="button" className="appointment-today-btn" aria-pressed={!selectedDate} onClick={() => setSelectedDate("")}><PortalText text={"All dates"} /></button>
-        </div>
+        <button type="button" className="appointment-export-btn" onClick={handleExportAppointments} disabled={status !== 'succeeded' || filteredAppointments.length === 0}><i className="fa-solid fa-download" aria-hidden="true" /><PortalText text="Export" /></button>
       </section>
 
       <PortalElement as="nav" className="appointment-source-tabs" aria-label="Appointment type">
@@ -597,14 +624,14 @@ export default function AppointmentList() {
       </PortalElement>
 
       <PortalElement as="section" className="appointment-summary-grid" aria-label="Appointment summary for selected date">
-        <article className="appointment-summary-card total"><span className="appointment-summary-icon"><i className="fa-solid fa-users" aria-hidden="true" /></span><div><strong>{summary.total}</strong><h2><PortalText text={"Total Appointments"} /></h2><p>{selectedDate ? formatDateLabel(selectedDate) : <PortalText text={"All dates"} />}</p></div></article>
+        <article className="appointment-summary-card total"><span className="appointment-summary-icon"><i className="fa-solid fa-users" aria-hidden="true" /></span><div><strong>{summary.total}</strong><h2><PortalText text={"Total Appointments"} /></h2><p>{!selectedDate ? <PortalText text="All dates" /> : dateMode === "range" ? `${formatDateLabel(selectedDate)} - ${formatDateLabel(endDate)}` : formatDateLabel(selectedDate)}</p></div></article>
         <article className="appointment-summary-card online"><span className="appointment-summary-icon"><i className="fa-solid fa-wifi" aria-hidden="true" /></span><div><strong>{summary.online}</strong><h2><PortalText text={"Online Appointments"} /></h2><p>{summary.total ? Math.round(summary.online / summary.total * 100) : 0}<PortalText text={"% of total"} /></p></div></article>
         <article className="appointment-summary-card walkin"><span className="appointment-summary-icon"><i className="fa-solid fa-person-walking" aria-hidden="true" /></span><div><strong>{summary.walkin}</strong><h2><PortalText text={"Walk-in Appointments"} /></h2><p>{summary.total ? Math.round(summary.walkin / summary.total * 100) : 0}<PortalText text={"% of total"} /></p></div></article>
         <article className="appointment-summary-card average"><span className="appointment-summary-icon"><i className="fa-regular fa-clock" aria-hidden="true" /></span><div><h2><PortalText text={"Avg. Consultation Time"} /></h2><strong>{summary.averageMinutes === null ? "?" : <PortalTemplate text={"{0} min"} values={[summary.averageMinutes]} />}</strong><p><PortalText text={"Per completed patient"} /></p></div></article>
       </PortalElement>
 
       <PortalElement as="section" className="appointment-toolbar appointment-list-controls" aria-label="Appointment filters">
-        <h2>{selectedDate === todayAppointmentDate() ? <PortalText text={"Today's Appointments"} /> : <PortalText text={"Appointments"} />} <span>({filteredAppointments.length})</span></h2>
+        <h2>{dateMode === "single" && selectedDate === todayAppointmentDate() ? <PortalText text={"Today's Appointments"} /> : <PortalText text={"Appointments"} />} <span>({filteredAppointments.length})</span></h2>
         <div className="appointment-list-filter-controls">
           <div data-search-field className="appointment-search-input">
             <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
@@ -617,6 +644,35 @@ export default function AppointmentList() {
             </PortalElement>
           </label>
           <button type="button" className="clear-filters-btn" onClick={clearAllFilters} disabled={activeFilterChips.length === 0}><PortalText text={"Clear"} /></button>
+          <details className="appointment-date-filter" onToggle={(event) => {
+            if (event.currentTarget.open) { setDraftDate(selectedDate); setDraftEndDate(endDate); setUseDateRange(dateMode === "range"); }
+          }} onKeyDown={(event) => { if (event.key === "Escape") event.currentTarget.open = false; }}>
+            <summary><i className="fa-regular fa-calendar" aria-hidden="true" />
+              <span>{selectedDate ? `${formatDateLabel(selectedDate)}${dateMode === "range" ? ` - ${formatDateLabel(endDate)}` : ""}` : <PortalText text="Date filter" />}</span>
+              <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+            </summary>
+            <form className="appointment-date-panel" onSubmit={(event) => {
+              event.preventDefault();
+              setSelectedDate(draftDate); setEndDate(useDateRange ? draftEndDate : draftDate); setDateMode(useDateRange ? "range" : "single");
+              event.currentTarget.closest("details").open = false;
+            }}>
+              <h2><PortalText text="Filter by date" /></h2>
+              <label className="appointment-range-toggle"><input type="checkbox" checked={useDateRange} onChange={(event) => { setUseDateRange(event.target.checked); setDraftEndDate(draftDate); }} /><PortalText text="Select a date range" /></label>
+              <div className="appointment-date-fields">
+                <label><span><PortalText text={useDateRange ? "From" : "Date"} /></span>
+                  <PortalElement as="input" type="date" required aria-label={useDateRange ? "Start date" : "Appointment date"} value={draftDate}
+                    onChange={(event) => { setDraftDate(event.target.value); if (event.target.value > draftEndDate) setDraftEndDate(event.target.value); }} />
+                </label>
+                {useDateRange && <label><span><PortalText text="To" /></span>
+                  <PortalElement as="input" type="date" required aria-label="End date" min={draftDate} value={draftEndDate} onChange={(event) => setDraftEndDate(event.target.value)} />
+                </label>}
+              </div>
+              <div className="appointment-date-panel-actions">
+                <button type="button" onClick={(event) => { setSelectedDate(""); setEndDate(""); setDateMode("single"); event.currentTarget.closest("details").open = false; }}><PortalText text="Clear" /></button>
+                <button type="submit"><PortalText text="Apply" /></button>
+              </div>
+            </form>
+          </details>
         </div>
       </PortalElement>
 
@@ -626,22 +682,22 @@ export default function AppointmentList() {
         </div>
       )}
 
-      <section className="appointment-table-shell">
+      <section ref={tableScrollRef} onScroll={(event) => { if (bottomScrollRef.current) bottomScrollRef.current.scrollLeft = event.currentTarget.scrollLeft; }} className="appointment-table-shell" tabIndex={0} role="region" aria-label="Appointments table">
         <table className="appointment-table">
           <thead>
             <tr>
               <th className="check-cell"><input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} /></th>
-              <th><PortalText text={"Time "} /><i className="fa-solid fa-arrow-up-short-wide"></i></th>
-              <th><PortalText text={"Token"} /></th>
-              <th><PortalText text={"Patient"} /></th>
+              <th><PortalText text="Patient Name" /></th>
+              <th><PortalText text="Token" /></th>
+              <th className="appointment-time-column"><PortalText text="Time" /></th>
+              <th className="appointment-date-column"><PortalText text="Appointment Date" /></th>
               <th><PortalText text={"Type"} /></th>
-              <th><PortalText text={"Phone No"} /></th>
-              <th><PortalText text={"Test"} /></th>
-              <th><PortalText text={"Location"} /></th>
+              <th className="test-column"><PortalText text={"Test"} /></th>
+              <th className="location-column"><PortalText text={"Location"} /></th>
               <th><PortalText text={"Status"} /></th>
               <th><PortalText text="Vitals" /></th>
-              <th><PortalText text="Doctor Review" /></th>
-              <th><PortalText text="Clinic Review" /></th>
+              <th className="review-column"><PortalText text="Doctor Review" /></th>
+              <th className="review-column"><PortalText text="Clinic Review" /></th>
               <th className="more-cell"><i className="fa-solid fa-ellipsis-vertical"></i></th>
             </tr>
           </thead>
@@ -664,26 +720,25 @@ export default function AppointmentList() {
                       <input type="checkbox" checked={isSelected} onChange={() => toggleRow(appointment.id)} />
                     </td>
                     <td>
-                      <span className={getTimeRange(appointment).includes("+") ? "time-delayed" : ""}>
-                        {getTimeRange(appointment)}
-                      </span>
-                    </td>
-                    <td>
-                      {appointment.tokenNumber && appointment.tokenNumber !== "N/A"
-                        ? <span className="token-badge">#{appointment.tokenNumber}</span>
-                        : <span className="token-empty">—</span>}
-                    </td>
-                    <td>
                       <div className="appointment-patient-cell">
                         <PatientAvatar name={appointment.patientName} avatarUrl={appointment.patientAvatarUrl} />
                         <div className="appointment-patient-copy">
                           <span>{appointment.patientName}</span>
+                          <small className="appointment-patient-phone">{appointment.phone}</small>
                           {appointment.isEmergency && <span className="doctor-emergency-badge"><i className="fa-solid fa-triangle-exclamation" aria-hidden="true" /><PortalText text={"Emergency"} /></span>}
                         </div>
                       </div>
                     </td>
+                    <td>
+                      {appointment.tokenNumber && appointment.tokenNumber !== "N/A"
+                        ? <span className="token-badge">{appointment.tokenNumber}</span>
+                        : <span className="token-empty">—</span>}
+                    </td>
+                    <td className="appointment-time-column"><span>{getAppointmentTime(appointment)}</span></td>
+                    <td className="appointment-date-column">
+                      {appointment.rawDate ? <time dateTime={appointment.rawDate}>{appointment.date}</time> : "N/A"}
+                    </td>
                     <td><span className={`appointment-source-badge ${appointment.appointmentType}`}><i className={`fa-solid ${appointment.appointmentType === "walkin" ? "fa-person-walking" : "fa-wifi"}`} aria-hidden="true" />{appointment.appointmentType === "walkin" ? <PortalText text={"Walk-in"} /> : <PortalText text={"Online"} />}</span></td>
-                    <td>{appointment.phone}</td>
                     <td className="test-cell">{appointment.test}</td>
                     <td className="location-cell">{appointment.location}</td>
                     <td>
@@ -723,14 +778,17 @@ export default function AppointmentList() {
         </table>
       </section>
 
+      <div ref={bottomScrollRef} className="appointment-sticky-scroll" style={{ visibility: showStickyScroll ? "visible" : "hidden" }} role="region" aria-label="Scroll appointments horizontally" tabIndex={0} onScroll={(event) => { if (tableScrollRef.current) tableScrollRef.current.scrollLeft = event.currentTarget.scrollLeft; }}>
+        <div style={{ width: tableScrollWidth, height: 1 }} />
+      </div>
       <section className="appointment-pagination">
         <p><PortalText text={"Showing "} /><strong>{filteredAppointments.length ? firstRowIndex + 1 : 0}</strong><PortalText text={" to "} /><strong>{lastRowIndex}</strong><PortalText text={" of "} /><strong>{filteredAppointments.length}</strong><PortalText text={" appointments"} /></p>
-        <div className="appointment-pagination-buttons">
-          <PortalElement as="button" type="button" aria-label="Previous page" disabled={safeCurrentPage === 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>‹</PortalElement>
+        <div className="appointment-pagination-buttons"><EntriesSelect value={pageSize} onChange={size => { setPageSize(size); setCurrentPage(1); }} />
+          <PortalElement as="button" type="button" aria-label="Previous page" disabled={safeCurrentPage === 1} onClick={() => setCurrentPage(page => Math.max(1, page - 1))}><span aria-hidden="true">&#8249;</span></PortalElement>
           {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
             <button type="button" key={page} className={page === safeCurrentPage ? "active" : ""} onClick={() => setCurrentPage(page)}>{page}</button>
           ))}
-          <PortalElement as="button" type="button" aria-label="Next page" disabled={safeCurrentPage === totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}>›</PortalElement>
+          <PortalElement as="button" type="button" aria-label="Next page" disabled={safeCurrentPage === totalPages} onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}><span aria-hidden="true">&#8250;</span></PortalElement>
         </div>
       </section>
 
@@ -901,7 +959,7 @@ export default function AppointmentList() {
               <div className="wide-field"><span><PortalText text="Appointment ID" /></span><strong>{viewAppointment.apiId || viewAppointment.id}</strong></div>
               <section className="appointment-detail-review"><h3><PortalText text="Doctor Review" /></h3><AppointmentReview value={viewAppointment.doctorRating} /></section>
               <section className="appointment-detail-review"><h3><PortalText text="Clinic Review" /></h3><AppointmentReview value={viewAppointment.clinicRating} /></section>
-              <div><span><PortalText text={"Time"} /></span><strong>{getTimeRange(viewAppointment)}</strong></div>
+              <div><span><PortalText text={"Time"} /></span><strong>{getAppointmentTime(viewAppointment)}</strong></div>
               <div><span><PortalText text={"Token"} /></span><strong>{viewAppointment.tokenNumber}</strong></div>
               <div><span><PortalText text={"Patient"} /></span><strong>{viewAppointment.patientName}</strong></div>
               {viewAppointment.isEmergency && <div className="doctor-emergency-reason"><span><PortalText text={"Emergency reason"} /></span><strong>{viewAppointment.emergencyReason || <PortalText text={"Emergency appointment"} />}</strong></div>}

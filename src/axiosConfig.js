@@ -1,5 +1,6 @@
 import axios from "axios";
 import { recordSessionActivity, shareTokenRefresh } from './services/sessionActivity.js';
+import { clearBlockedSession } from './authtication/clearBlockedSession.js';
 
 // const DEFAULT_LOCAL_API_BASE_URL = "https://humaeli-backend-update-production.up.railway.app";
 const DEFAULT_LOCAL_API_BASE_URL = "https://humaeli-backend-update-production.up.railway.app";
@@ -79,6 +80,11 @@ axiosInstance.interceptors.response.use(
     const originalRequest = error.config;
     const requestUrl = originalRequest?.url || "";
 
+    if (error.response?.data?.code === "ACCOUNT_DEACTIVATED") {
+      clearBlockedSession();
+      return Promise.reject(error);
+    }
+
     // ✅ Exclude auth endpoints from refresh logic
     if (
       requestUrl.includes("/api/auth/login") ||
@@ -140,14 +146,7 @@ axiosInstance.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
 
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("token");
-        localStorage.removeItem("refreshToken");
-        sessionStorage.clear();
-
-        if (typeof window !== "undefined") {
-          window.location.replace("/login");
-        }
+        clearBlockedSession();
 
         return Promise.reject(refreshError);
       } finally {

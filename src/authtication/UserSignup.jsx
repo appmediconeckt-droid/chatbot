@@ -24,6 +24,7 @@ import { dashboardForRole, persistAuthSession } from "./authSession";
 import LocationGate from "./LocationGate";
 import { PHONE_COUNTRIES } from "../Component/PatientProfile/PatientProfile";
 import StrongPasswordChecklist from "../Component/common/StrongPasswordChecklist";
+import TermsDialog from "./TermsDialog";
 import { isStrongPassword, STRONG_PASSWORD_ERROR } from "../utils/passwordStrength";
 
 const calculateAgeFromDateOfBirth = (dateOfBirth) => {
@@ -58,6 +59,7 @@ const getLatestBirthDate = (minimumAge) => {
 const UserSignup = ({ initialSignup = false, roleSelector }) => {
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 968);
+  const [showTerms, setShowTerms] = useState(false);
   const isLogin = !initialSignup;
   const isAnimating = false;
   const [phoneCountry, setPhoneCountry] = useState("IN");
@@ -1247,9 +1249,6 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                       <option value="other">Other</option>
-                      <option value="prefer-not-to-say">
-                        Prefer not to say
-                      </option>
                     </select>
                     {errors.gender && (
                       <span className="us-error">{errors.gender}</span>
@@ -1380,8 +1379,8 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
             {!isLogin && (
               <p className="us-terms">
                 By signing up, you agree to our{" "}
-                <a href="#" className={isLoading ? "us-disabled" : ""}>
-                  Terms of Service
+                <a href="/terms-of-service" onClick={(event) => { event.preventDefault(); if (!isLoading) setShowTerms(true); }} className={isLoading ? "us-disabled" : ""}>
+                  Terms &amp; Conditions
                 </a>{" "}
                 and{" "}
                 <a href="/privacy-policy" className={isLoading ? "us-disabled" : ""}>
@@ -1393,6 +1392,7 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
         </div>
       </div>
 
+      {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}
       {pendingNav && (
         <LocationGate
           event={pendingNav.event}

@@ -69,3 +69,10 @@
   .cn-actions button { padding: 7px 10px; font-size: 10px; }
   .cn-actions .cn-open { min-width: 0; }
 }
+.counselor-notifications .cn-pagination, .counselor-notifications .cn-pagination > div, .counselor-notifications .cn-pagination label { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.counselor-notifications .cn-pagination { justify-content:space-between; gap:16px; padding:16px; color:#64748b; font-size:13px; }
+.counselor-notifications .cn-pagination :is(button, select) { min-height:36px; border:1px solid #d6dde3; border-radius:7px; background:#fff; color:#334155; font:inherit; }
+.counselor-notifications .cn-pagination select { padding:6px 10px; }
+.counselor-notifications .cn-pagination button { display:inline-flex; align-items:center; justify-content:center; min-width:36px; padding:6px; font-size:20px; line-height:1; cursor:pointer; }
+.counselor-notifications .cn-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+.counselor-notifications .cn-pagination :is(button, select):focus-visible { outline:2px solid #2563eb; outline-offset:2px; }

@@ -516,8 +516,8 @@ export default function AiChatPopup({
                 className="ud-chat-icon-btn ud-chat-reset-btn"
                 onClick={onReset}
                 disabled={isLoading}
-                title="Start a fresh chat"
-                aria-label="Reset chat"
+                title="Refresh chat"
+                aria-label="Refresh chat"
               >
                 <FaRedoAlt aria-hidden="true" />
               </button>

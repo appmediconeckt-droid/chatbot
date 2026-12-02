@@ -4,7 +4,7 @@
 .provider-payment-settings .pps-header { display: flex; position: relative; gap: 20px; align-items: center; padding: 32px 28px 26px; border-bottom: 1px solid #e5e8eb; background: var(--pps-surface); border-radius: 20px 20px 0 0; }
 .provider-payment-settings .pps-back { display: grid; flex: 0 0 54px; place-items: center; width: 54px; height: 54px; border: 0; border-radius: 50%; background: #f2f4f7; color: #25303d; cursor: pointer; }
 .provider-payment-settings .pps-back svg { width: 32px; height: 32px; stroke-width: 2.5; }
-.provider-payment-settings .pps-header h2 { margin: 0 0 4px; color: var(--pps-primary); font-size: clamp(24px, 3vw, 30px); line-height: 1.2; font-weight: 750; letter-spacing: -.7px; }
+.provider-payment-settings .pps-header h2 { margin: 0 0 4px; color: var(--doctor-primary, #004ac6); font-size: clamp(24px, 3vw, 30px); line-height: 1.2; font-weight: 750; letter-spacing: -.7px; }
 .provider-payment-settings .pps-header p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--pps-muted); }
 .provider-payment-settings .pps-security { flex: 0 0 auto; color: var(--pps-primary); margin-left: auto; }
 .provider-payment-settings .pps-body { display: grid; gap: 20px; min-width: 0; padding: 28px; margin: 0; border: 0; }
@@ -68,7 +68,7 @@
 .provider-payment-settings .pps-error { background: #fff1f2; color: #b91c1c; }
 .provider-payment-settings .pps-success { background: #e5faf5; color: #087765; }
 .provider-payment-settings .pps-footer { position: sticky; bottom: 0; z-index: 2; margin: 0; padding: 24px 28px max(24px, env(safe-area-inset-bottom)); border-top: 1px solid #e2e7ea; border-radius: 0 0 20px 20px; background: var(--pps-surface); }
-.provider-payment-settings .pps-footer button { width: 100%; min-height: 64px; padding: 14px 20px; border: 0; border-radius: 16px; background: var(--pps-gradient); color: #fff; font-size: 21px; font-weight: 750; cursor: pointer; }
+.provider-payment-settings .pps-footer button { width: 100%; min-height: 64px; padding: 14px 20px; border: 0; border-radius: 16px; background: var(--pps-primary); color: #fff; font-size: 21px; font-weight: 750; cursor: pointer; }
 .provider-payment-settings .pps-footer button:disabled { opacity: .5; cursor: not-allowed; }
 .provider-payment-settings .pps-footer button:focus-visible, .provider-payment-settings .pps-back:focus-visible { outline: 3px solid var(--pps-primary); outline-offset: 3px; }
 @media (max-width: 600px) {

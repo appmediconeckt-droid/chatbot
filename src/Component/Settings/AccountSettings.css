@@ -900,6 +900,24 @@
 .counselor-settings-body > main {
   min-width: 0;
   padding: 38px 16px;
+  container: counselor-settings-content / inline-size;
+}
+
+.counselor-settings-body > main .provider-payment-settings {
+  max-width: none;
+  min-width: 0;
+}
+
+@container counselor-settings-content (max-width: 600px) {
+  .provider-payment-settings .pps-header { gap: 12px; padding: 24px 16px 20px; }
+  .provider-payment-settings .pps-body { gap: 14px; padding: 18px 14px; }
+  .provider-payment-settings .pps-method-card { padding: 17px 14px; }
+  .provider-payment-settings .pps-method-heading { grid-template-columns: 44px minmax(0, 1fr) 34px; gap: 11px; }
+  .provider-payment-settings .pps-method-icon { width: 44px; height: 44px; }
+  .provider-payment-settings .pps-method-copy { min-width: 0; overflow-wrap: anywhere; }
+  .provider-payment-settings .pps-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .provider-payment-settings .pps-card-brands { padding-left: 0; }
+  .provider-payment-settings .pps-footer { padding: 17px 14px max(17px, env(safe-area-inset-bottom)); }
 }
 
 .counselor-settings-section-label {
@@ -974,6 +992,13 @@
 
 /* Keep the password editor consistent with the counselor dashboard theme. */
 .counselor-security-password-editor .password-security-panel {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
   --password-button-bg: linear-gradient(135deg, #0875f1 0%, #0757b7 67%, #064694 100%);
   --password-button-bg-hover: linear-gradient(135deg, #075fd0 0%, #064694 100%);
   --password-button-shadow: 0 8px 18px rgba(7, 87, 183, 0.24);
@@ -1308,4 +1333,8 @@
 
   .counselor-settings-delete-card { align-items: stretch; flex-direction: column; }
   .counselor-settings-delete-card > button { width: 100%; }
+}
+
+@media (max-width: 600px) {
+  .counselor-security-password-editor .password-security-panel { padding: 16px; }
 }

@@ -1206,22 +1206,17 @@
   display: grid;
   gap: 18px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 78px;
+  margin-bottom: 36px;
   min-height: 0;
 }
 
 .pd-container .pd-stat-tile {
   background: var(--doctor-surface, #ffffff);
-  border: 1px solid #edf1f6;
-  border-radius: 0;
-  box-shadow: 12px 14px 34px rgba(15, 23, 42, 0.05);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
   min-height: 138px;
   padding: 22px 24px;
-}
-
-.pd-container .pd-stat-tile.active {
-  outline: 1px dotted #1e90ff;
-  outline-offset: -1px;
 }
 
 .pd-container .pd-stat-icon {
@@ -1244,14 +1239,14 @@
 @media (max-width: 1100px) {
   .pd-container .pd-stats-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-bottom: 56px;
+    margin-bottom: 32px;
   }
 }
 
 @media (max-width: 760px) {
   .pd-container .pd-stats-strip {
     grid-template-columns: 1fr;
-    margin-bottom: 42px;
+    margin-bottom: 28px;
   }
 }
 
@@ -1396,6 +1391,11 @@
   background-color: #f8fafc;
 }
 
+.pd-visit-date-filter .pd-filter-select {
+  background-image: none;
+  padding-right: 12px;
+}
+
 .pd-filter-select:focus {
   outline: none;
   border-color: #14b8a6;
@@ -1460,6 +1460,11 @@
 .pd-container .pd-directory-tools {flex-wrap:wrap;gap:14px;align-items:center}
 .pd-container .pd-filter-row {align-items:center}
 .pd-container .pd-filter-select,.pd-container .pd-sort-control select,.pd-container .pd-clear-filters-btn {height:38px;min-height:38px;margin:0;line-height:normal;box-sizing:border-box}
+.pd-container .pd-directory-header { margin-bottom: 18px; }
+.pd-container .pd-section-title { font-size: 24px; line-height: 1.25; }
+.pd-container .pd-directory-search input { height: 40px; max-width: 100%; }
+.pd-container .pd-directory-tools { padding-bottom: 16px; margin-bottom: 22px; }
+.pd-container .pd-visit-date-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .pd-container .pd-patient-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px;align-items:stretch}
 .pd-container .pd-patient-card {min-width:0;min-height:0;padding:20px;display:flex;flex-direction:column;border:1px solid #e0e7f1;border-radius:16px;background:#fff;box-shadow:0 3px 14px #193b6810;cursor:pointer}
 .pd-container .pd-patient-card:focus-visible {outline:3px solid #93b8f7;outline-offset:3px}
@@ -1496,3 +1501,22 @@
 .pd-medical-information .pd-detail-label{display:block;line-height:1.5}
 .pd-medical-information .pd-detail-value{display:block;min-width:0;text-align:start;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .pd-medical-information .pd-emergency-visit{margin-bottom:0}
+
+/* Patient directory uses compact rows; small screens can scroll all columns. */
+.pd-directory-table-scroll { width:100%; overflow-x:auto; border:1px solid #e0e7f1; border-radius:12px; }
+.pd-directory-table { width:100%; min-width:1000px; border-collapse:collapse; text-align:left; background:#fff; font-size:13px; color:#263b58; }
+.pd-directory-table th { background:#f6f9fd; color:#52627a; font-weight:600; white-space:nowrap; }
+.pd-directory-table th,.pd-directory-table td { padding:14px 16px; border-bottom:1px solid #edf1f7; vertical-align:middle; }
+.pd-directory-table tbody tr:last-child td { border-bottom:0; }
+.pd-directory-table tbody tr:hover,.pd-directory-table tbody tr:focus-within { background:#f8fbff; }
+.pd-directory-table td { max-width:240px; overflow-wrap:anywhere; }
+.pd-directory-patient { display:flex; align-items:center; gap:12px; min-width:190px; }
+.pd-directory-identity { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.pd-directory-phone { color:#64748b; font-size:12px; overflow-wrap:anywhere; }
+.pd-directory-avatar { width:42px; height:42px; flex:0 0 42px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#eaf2ff; }
+.pd-directory-name { background:none; border:0; padding:0; text-align:left; color:#263b58; font:inherit; font-weight:600; cursor:pointer; overflow-wrap:anywhere; }
+.pd-directory-view { display:inline-flex; align-items:center; gap:4px; border:1px solid #d8e6fa; border-radius:7px; padding:8px 10px; background:#eef5ff; color:#064fc5; font:inherit; font-weight:600; white-space:nowrap; cursor:pointer; }
+.pd-directory-view:hover { background:#e0edff; }
+.pd-directory-name:focus-visible,.pd-directory-view:focus-visible,.pd-directory-table-scroll:focus-visible { outline:3px solid #93b8f7; outline-offset:2px; }
+
+.pd-visit-date-filter { display:flex; align-items:center; gap:8px; font-size:13px; color:#52627a; flex-wrap:wrap; }

@@ -1,4 +1,10 @@
 /* User portal call history — screenshot matched split view */
+.portal-call-history .pch-pagination, .portal-call-history .pch-pagination > div, .portal-call-history .pch-pagination label { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.portal-call-history .pch-pagination { justify-content: space-between; padding: 14px 22px; color: #667180; font-size: 13px; }
+.portal-call-history .pch-pagination button, .portal-call-history .pch-pagination select { padding: 7px 10px; border: 1px solid #d6dde3; border-radius: 7px; color: #334155; background: #fff; font: inherit; }
+.portal-call-history .pch-pagination button { cursor: pointer; }
+.portal-call-history .pch-pagination button:disabled { opacity: .45; cursor: not-allowed; }
+.portal-call-history .pch-pagination :is(button, select):focus-visible { outline: 2px solid #00863a; outline-offset: 2px; }
 .portal-call-history {
   width: 100%;
   min-height: 100%;
@@ -25,6 +31,11 @@
 .pch-date-filter > svg { color: #768291; font-size: 12px; }
 .pch-date-filter input { min-width: 0; width: 100%; border: 0; outline: 0; color: #697482; background: transparent; font-size: 10px; }
 .pch-date-filter button { border: 0; background: transparent; cursor: pointer; }
+.pch-date-range { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.pch-date-range label { display: grid; gap: 4px; color: #526159; font-size: 11px; font-weight: 600; }
+.pch-date-range input { min-width: 0; padding: 7px 9px; border: 1px solid #cddbd2; border-radius: 8px; color: #273144; background: #fff; font: inherit; }
+.pch-date-range input:focus-visible, .pch-date-range button:focus-visible { outline: 2px solid var(--pch-accent, #008c3c); outline-offset: 2px; }
+.pch-date-range button { min-height: 34px; padding: 6px 10px; border: 1px solid #cddbd2; border-radius: 8px; color: #526159; background: #fff; cursor: pointer; }
 .pch-compact-list { overflow-y: auto; max-height: calc(100vh - 247px); }
 .pch-compact-call { position: relative; width: 100%; min-height: 72px; padding: 11px 13px; border: 0; border-bottom: 1px solid #e5e9ee; color: #17243a; background: transparent; display: flex; align-items: center; gap: 9px; text-align: left; cursor: pointer; }
 .pch-compact-call.selected { background: #e5f8f0; }
@@ -160,7 +171,8 @@
   box-shadow: 0 6px 14px var(--pch-accent-shadow);
 }
 
-.portal-call-history.pch-theme-user .pch-filter-row button.active {
+.portal-call-history.pch-theme-user .pch-filter-row button.active,
+.portal-call-history.pch-theme-counselor .pch-filter-row button.active {
   box-shadow: none;
 }
 
@@ -1924,3 +1936,11 @@
   .pch-single-list .pch-compact-call time > span:last-child { font-size: 10px; }
   .pch-single-list .pch-compact-action { display: none; }
 }
+
+.portal-call-history .pch-pagination { gap: 16px; padding: 16px 22px 20px; }
+.portal-call-history .pch-pagination > div { gap: 8px; }
+.portal-call-history .pch-pagination label { gap: 8px; margin-inline-end: 4px; }
+.portal-call-history .pch-pagination button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; padding: 6px; font-size: 20px; line-height: 1; }
+.portal-call-history .pch-pagination select { min-height: 36px; padding: 6px 10px; }
+@media (max-width: 640px) { .portal-call-history .pch-pagination { padding: 16px 14px 20px; } }
+.portal-call-history .pch-compact-list .pch-pagination { flex: 0 0 auto; width: 100%; padding: 8px 0 0; }

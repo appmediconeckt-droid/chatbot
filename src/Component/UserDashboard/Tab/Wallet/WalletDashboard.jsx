@@ -4,6 +4,7 @@ import axiosInstance from '../../../../axiosConfig';
 import { useUserTranslation } from '../../../../i18n/LanguageContext';
 import html2pdf from 'html2pdf.js';
 import { getRecordedWalletTransactions } from '../../../../utils/walletTransactions.js';
+import { PortalText } from '../../../common/PortalTranslation';
 import './WalletDashboard.css';
 
 const RAZORPAY_SCRIPT_ID = 'razorpay-checkout-script';
@@ -56,8 +57,18 @@ const WalletDashboard = ({ userData }) => {
     const [historyLoading, setHistoryLoading] = useState(false);
     const [historySearch, setHistorySearch] = useState('');
     const [historyFilter, setHistoryFilter] = useState('all');
+    const [historyPage, setHistoryPage] = useState(1);
+    const [historyPageSize, setHistoryPageSize] = useState(10);
     const reconciliationAttemptsRef = useRef(new Set());
+    const addMoneyRef = useRef(null);
+    const amountInputRef = useRef(null);
     const transactionsPerPage = 5;
+
+    const focusAddMoney = () => {
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        addMoneyRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+        amountInputRef.current?.focus({ preventScroll: true });
+    };
 
     useEffect(() => {
         axiosInstance.get('/api/wallet/payment-config').then(({ data }) => setPaymentConfig(data)).catch(() => {});
@@ -512,6 +523,10 @@ const WalletDashboard = ({ userData }) => {
             (historyFilter === 'withdrawals' && tx.type !== 'credit');
         return matchesSearch && matchesFilter;
     });
+    const historyPages = Math.max(1, Math.ceil(visibleHistory.length / historyPageSize));
+    const safeHistoryPage = Math.min(historyPage, historyPages);
+    const historyStart = (safeHistoryPage - 1) * historyPageSize;
+    const historyRows = visibleHistory.slice(historyStart, historyStart + historyPageSize);
     const historySpent = transactions
         .filter((tx) => tx.type !== 'credit' && tx.status !== 'failed')
         .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
@@ -541,7 +556,7 @@ const WalletDashboard = ({ userData }) => {
                         <section className="wallet-history-tools">
                             <label data-search-field>
                                 <span className="material-symbols-outlined">search</span>
-                                <input type="search" value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} placeholder={t("search_transactions")} />
+                                <input type="search" value={historySearch} onChange={(e) => { setHistorySearch(e.target.value); setHistoryPage(1); }} placeholder={t("search_transactions")} />
                             </label>
                             <div>
                                 {[
@@ -550,7 +565,7 @@ const WalletDashboard = ({ userData }) => {
                                     ['doctor', t('doctor')],
                                     ['withdrawals', t('withdrawals')]
                                 ].map(([value, label]) => (
-                                    <button type="button" key={value} className={historyFilter === value ? 'is-active' : ''} onClick={() => setHistoryFilter(value)}>
+                                    <button type="button" key={value} className={historyFilter === value ? 'is-active' : ''} onClick={() => { setHistoryFilter(value); setHistoryPage(1); }}>
                                         {value === 'all' && <span className="material-symbols-outlined">done</span>}
                                         {label}
                                     </button>
@@ -567,7 +582,7 @@ const WalletDashboard = ({ userData }) => {
                                 <tbody>
                                     {historyLoading ? (
                                         <tr><td colSpan="5" className="wallet-empty">{t("loading_transaction_history")}</td></tr>
-                                    ) : visibleHistory.length ? visibleHistory.map((tx) => {
+                                    ) : historyRows.length ? historyRows.map((tx) => {
                                         const isCredit = tx.type === 'credit';
                                         const category = isCredit ? t('bank') : (tx.metadata?.sessionType || (tx.counselorId ? t('general_checkup') : t('wallet')));
                                         return (
@@ -588,6 +603,14 @@ const WalletDashboard = ({ userData }) => {
                                 </tbody>
                             </table>
                         </div>
+                        {!historyLoading && <nav className="wallet-history-pagination" aria-label="Transaction history pagination">
+                            <span><PortalText text="Showing" /> {visibleHistory.length ? historyStart + 1 : 0} <PortalText text="to" /> {Math.min(historyStart + historyPageSize, visibleHistory.length)} <PortalText text="of" /> {visibleHistory.length}</span>
+                            <div><label><PortalText text="Show" /><select aria-label="Items per page" value={historyPageSize} onChange={event => { setHistoryPageSize(Number(event.target.value)); setHistoryPage(1); }}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select><PortalText text="entries" /></label>
+                                <button aria-label="Previous page" type="button" disabled={safeHistoryPage <= 1} onClick={() => setHistoryPage(safeHistoryPage - 1)}><span aria-hidden="true">&#8249;</span></button>
+                                <span><PortalText text="Page" /> {safeHistoryPage} <PortalText text="of" /> {historyPages}</span>
+                                <button aria-label="Next page" type="button" disabled={safeHistoryPage >= historyPages} onClick={() => setHistoryPage(safeHistoryPage + 1)}><span aria-hidden="true">&#8250;</span></button>
+                            </div>
+                        </nav>}
                     </section>
                 </main>
             </div>
@@ -618,7 +641,7 @@ const WalletDashboard = ({ userData }) => {
                             <p className="wallet-card-number">**** &nbsp;**** &nbsp;4242</p>
                         </div>
                         <div className="wallet-balance-actions">
-                            <button type="button" onClick={() => document.getElementById('amount-input')?.focus()}>
+                            <button type="button" onClick={focusAddMoney} aria-controls="wallet-add-money">
                                 <span className="material-symbols-outlined">add_circle</span>
                                 {t('add_funds_button')}
                             </button>
@@ -686,14 +709,14 @@ const WalletDashboard = ({ userData }) => {
                 </div>
 
                 <aside className="wallet-side">
-                    <section className="wallet-panel wallet-add-money">
+                    <section id="wallet-add-money" ref={addMoneyRef} className="wallet-panel wallet-add-money">
                         <h3>{t('add_money')}</h3>
                         {paymentConfig?.mode === 'test' && paymentConfig.configured && <p role="status">Razorpay Test Mode: use test payment details. No real money is charged.</p>}
                         {paymentConfig && !paymentConfig.configured && <p role="alert">Payment setup is incomplete. Configure Razorpay keys in the backend .env file.</p>}
                         <form onSubmit={handlePayment}>
                             <label className="wallet-amount-box" htmlFor="amount-input">
                                 <span>{t("enter_amount")}</span>
-                                <div><b>₹</b><input id="amount-input" type="number" min="100" placeholder="1,000" value={amount} onChange={(e) => setAmount(e.target.value)} required /></div>
+                                <div><b>₹</b><input ref={amountInputRef} id="amount-input" type="number" min="100" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} required /></div>
                             </label>
                             <div className="wallet-quick-amounts">
                                 {quickAmounts.map((value) => (
@@ -701,7 +724,7 @@ const WalletDashboard = ({ userData }) => {
                                         ₹{value}
                                     </button>
                                 ))}
-                                <button type="button" onClick={() => { setAmount(''); document.getElementById('amount-input')?.focus(); }}>{t("custom_amount")}</button>
+                                <button type="button" onClick={() => { setAmount(''); amountInputRef.current?.focus(); }}>{t("custom_amount")}</button>
                             </div>
                             <button className="wallet-pay-button" type="submit" disabled={loading || paymentConfig?.configured === false}>
                                 {loading ? t('sending') : `${t('proceed_to_pay')}${amount ? ` ₹${Number(amount).toLocaleString('en-IN')}` : ''}`}

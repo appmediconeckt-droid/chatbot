@@ -1,3 +1,4 @@
+import EntriesSelect from "../EntriesSelect.jsx";
 import React, { useState } from 'react';
 import { Star, MessageSquare, Building2, Stethoscope, RefreshCw, Users } from 'lucide-react';
 import axios, { API_BASE_URL, getAuthHeaders } from '../doctorApi.js';
@@ -5,7 +6,7 @@ import useSocketRefresh from '../../../hooks/useSocketRefresh';
 import { usePortalTranslator, usePortalLocale, PortalElement, PortalText } from '../../common/PortalTranslation';
 import './DoctorRatings.css';
 
-const REVIEWS_PER_PAGE = 10;
+
 
 function Stars({ value }) {
   return <span className="dr-stars" aria-label={`${value} out of 5 stars`}>
@@ -21,6 +22,7 @@ export default function DoctorRatings() {
   const [tab, setTab] = useState('doctor');
   const [clinicId, setClinicId] = useState('all');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [refreshing, setRefreshing] = useState(false);
   const load = async () => {
     setRefreshing(true);
@@ -47,10 +49,10 @@ export default function DoctorRatings() {
   const reviews = isDoctor ? summary?.reviews || [] : selectedClinics.flatMap(clinic =>
     (clinic.reviews || []).map(review => ({ ...review, clinicId: clinic.clinicId, clinicName: clinic.name }))
   ).sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
-  const pageCount = Math.max(1, Math.ceil(reviews.length / REVIEWS_PER_PAGE));
+  const pageCount = Math.max(1, Math.ceil(reviews.length / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const firstReview = (currentPage - 1) * REVIEWS_PER_PAGE;
-  const visibleReviews = reviews.slice(firstReview, firstReview + REVIEWS_PER_PAGE);
+  const firstReview = (currentPage - 1) * pageSize;
+  const visibleReviews = reviews.slice(firstReview, firstReview + pageSize);
   const firstPageButton = Math.max(1, Math.min(currentPage - 2, pageCount - 4));
   const pageNumbers = Array.from({ length: Math.min(5, pageCount) }, (_, index) => firstPageButton + index);
 
@@ -107,19 +109,19 @@ export default function DoctorRatings() {
             </table>
           </div>}
 
-        {reviews.length > 0 && <PortalElement as="nav" className="dr-pagination" aria-label="Review pages">
+        <PortalElement as="nav" className="dr-pagination" aria-label="Review pages">
           <span className="dr-pagination-summary" role="status" aria-live="polite">
-            <PortalText text="Showing" /> {firstReview + 1}–{firstReview + visibleReviews.length} <PortalText text="of" /> {reviews.length} <PortalText text="reviews" />
-            <span className="dr-pagination-size">10 <PortalText text="per page" /></span>
+            <PortalText text="Showing" /> {reviews.length ? firstReview + 1 : 0}–{firstReview + visibleReviews.length} <PortalText text="of" /> {reviews.length} <PortalText text="reviews" />
+            <span className="dr-pagination-size">{pageSize} <PortalText text="per page" /></span>
           </span>
-          <div className="dr-pagination-controls">
-            <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><PortalText text="Previous" /></button>
+          <div className="dr-pagination-controls"><EntriesSelect value={pageSize} onChange={size => { setPageSize(size); setPage(1); }} />
+            <button aria-label="Previous page" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><span aria-hidden="true">&#8249;</span></button>
             {firstPageButton > 1 && <><PortalElement as="button" type="button" aria-label="Page 1" onClick={() => setPage(1)}>1</PortalElement>{firstPageButton > 2 && <span aria-hidden="true">…</span>}</>}
             {pageNumbers.map(number => <button key={number} type="button" aria-label={`Page ${number}`} aria-current={currentPage === number ? 'page' : undefined} onClick={() => setPage(number)}>{number}</button>)}
             {pageNumbers.at(-1) < pageCount && <>{pageNumbers.at(-1) < pageCount - 1 && <span aria-hidden="true">…</span>}<button type="button" aria-label={`Page ${pageCount}`} onClick={() => setPage(pageCount)}>{pageCount}</button></>}
-            <button type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><PortalText text="Next" /></button>
+            <button aria-label="Next page" type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><span aria-hidden="true">&#8250;</span></button>
           </div>
-        </PortalElement>}
+        </PortalElement>
       </div>}
   </PortalElement>;
 }

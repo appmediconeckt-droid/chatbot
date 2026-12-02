@@ -13,12 +13,12 @@
   display: flex;
   align-items: center;
   width: auto;
-  min-height: 14px;
+  min-height: 21px;
   font-family: 'Plus Jakarta Sans', sans-serif !important;
   font-size: 14px !important;
   font-weight: 600 !important;
   font-style: normal;
-  line-height: 14px !important;
+  line-height: 1.5 !important;
   letter-spacing: 0 !important;
   vertical-align: middle;
 }
@@ -76,10 +76,11 @@ body {
   width: var(--couns-sidebar-width);
   background: white;
   height: 100vh;
+  height: 100dvh;
   position: fixed;
   left: 0;
   top: 0;
-  overflow-y: auto;
+  overflow-y: hidden;
   overflow-x: hidden;
   box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
   z-index: 999;
@@ -92,10 +93,12 @@ body {
   display: flex;
   flex-direction: column;
   flex: 1;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .couns-sidebar-header {
+  flex-shrink: 0;
   padding: 0.8rem;
   text-align: center;
 }
@@ -228,6 +231,8 @@ body {
   flex-direction: column;
   gap: 0.25rem;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .couns-sidebar-item {
@@ -304,15 +309,21 @@ body {
 .couns-sidebar-actions {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   gap: 0.5rem;
-  padding: 1rem;
+  padding: 0.75rem 1rem calc(1.75rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--couns-border);
   margin-top: auto;
 }
 
 .couns-sidebar-item.couns-action {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 44px;
+  background: #fff;
   color: var(--couns-danger);
 }
+.couns-mobile-menu > .couns-mobile-nav-item.logout { position: sticky; bottom: 0; z-index: 2; background: #fff; }
 
 .couns-sidebar-item.couns-action:hover {
   background: #FEE2E2;
@@ -351,6 +362,20 @@ body {
 }
 
 /* Mobile Header */
+.couns-mobile-header .notification-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+
+.couns-mobile-header .notification-trigger > svg {
+  display: block;
+  flex: none;
+  margin: 0;
+}
+
 .couns-mobile-header {
   display: none;
   position: fixed;
@@ -4995,11 +5020,16 @@ button:focus {
 .stitch-apt-metrics strong { color: #101442; font-size: 26px; line-height: 1; }
 .stitch-apt-metrics span { margin-top: 8px; font-size: 12px; letter-spacing: .03em; text-transform: uppercase; }
 .stitch-apt-toolbar { min-height: 82px; padding: 16px; border: 1px solid #e3e7ef; border-radius: 14px; background: #fff; display: flex; align-items: center; gap: 12px; box-shadow: 0 4px 12px rgba(31,48,80,.035); }
-.stitch-apt-search { position: relative; flex: 1 1 385px; max-width: 385px; height: 40px; display: flex; align-items: center; }
+.stitch-apt-search { position: relative; flex: 1 1 385px; min-width: 0; max-width: 385px; height: 44px; display: flex; align-items: center; }
 .stitch-apt-search svg { position: absolute; left: 13px; color: #7c8799; font-size: 16px; }
 .stitch-apt-search input { width: 100%; height: 100%; padding: 0 15px 0 40px; border: 1px solid #c9d3e4; border-radius: 22px; outline: 0; color: #344054; background: #f2f5fd; font-size: 14px; }
 .stitch-apt-search input:focus { border-color: #1370d6; box-shadow: 0 0 0 3px rgba(19,112,214,.08); }
-.stitch-apt-toolbar .stitch-apt-header-tools { margin-left: auto; }
+.stitch-apt-toolbar .stitch-apt-header-tools { margin-left: auto; gap: 12px; flex-wrap: wrap; }
+.stitch-apt-toolbar .couns-status-filter { position:relative; display:flex; align-items:center; min-width:160px; }
+.stitch-apt-toolbar .couns-status-filter > span { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.stitch-apt-toolbar .couns-status-filter::after { content:""; position:absolute; right:16px; width:7px; height:7px; border-right:2px solid #64748b; border-bottom:2px solid #64748b; transform:translateY(-2px) rotate(45deg); pointer-events:none; }
+.stitch-apt-toolbar .couns-status-filter select { appearance:none; width:100%; min-height:44px; padding:0 38px 0 16px; border:1px solid #c9d3e4; border-radius:22px; background:#f2f5fd; color:#344054; font:inherit; font-size:14px; cursor:pointer; }
+.stitch-apt-toolbar .couns-status-filter select:focus-visible { outline:0; border-color:#1370d6; box-shadow:0 0 0 3px rgba(19,112,214,.12); }
 .stitch-apt-toolbar .stitch-date-filter { min-height: 44px; border-radius: 24px; }
 .stitch-apt-toolbar .stitch-apt-filter-scroll { padding: 0; }
 .stitch-apt-toolbar .stitch-apt-filter-tabs { gap: 8px; }

@@ -9,7 +9,6 @@ import { captureAndSendLocation } from "../../authtication/locationHelper";
 import PasswordChangePage from "../ChangesPassword/PasswordChangePage";
 import PrivacyPolicy from "./PrivacyPolicy";
 import HelpSupport from "./HelpSupport";
-import CounselorProfile from "../counselor-dashboard/Tab/Profile-Con/CounselorProfile";
 import PaymentSettings from '../DoctorDashboard/Setting/PaymentSetting/PaymentSettings.jsx';
 import "./AccountSettings.css";
 import { useUserTranslation, useCounselorTranslation } from "../../i18n/LanguageContext";
@@ -26,7 +25,6 @@ import {
   FaLock,
   FaMapMarkerAlt,
   FaMoneyBillWave,
-  FaPencilAlt,
   FaPhoneAlt,
   FaQuestionCircle,
   FaRobot,
@@ -75,7 +73,7 @@ const resolveCounselorProfilePhoto = (data = {}) => {
   return "";
 };
 
-const AccountSettings = ({ role = "user", onOpenProfile }) => {
+const AccountSettings = ({ role = "user", onOpenProfile, currentName = "", currentPhoto = "" }) => {
   const navigate = useNavigate();
   const isCounselor = isProfessionalRole(role) || role === "counselor";
   const userT = useUserTranslation();
@@ -87,8 +85,7 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
   const [notice, setNotice] = useState({ type: "", message: "" });
   const [showPasswordEditor, setShowPasswordEditor] = useState(false);
   const [passwordEditorMode, setPasswordEditorMode] = useState("change");
-  const [counselorSettingsSection, setCounselorSettingsSection] = useState("account");
-  const [showCounselorProfileEditor, setShowCounselorProfileEditor] = useState(false);
+  const [counselorSettingsSection, setCounselorSettingsSection] = useState("security");
   const [profileImageError, setProfileImageError] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -149,9 +146,10 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
         role: data.role || (isCounselor ? "counsellor" : "user"),
         authProvider: data.authProvider || "",
         hasPassword:
-          typeof data.hasPassword === "boolean"
+          data.authProvider === "local" ||
+          (typeof data.hasPassword === "boolean"
             ? data.hasPassword
-            : data.authProvider !== "google" || !data.googleId,
+            : data.authProvider !== "google" || !data.googleId),
         profileCompleted: Boolean(data.profileCompleted),
         profileImage: resolveCounselorProfilePhoto(data),
         specialization,
@@ -236,16 +234,15 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
   };
 
   if (isCounselor) {
-    const securityRows = [
-      {
+    const securityRows = loading ? [] : [
+      account.hasPassword || account.authProvider !== "google" ? {
         icon: <FaLock />,
         key: "change_password",
         action: () => {
           setPasswordEditorMode("change");
           setShowPasswordEditor(true);
         },
-      },
-      {
+      } : {
         icon: <FaKey />,
         key: "add_password_by_otp",
         action: () => {
@@ -265,58 +262,27 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
 
         <section className="counselor-security-profile">
           <div className="counselor-security-profile__avatar">
-            {account.profileImage && !profileImageError ? (
+            {(loading ? currentPhoto : account.profileImage) && !profileImageError ? (
               <img
-                src={account.profileImage}
-                alt={account.name || "Consultant profile"}
+                src={loading ? currentPhoto : account.profileImage}
+                alt={account.name || currentName || "Profile"}
                 onError={() => setProfileImageError(true)}
               />
-            ) : (
+            ) : !loading ? (
               <FaUser />
-            )}
-            <button
-              type="button"
-              className="counselor-security-profile__avatar-edit"
-              onClick={() => setShowCounselorProfileEditor(true)}
-              title="Update profile photo"
-              aria-label="Open profile editor to update profile photo"
-            >
-              <FaUserEdit />
-            </button>
+            ) : null}
+
           </div>
           <div>
-            <h2>{account.name || "Consultant"}</h2>
+            <h2>{account.name || currentName || (loading ? t("loading") : t("not_added"))}</h2>
             <strong>{account.specialization}</strong>
             <p>{account.email}</p>
           </div>
-          <button type="button" onClick={() => setShowCounselorProfileEditor(true)}><FaPencilAlt /> {t("edit")}</button>
         </section>
-
-        {showCounselorProfileEditor && (
-          <div className="counselor-profile-editor-modal" role="dialog" aria-modal="true" aria-label="Edit counselor profile">
-            <div className="counselor-profile-editor-modal__panel">
-              <CounselorProfile
-                initialEditing
-                onRequestClose={() => setShowCounselorProfileEditor(false)}
-                onSaved={() => {
-                  setShowCounselorProfileEditor(false);
-                  fetchAccount();
-                }}
-              />
-            </div>
-          </div>
-        )}
 
         <div className="counselor-settings-body">
           <aside>
             <button type="button" className={counselorSettingsSection === 'payment' ? 'active' : ''} onClick={() => setCounselorSettingsSection('payment')}><FaMoneyBillWave /> Payment</button>
-            <button
-              type="button"
-              className={counselorSettingsSection === "account" ? "active" : ""}
-              onClick={() => setCounselorSettingsSection("account")}
-            >
-              {t("account")}
-            </button>
             <button
               type="button"
               className={counselorSettingsSection === "security" ? "active" : ""}
@@ -341,34 +307,7 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
           </aside>
 
           <main>
-            {counselorSettingsSection === "account" ? (
-              <>
-                <span className="counselor-settings-section-label">{t("account")}</span>
-                <div className="counselor-security-list counselor-account-list">
-                  <button type="button" onClick={() => setShowCounselorProfileEditor(true)}>
-                    <i><FaUser /></i><span>{t("edit_profile")}</span><FaChevronRight />
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  className="counselor-settings-signout"
-                  onClick={() => document.querySelector(".couns-sidebar-item.couns-action, .couns-mobile-nav-item.logout")?.click()}
-                >
-                  <FaSignOutAlt /> {t("logout")}
-                </button>
-
-                <section className="counselor-settings-delete-card">
-                  <div>
-                    <strong><FaExclamationTriangle /> {t("delete_account")}</strong>
-                    <p>{t("delete_account_description")}</p>
-                  </div>
-                  <button type="button" onClick={() => setShowDeleteConfirmation(true)}>
-                    <FaTrashAlt /> {t("delete_account")}
-                  </button>
-                </section>
-              </>
-            ) : counselorSettingsSection === "security" ? (
+            {counselorSettingsSection === "security" ? (
               <>
                 <span className="counselor-settings-section-label">{t("security")}</span>
                 <div className="counselor-security-list">
@@ -394,9 +333,27 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
                     />
                   </div>
                 )}
+
+                <button
+                  type="button"
+                  className="counselor-settings-signout"
+                  onClick={() => document.querySelector(".couns-sidebar-item.couns-action, .couns-mobile-nav-item.logout")?.click()}
+                >
+                  <FaSignOutAlt /> {t("logout")}
+                </button>
+
+                <section className="counselor-settings-delete-card">
+                  <div>
+                    <strong><FaExclamationTriangle /> {t("delete_account")}</strong>
+                    <p>{t("delete_account_description")}</p>
+                  </div>
+                  <button type="button" onClick={() => setShowDeleteConfirmation(true)}>
+                    <FaTrashAlt /> {t("delete_account")}
+                  </button>
+                </section>
               </>
             ) : counselorSettingsSection === 'payment' ? (
-              <PaymentSettings theme="consultant" onBack={() => setCounselorSettingsSection('account')} />
+              <PaymentSettings theme="consultant" onBack={() => setCounselorSettingsSection('security')} />
             ) : counselorSettingsSection === 'privacy' ? (
               <PrivacyPolicy role={role} />
             ) : counselorSettingsSection === 'support' ? (
@@ -439,8 +396,8 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
   return (
     <section className={`account-settings settings-screen ${isCounselor ? "account-settings--counselor" : "account-settings--user"}`}>
       <header className="settings-screen__header portal-page-header">
-        <div><h1>{title}</h1><p>{t('settings')} · {t('privacy')}</p></div>
-        <label data-search-field className="settings-search"><FaSearch /><input type="search" placeholder={t('search_settings')} aria-label={t('search_settings')} /></label>
+        <div><h1>{title}</h1></div>
+        {isCounselor && <label data-search-field className="settings-search"><FaSearch /><input type="search" placeholder={t('search_settings')} aria-label={t('search_settings')} /></label>}
       </header>
 
       {notice.message && <div className={`account-settings__notice ${notice.type}`}>{notice.message}</div>}
@@ -474,9 +431,8 @@ const AccountSettings = ({ role = "user", onOpenProfile }) => {
                 <small>{t('current_password')}: &nbsp;••••••••</small>
               </div>
               <div className="settings-password-actions">
-                <button type="button" onClick={() => { setPasswordEditorMode("set"); setShowPasswordEditor(true); }}>{t("add")}</button>
-                <button type="button" className="active" onClick={() => { setPasswordEditorMode("change"); setShowPasswordEditor((value) => !value); }}>
-                  {showPasswordEditor ? t('cancel') : t('change_password')}
+                <button type="button" className="active" disabled={loading} onClick={() => { setPasswordEditorMode(!account.hasPassword && account.authProvider === "google" ? "set" : "change"); setShowPasswordEditor((value) => !value); }}>
+                  {showPasswordEditor ? t('cancel') : !account.hasPassword && account.authProvider === "google" ? t('add_password') : t('change_password')}
                 </button>
               </div>
             </div>

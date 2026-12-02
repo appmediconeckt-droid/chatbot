@@ -171,7 +171,6 @@ export default function SessionsTab({
             </div>
           </div>
           <div className="stitch-date-filter">
-            <FaCalendarAlt />
             <input
               type="date"
               className="stitch-date-input"

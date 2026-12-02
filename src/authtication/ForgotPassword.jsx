@@ -4,6 +4,7 @@ import { FaEnvelope, FaArrowLeft, FaSpinner } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./ForgotPassword.css";
+import "./PasswordRecoveryBackground.css";
 import { logoHorizontal } from "../assets/brandAssets";
 import { API_BASE_URL } from "../axiosConfig";
 

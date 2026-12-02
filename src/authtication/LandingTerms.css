@@ -1,0 +1,18 @@
+.landing-terms { overflow-wrap: anywhere; line-height: 1.7; }
+.landing-terms h2 { margin: 28px 0 10px; font-size: 1.2rem; }
+.landing-terms p { margin: 0 0 16px; }
+.landing-terms ul { padding-inline-start: 24px; margin: 0 0 16px; }
+.landing-terms li { margin-bottom: 8px; }
+.signup-terms-dialog__body .landing-terms { padding: 0; }
+.signup-terms-dialog__body .privacy-policy-public-hero { min-height: 0; padding: 1.5rem; }
+.signup-terms-dialog__body .privacy-policy-expandable-content { overflow-wrap: anywhere; }
+.signup-terms-dialog[open] { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; width: min(760px, calc(100vw - 32px)); max-width: 760px; height: min(80dvh, 760px); max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: 16px; color: #172033; background: #fff; box-shadow: 0 20px 70px #0004; }
+.signup-terms-dialog::backdrop { background: #0f172a99; }
+.signup-terms-dialog__header, .signup-terms-dialog__footer { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; background: #fff; }
+.signup-terms-dialog__header { border-bottom: 1px solid #e2e8f0; }
+.signup-terms-dialog__header h2 { margin: 0; font-size: 20px; }
+.signup-terms-dialog .signup-terms-dialog__header button { display: grid; place-items: center; flex: 0 0 36px; width: 36px; min-width: 36px; height: 36px; min-height: 36px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: #f1f5f4; color: #334155; font-size: 25px; line-height: 1; cursor: pointer; }
+.signup-terms-dialog__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 22px 24px; font-size: 15px; }
+.signup-terms-dialog__footer { justify-content: flex-end; border-top: 1px solid #e2e8f0; }
+.signup-terms-dialog .signup-terms-dialog__footer button { width: auto; min-width: 88px; min-height: 40px; margin: 0; padding: 9px 20px; border: 0; border-radius: 7px; background: #087a68; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+@media (max-width: 600px) { .signup-terms-dialog__header, .signup-terms-dialog__footer { padding: 14px 16px; } .signup-terms-dialog__body { padding: 16px; } }

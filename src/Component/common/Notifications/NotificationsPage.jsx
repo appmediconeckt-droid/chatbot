@@ -1,11 +1,12 @@
 import useSocketRefresh from "../../../hooks/useSocketRefresh";
 import { isProfessionalRole } from "../../../authtication/authSession.js";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { FaBell, FaCalendarAlt, FaCheck, FaCommentAlt, FaTrash } from "react-icons/fa";
 import axiosInstance from "../../../axiosConfig";
 import { useCounselorTranslation, useUserTranslation, useCounselorApiTranslation, useUserApiTranslation } from "../../../i18n/LanguageContext";
 import "./Notifications.css";
 import CounselorNotificationsView from "./CounselorNotificationsView";
+import { PortalText } from "../PortalTranslation";
 
 const icons = {
   appointment: <FaCalendarAlt />,
@@ -53,12 +54,17 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
   const [type, setType] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const requestRef = useRef(0);
 
   const load = async () => {
+    const requestId = ++requestRef.current;
     try {
       setLoading(true);
       const response = await axiosInstance.get("/api/notifications", {
-        params: { page: 1, limit: 100, ...(type ? { type } : {}), ...(unreadOnly ? { unread: true } : {}) },
+        params: { page, limit: pageSize, ...(type ? { type } : {}), ...(unreadOnly ? { unread: true } : {}) },
       });
       const items = (response.data?.notifications || []).map((item) => ({ ...item, displayKind: /reminder/i.test(item.title || "") ? "reminder" : /new chat request/i.test(item.title || "") ? "request" : item.type }));
       const localizedItems = lang === "en-US" ? items : await Promise.all(items.map(async (item) => {
@@ -70,17 +76,21 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
           message: item.message ? await translate(item.message) : item.message,
         };
       }));
+      if (requestId !== requestRef.current) return;
       setNotifications(localizedItems);
+      const totalItems = Number(response.data?.pagination?.total || 0);
+      setTotal(totalItems);
+      setPage(current => Math.min(current, Math.max(1, Math.ceil(totalItems / pageSize))));
       setUnreadCount(Number(response.data?.unreadCount || 0));
     } catch (error) {
       console.error("Notifications page load failed:", error);
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) setLoading(false);
     }
   };
 
   useSocketRefresh(load, ["notification:new", "notifications:updated"], true, {
-    refreshKey: JSON.stringify([type, unreadOnly, lang]),
+    refreshKey: JSON.stringify([type, unreadOnly, lang, page, pageSize]),
   });
 
   const changed = () => window.dispatchEvent(new Event("notifications:changed"));
@@ -90,6 +100,7 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
     setNotifications((items) => unreadOnly ? items.filter((item) => item._id !== id) : items.map((item) => item._id === id ? { ...item, isRead: true } : item));
     setUnreadCount((count) => Math.max(0, count - 1));
     changed();
+    if (unreadOnly) void load();
   };
 
   const markAll = async () => {
@@ -97,6 +108,7 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
     setNotifications((items) => unreadOnly ? [] : items.map((item) => ({ ...item, isRead: true })));
     setUnreadCount(0);
     changed();
+    if (unreadOnly) void load();
   };
 
   const remove = async (id) => {
@@ -105,9 +117,11 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
     setNotifications((items) => items.filter((item) => item._id !== id));
     if (removed && !removed.isRead) setUnreadCount((count) => Math.max(0, count - 1));
     changed();
+    void load();
   };
 
   const selectFilter = (value) => {
+    setPage(1);
     if (value === "all") {
       setType("");
       setUnreadOnly(false);
@@ -125,7 +139,7 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
   const activeFilter = unreadOnly ? "unread" : (type || "all");
 
   if (["counselor", "counsellor", "counsellour"].includes(role)) {
-    return <CounselorNotificationsView t={t} lang={lang} notifications={notifications} loading={loading} unreadCount={unreadCount} activeFilter={activeFilter} onFilter={selectFilter} onMarkRead={markRead} onMarkAll={markAll} onRemove={remove} onOpen={onOpenNotification} />;
+    return <CounselorNotificationsView t={t} lang={lang} notifications={notifications} loading={loading} unreadCount={unreadCount} activeFilter={activeFilter} onFilter={selectFilter} onMarkRead={markRead} onMarkAll={markAll} onRemove={remove} onOpen={onOpenNotification} page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={size => { setPageSize(size); setPage(1); }} />;
   }
 
   return (
@@ -183,6 +197,14 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
           </article>
         ))}
       </section>
+      {!loading && !isCounselor && <nav className="notifications-pagination" aria-label="Notifications pagination">
+        <span><PortalText text="Showing" /> {total ? (page - 1) * pageSize + 1 : 0} <PortalText text="to" /> {Math.min(page * pageSize, total)} <PortalText text="of" /> {total}</span>
+        <div><label><PortalText text="Show" /><select aria-label="Items per page" value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); }}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select><PortalText text="entries" /></label>
+          <button aria-label="Previous page" type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}><span aria-hidden="true">&#8249;</span></button>
+          <span><PortalText text="Page" /> {page} <PortalText text="of" /> {Math.max(1, Math.ceil(total / pageSize))}</span>
+          <button aria-label="Next page" type="button" disabled={page >= Math.ceil(total / pageSize)} onClick={() => setPage(page + 1)}><span aria-hidden="true">&#8250;</span></button>
+        </div>
+      </nav>}
     </div>
   );
 };

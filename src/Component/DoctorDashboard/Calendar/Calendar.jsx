@@ -5,6 +5,7 @@ import { useDoctorUser } from "../doctorApi.js";
 import axios from "../../../axiosConfig.js";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./DoctorCalendar.css";
+import { dateAvailability, specificDatesForWeekdays } from "./availabilitySummary.js";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
 
 
@@ -1259,12 +1260,9 @@ const DoctorCalendar = () => {
 
   const getRangesForDateOrWeek = (year, month, day) => {
     const dateKey = formatDateKey(year, month, day);
-    const dateInfo = availabilityDateMap[dateKey] || {};
-    if (dateInfo.blocked) return [];
-    const dateRanges = dateInfo.ranges || [];
-    if (dateRanges.length) return dateRanges;
-    const weekday = new Date(year, month, day).getDay();
-    return availabilityWeekdayMap[weekday] || [];
+    const summary = dateAvailability(dateKey, availabilityDateMap, availabilityWeekdayMap);
+    if (summary.blocked) return [];
+    return sortAvailabilityRanges([...summary.weekly.map(range => ({ ...range, sourceLabel: "Weekly" })), ...summary.specific.map(range => ({ ...range, sourceLabel: "Date" }))]);
   };
 
   const openEditorForDate = (year, month, day) => {
@@ -1601,10 +1599,8 @@ const DoctorCalendar = () => {
           return;
         }
 
-        const ranges =
-          dateInfo.ranges && dateInfo.ranges.length
-            ? dateInfo.ranges
-            : availabilityWeekdayMap[new Date(year, month, d).getDay()] || [];
+        const summary = dateAvailability(dateKey, availabilityDateMap, availabilityWeekdayMap);
+        const ranges = sortAvailabilityRanges([...summary.weekly, ...summary.specific]);
 
         // Filter ranges to only include slots for the selected clinic
         // The ranges endpoint does not always echo clinic_id. Those records have
@@ -1704,18 +1700,18 @@ const DoctorCalendar = () => {
     if (isPastDateKey(entry.date)) return false;
     const dateInfo = availabilityDateMap[entry.date] || {};
     if (activeCalendarTab === "unavailable") return Boolean(entry.blocked || dateInfo.blocked);
-    if (activeCalendarTab === "specific") {
-      return !entry.blocked && Boolean(dateInfo.ranges?.length);
-    }
-    const date = new Date(`${entry.date}T00:00:00`);
-    const weekday = Number.isNaN(date.getTime()) ? undefined : date.getDay();
-    return (
-      !entry.blocked &&
-      !dateInfo.ranges?.length &&
-      weekday !== undefined &&
-      Boolean(availabilityWeekdayMap[weekday]?.length)
-    );
+    const summary = dateAvailability(entry.date, availabilityDateMap, availabilityWeekdayMap);
+    return !entry.blocked && Boolean(summary.weekly.length || summary.specific.length);
   });
+  const selectedWeekdayDates = specificDatesForWeekdays(availabilityDateMap, recurringWeekdays, formatDateKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+  const crossScheduleConflicts = activeCalendarTab === "recurring"
+    ? selectedWeekdayDates.filter(({ ranges }) => additionalTimeRows.some(row => row.start && row.end && getRangeConflict(row, ranges)))
+      .map(({ date }) => date)
+    : selectedDays.map(day => {
+      const date = formatDateKey(year, month, day);
+      const weekly = dateAvailability(date, availabilityDateMap, availabilityWeekdayMap).weekly;
+      return additionalTimeRows.some(row => row.start && row.end && getRangeConflict(row, weekly)) ? date : null;
+    }).filter(Boolean);
   const futureSlotPreview = slotPreview.filter((entry) => !isPastDateKey(entry.date));
 
   const getPeriodLabel = (time = "00:00") => {
@@ -1866,20 +1862,8 @@ const DoctorCalendar = () => {
                 const isRecurring = !cell.muted && (recurringWeekdays.includes(weekday) || recurringRanges.length > 0);
                 const specificRangeCount = (dateInfo.ranges || []).length;
                 const recurringRangeCount = recurringRanges.length;
-                const isConfigured =
-                  !cell.muted &&
-                  (activeCalendarTab === "specific"
-                    ? specificRangeCount > 0
-                    : activeCalendarTab === "recurring"
-                      ? recurringRangeCount > 0
-                      : isBlocked);
+                const isConfigured = !cell.muted && (activeCalendarTab === "unavailable" ? isBlocked : specificRangeCount > 0 || recurringRangeCount > 0);
                 const isPast = !cell.muted && isPastDate(year, month, cell.day);
-                const rangeCount =
-                  activeCalendarTab === "specific"
-                    ? specificRangeCount
-                    : activeCalendarTab === "recurring"
-                      ? recurringRangeCount
-                      : 0;
                 const tabSelected =
                   activeCalendarTab === "recurring"
                     ? recurringWeekdays.includes(weekday)
@@ -1913,15 +1897,13 @@ const DoctorCalendar = () => {
                     {activeCalendarTab === "unavailable" && isBlocked && (
                       <em className="unavailable-label"><PortalText text={"Unavailable"} /></em>
                     )}
-                    {activeCalendarTab !== "unavailable" && rangeCount > 0 && (
-                      <em>{rangeCount}<PortalText text={" ranges"} /></em>
+                    {activeCalendarTab !== "unavailable" && (specificRangeCount > 0 || recurringRangeCount > 0) && (
+                      <em className="calendar-source-label">
+                        {recurringRangeCount > 0 && <span>Weekly {recurringRangeCount}</span>}
+                        {specificRangeCount > 0 && <span>Date {specificRangeCount}</span>}
+                      </em>
                     )}
-                    {activeCalendarTab === "recurring" && tabSelected && rangeCount === 0 && (
-                      <em><PortalText text={"Weekly selected"} /></em>
-                    )}
-                    {activeCalendarTab === "recurring" && isRecurring && (
-                      <small>{selectedClinic?.name}</small>
-                    )}
+                    {activeCalendarTab !== "unavailable" && isBlocked && <small><PortalText text="Unavailable" /></small>}
                     {!cell.muted && !tabSelected && !isConfigured && (
                       <small>
                         {activeCalendarTab === "unavailable" ? <PortalText text={"Available"} /> : <PortalText text={"No timings"} />}
@@ -2004,11 +1986,12 @@ const DoctorCalendar = () => {
             {selectedDays.length ? (
               getRangesForDateOrWeek(year, month, selectedDays[0]).length ? (
                 getRangesForDateOrWeek(year, month, selectedDays[0]).map((range, index) => (
-                  <div className="time-range-row" key={`${range.start}-${index}`}>
+                  <div className="time-range-row calendar-summary-range" key={`${range.start}-${index}`}>
                     <i className="fa-regular fa-clock"></i>
                     <span>{range.start || <PortalText text={"Start"} />}</span>
                     <small>&rarr;</small>
                     <span>{range.end || <PortalText text={"End"} />}</span>
+                    <small className="calendar-range-source">{range.sourceLabel}</small>
                   </div>
                 ))
               ) : (
@@ -2053,6 +2036,14 @@ const DoctorCalendar = () => {
                 </button>
               ))}
             </div>
+            {recurringWeekdays.length > 0 && <div className="calendar-cross-schedules">
+              <h4><PortalText text="Date-specific schedules on selected weekdays" /></h4>
+              {selectedWeekdayDates.length ? selectedWeekdayDates.map(({ date, ranges, blocked }) => <div className="calendar-cross-date" key={date}>
+                <strong>{date} ({days[new Date(`${date}T00:00:00`).getDay()]}){blocked ? ' - Unavailable' : ''}</strong>
+                <span>{ranges.map(range => `${range.start} - ${range.end}`).join(', ')}</span>
+              </div>) : <p><PortalText text="No date-specific schedules on selected weekdays." /></p>}
+              <small><PortalText text="Date-specific and weekly ranges both apply unless the date is unavailable." /></small>
+            </div>}
             <button type="button" className="apply-weekdays-btn" onClick={() => setShowAddTimeModal(true)}><PortalText text={"Apply to weekdays"} /></button>
           </section>
           )}
@@ -2076,6 +2067,12 @@ const DoctorCalendar = () => {
                 <i className="fa-solid fa-xmark"></i>
               </PortalElement>
             </div>
+
+            {activeCalendarTab === "recurring" && selectedWeekdayDates.length > 0 && <div className="calendar-cross-schedules" role="status">
+              <h4><PortalText text="Existing date-specific schedules on these weekdays" /></h4>
+              {selectedWeekdayDates.map(({ date, ranges }) => <div className="calendar-cross-date" key={date}><strong>{date}</strong><span>{ranges.map(range => `${range.start} - ${range.end}`).join(', ')}</span></div>)}
+            </div>}
+            {crossScheduleConflicts.length > 0 && <p className="calendar-cross-warning" role="status"><PortalText text="These times overlap existing schedules on:" /> {crossScheduleConflicts.join(', ')}</p>}
 
             <div className="calendar-multi-range-list">
               {additionalTimeRows.map((range, index) => (
@@ -2117,7 +2114,7 @@ const DoctorCalendar = () => {
                       disabled={additionalTimeRows.length === 1}
                       aria-label={`Remove time range ${index + 1}`}
                     >
-                      <i className="fa-solid fa-trash"></i>
+                      <i className="fa-solid fa-trash" aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
@@ -2192,7 +2189,7 @@ const DoctorCalendar = () => {
                 {savingUnavailable ? <PortalText text={"Saving..."} /> : availabilityDateMap[editingTarget.key]?.globalBlocked ? <PortalText text={"Remove All-Clinic Block"} /> : availabilityDateMap[editingTarget.key]?.blocked ? <PortalText text={"Mark Available Again"} /> : <PortalText text={"Mark Unavailable for This Date"} />}
               </button>
               {availabilityDateMap[editingTarget.key]?.blocked && (
-                <small className="calendar-unavailable-note"><PortalText text={"This override applies only to "} />{editingTarget.key}<PortalText text={". Weekly availability remains active for other matching days."} /></small>
+                <small className="calendar-unavailable-note"><PortalText text={"This unavailability applies only to "} />{editingTarget.key}<PortalText text={". Weekly availability remains active for other matching days."} /></small>
               )}
             </div>
 
@@ -2200,7 +2197,13 @@ const DoctorCalendar = () => {
             <>
             <hr />
 
-            <h4 className="calendar-modal-section-title"><PortalText text={"Saved Slots"} /></h4>
+            <h4 className="calendar-modal-section-title"><PortalText text="Weekly slots for this day" /></h4>
+            <div className="calendar-modal-range-list">
+              {(availabilityWeekdayMap[new Date(`${editingTarget.key}T00:00:00`).getDay()] || []).length
+                ? (availabilityWeekdayMap[new Date(`${editingTarget.key}T00:00:00`).getDay()] || []).map((range, index) => <div className="time-range-row calendar-weekly-range" key={`weekly-${index}`}><i className="fa-regular fa-clock" /><span>{range.start}</span><small aria-hidden="true">&rarr;</small><span>{range.end}</span><small className="calendar-weekly-label"><PortalText text="Weekly" /></small></div>)
+                : <p className="calendar-empty-note"><PortalText text="No weekly slots for this day." /></p>}
+            </div>
+            <h4 className="calendar-modal-section-title"><PortalText text={"Date-specific slots"} /></h4>
             <div className="calendar-modal-range-list">
               {(availabilityDateMap[editingTarget.key]?.ranges || []).length ? (
                 availabilityDateMap[editingTarget.key].ranges.map((range, index) => (
@@ -2215,13 +2218,14 @@ const DoctorCalendar = () => {
                   </div>
                 ))
               ) : (
-                <p className="calendar-empty-note"><PortalText text={"No date-specific slots. Weekly slots may still apply unless this date is unavailable."} /></p>
+                <p className="calendar-empty-note"><PortalText text={"No date-specific slots. Weekly slots shown above still apply unless this date is unavailable."} /></p>
               )}
             </div>
 
             {!availabilityDateMap[editingTarget.key]?.blocked && (
               <>
                 <h4 className="calendar-modal-section-title"><PortalText text={"Add Slot for This Date"} /></h4>
+                {newRange.start && newRange.end && getRangeConflict(newRange, availabilityWeekdayMap[new Date(`${editingTarget.key}T00:00:00`).getDay()] || []) && <p className="calendar-cross-warning" role="status"><PortalText text="This time overlaps an existing weekly schedule." /></p>}
                 <div className="calendar-modal-grid">
                   <label><PortalText text={"Start Time"} /><input
                       type="time"
@@ -2274,7 +2278,6 @@ const DoctorCalendar = () => {
         </div>
         <div className="calendar-bottom-actions">
           <button type="button" className="clear-preview-btn" onClick={() => setSlotPreview([])}><PortalText text={"Clear Preview"} /></button>
-          <button type="button" className="save-draft-btn"><PortalText text={"Save Draft"} /></button>
           <button type="button" className="generate-slots-btn" onClick={generateAllSlots}>
             <i className="fa-solid fa-bolt"></i><PortalText text={" Generate Slots"} /></button>
         </div>

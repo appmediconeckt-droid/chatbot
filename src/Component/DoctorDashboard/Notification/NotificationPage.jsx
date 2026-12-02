@@ -20,6 +20,8 @@ import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
 import "./NotificationPage.css";
 
 const NOTIFICATION_BASE_URL = `${API_BASE_URL}/notifications`;
+const PAGE_SIZE = 10;
+const FETCH_LIMIT = 100;
 
 const typeConfig = {
   emergency: {
@@ -140,7 +142,7 @@ const normalizeNotification = (item, index) => {
     title,
     message: item.message || item.description || item.body || item.content || "No details available.",
     time: formatNotificationTime(item.created_at || item.createdAt || item.time || item.updated_at),
-    read: Boolean(item.is_read ?? item.read ?? item.seen ?? false),
+    read: Boolean(item.isRead ?? item.is_read ?? item.read ?? item.seen ?? false),
     type,
     priority: normalizePriority(item, type),
     patient,
@@ -169,6 +171,7 @@ export default function NotificationPage() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [page, setPage] = useState(1);
 
   const unreadCount = notifications.filter((item) => !item.read).length;
   const criticalCount = notifications.filter((item) => item.type === "emergency").length;
@@ -183,6 +186,11 @@ export default function NotificationPage() {
       return matchesFilter && matchesSearch;
     });
   }, [activeFilter, notifications, query]);
+
+  const totalPages = Math.max(1, Math.ceil(visibleNotifications.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pageNotifications = visibleNotifications.slice(pageStart, pageStart + PAGE_SIZE);
 
   const stats = [
     { label: "Critical Alerts", value: criticalCount, icon: AlertTriangle, tone: "red" },
@@ -202,11 +210,20 @@ export default function NotificationPage() {
     try {
       setStatus("loading");
       setError("");
-      const response = await axios.get(NOTIFICATION_BASE_URL, {
-        headers: getAuthHeaders(),
-        signal,
-      });
-      setNotifications(unwrapApiArray(response.data).map(normalizeNotification));
+      const items = [];
+      let apiPage = 1;
+      let apiPages = 1;
+      do {
+        const response = await axios.get(NOTIFICATION_BASE_URL, {
+          headers: getAuthHeaders(),
+          params: { page: apiPage, limit: FETCH_LIMIT },
+          signal,
+        });
+        items.push(...unwrapApiArray(response.data));
+        apiPages = response.data?.pagination?.pages ?? 1;
+        apiPage += 1;
+      } while (apiPage <= apiPages);
+      setNotifications(items.map(normalizeNotification));
       setStatus("succeeded");
     } catch (err) {
       if (axios.isCancel(err)) return;
@@ -292,7 +309,7 @@ export default function NotificationPage() {
                   type="search"
                   placeholder="Search notifications..."
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => { setQuery(event.target.value); setPage(1); }}
                 />
               </label>
 
@@ -307,7 +324,7 @@ export default function NotificationPage() {
                     key={value}
                     type="button"
                     className={activeFilter === value ? "is-active" : ""}
-                    onClick={() => setActiveFilter(value)}
+                    onClick={() => { setActiveFilter(value); setPage(1); }}
                   >
                     {<PortalText text={label} />}
                   </button>
@@ -331,7 +348,7 @@ export default function NotificationPage() {
                 <div className="doctor-notifications-state"><PortalText text={"No notifications found."} /></div>
               ) : (
                 <div className="doctor-notifications-list">
-                  {visibleNotifications.map((item) => {
+                  {pageNotifications.map((item) => {
                     const config = typeConfig[item.type] || typeConfig.notification;
                     const Icon = config.icon;
                     return (
@@ -408,6 +425,20 @@ export default function NotificationPage() {
                     );
                   })}
                 </div>
+              )}
+              {status === "succeeded" && visibleNotifications.length > 0 && (
+                <nav className="doctor-notifications-pagination" aria-label={translateUi("Notification pages")}>
+                  <span>{translateUi("Showing")} {pageStart + 1}?{Math.min(pageStart + PAGE_SIZE, visibleNotifications.length)} {translateUi("of")} {visibleNotifications.length}</span>
+                  <div className="doctor-notifications-pagination-controls">
+                    <button type="button" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>
+                      <PortalText text="Previous" />
+                    </button>
+                    <span aria-live="polite">{translateUi("Page")} {currentPage} {translateUi("of")} {totalPages}</span>
+                    <button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>
+                      <PortalText text="Next" />
+                    </button>
+                  </div>
+                </nav>
               )}
             </section>
           </div>

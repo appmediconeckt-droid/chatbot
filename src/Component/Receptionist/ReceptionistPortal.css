@@ -26,7 +26,8 @@
 .rec-brand-logo { display: block; width: 56px; height: 56px; flex: 0 0 56px; object-fit: contain; }
 .rec-brand > div { min-width: 0; }
 .rec-brand small { display: block; font-size: 10px; letter-spacing: 1.2px; color: var(--rec-muted); font-weight: 600; margin-top: 4px; white-space: nowrap; }
-.rec-sidebar-account { display: flex; gap: 11px; align-items: center; margin: 30px 0 27px; padding: 16px 10px; border-block: 1px solid var(--rec-line); }
+.rec-sidebar-account { display: flex; gap: 11px; align-items: center; margin: 30px 0 27px; padding: 16px 10px; border-block: 1px solid var(--rec-line); color: inherit; text-decoration: none; }
+.rec-sidebar-account:hover { color: var(--rec-primary); background: #f1f8f5; }
 .rec-sidebar-account strong { font-size: 14px; overflow-wrap: anywhere; min-width: 0; }
 .rec-sidebar-account small, .rec-topbar-user small { display: block; color: var(--rec-muted); font-size: 14px; font-weight: 400; margin-top: 4px; }
 .rec-avatar { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; background: #e1f1eb; color: #12756d; font-weight: 700; }
@@ -41,7 +42,7 @@
 .rec-access-note { display: flex; gap: 10px; align-items: center; background: #f6f9fa; border: 1px solid var(--rec-line); padding: 15px 12px; border-radius: 12px; color: var(--rec-muted); line-height: 1.6; font-size: 14px; margin-bottom: 13px; }
 .rec-access-note svg { color: var(--rec-primary); }
 .rec-access-note strong { color: #526675; font-weight: 600; }
-.rec-logout { color: #c04e4e; }
+.rec-logout { position: sticky; bottom: -20px; z-index: 2; flex-shrink: 0; background: #fff; color: #c04e4e; }
 .rec-logout:hover { background: #fff2f2; color: #b93838; }
 .rec-body { margin-left: 258px; min-width: 0; }
 .rec-topbar { height: 76px; background: white; border-bottom: 1px solid var(--rec-line); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
@@ -49,7 +50,15 @@
 .rec-breadcrumb span { margin: 0 14px; color: var(--rec-muted); }
 .rec-breadcrumb strong { color: var(--rec-ink); font-weight: 550; }
 .rec-topbar-user { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
-.rec-content { padding: 30px 32px 48px; max-width: 1660px; margin: auto; }
+.rec-content { padding: 30px 32px 48px; max-width: 1660px; margin: auto; container-type: inline-size; }
+.rec-content:has(.rec-stats),
+.rec-content:has(.receptionist-appointments),
+.rec-content:has(.rec-queue-launch),
+.rec-content:has(.rec-led-selector),
+.rec-content:has(.rec-doctor-page),
+.rec-content:has(.rec-notifications),
+.rec-content:has(.rec-profile-page),
+.rec-content:has(.rec-settings-grid) { max-width: none; }
 .rec-page-heading { display: flex; justify-content: space-between; gap: 20px; align-items: center; margin-bottom: 25px; }
 .rec-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; color: var(--rec-primary); }
 .rec-page-heading h1 { font-size: 28px; font-weight: 700; letter-spacing: -.7px; margin: 6px 0 7px; }
@@ -131,7 +140,7 @@
 .rec-search svg { position: absolute; left: 12px; bottom: 11px; color: var(--rec-muted); }
 .rec-search input { padding-left: 38px; width: 100%; }
 .rec-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--rec-line); margin-top: 14px; padding-top: 20px; font-size: 13px; color: var(--rec-muted); }
-.rec-pagination > div { display: flex; gap: 12px; align-items: center; }
+.rec-pagination > div { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .rec-waiting-list { display: grid; }
 .rec-waiting-row { display: flex; align-items: center; gap: 18px; padding: 18px 0; border-top: 1px solid var(--rec-line); }
 .rec-queue-position { width: 29px; height: 29px; border-radius: 8px; background: #f2f5f7; color: var(--rec-muted); display: grid; place-items: center; font-size: 13px; }
@@ -157,6 +166,30 @@
 .rec-clinic-card h3 { font-size: 16px; font-weight: 650; margin: 17px 0; }
 .rec-clinic-card p { display: flex; align-items: center; gap: 9px; color: var(--rec-muted); font-size: 14px; margin-top: 12px; line-height: 1.6; }
 .rec-clinic-card p svg { flex-shrink: 0; }
+.rec-doctor-page { width: 100%; max-width: none; min-width: 0; }
+.rec-doctor-page .rec-doctor-profile { padding: 30px; }
+.rec-doctor-page .rec-doctor-heading { gap: 20px; padding-bottom: 26px; }
+.rec-doctor-page .rec-doctor-avatar { width: 84px; height: 84px; border-radius: 20px; }
+.rec-doctor-identity { flex: 1; min-width: 0; }
+.rec-doctor-identity h2, .rec-doctor-identity p { overflow-wrap: anywhere; }
+.rec-doctor-details { padding: 24px 0; }
+.rec-doctor-details h3, .rec-doctor-page .rec-about h3 { margin: 0 0 16px; color: var(--rec-ink); font-size: 16px; font-weight: 700; }
+.rec-doctor-page .rec-detail-grid { margin: 0; gap: 12px; }
+.rec-doctor-page .rec-detail-grid > div { min-width: 0; padding: 15px; border: 1px solid #e6eeeb; border-radius: 10px; background: #fafcfb; }
+.rec-doctor-page .rec-detail-grid dd { color: var(--rec-ink); }
+.rec-doctor-page .rec-section-heading { margin: 28px 0 16px; }
+.rec-doctor-page .rec-clinic-grid { gap: 16px; }
+.rec-doctor-page .rec-clinic-card { margin: 0; padding: 22px; min-width: 0; }
+.rec-doctor-page .rec-clinic-card h3 { color: var(--rec-ink); overflow-wrap: anywhere; }
+.rec-doctor-page .rec-clinic-card p { align-items: flex-start; overflow-wrap: anywhere; }
+.rec-doctor-page .rec-clinic-card p svg { margin-top: 2px; color: var(--rec-primary); }
+@media (max-width: 600px) {
+  .rec-doctor-page .rec-doctor-profile { padding: 20px; }
+  .rec-doctor-page .rec-doctor-heading { gap: 14px; }
+  .rec-doctor-page .rec-doctor-avatar { width: 64px; height: 64px; border-radius: 16px; }
+  .rec-doctor-page .rec-detail-grid { grid-template-columns: 1fr; }
+  .rec-doctor-page .rec-clinic-grid { gap: 12px; }
+}
 .rec-contact-links { display: flex; flex-wrap: wrap; gap: 24px; padding-top: 24px; }
 .rec-contact-links span { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--rec-muted); overflow-wrap: anywhere; }
 .rec-alert { color: #a0504b; border: 1px solid #f4d7d1; background: #fff3ee; border-radius: 9px; padding: 15px; margin-bottom: 20px; font-size: 14px; }
@@ -165,8 +198,15 @@
 .rec-patient-dialog::backdrop { background: #162d4599; }
 .rec-patient-dialog h2 { font-size: 22px; margin-top: 8px; }
 .rec-patient-dialog .rec-vitals { margin-bottom: 24px; }
+.rec-appointment-view-dialog > .rec-card-heading { position: sticky; top: -28px; z-index: 2; margin: -28px -28px 22px; padding: 28px; background: #fff; border-bottom: 1px solid var(--rec-line); }
+@media (max-width: 600px) { .rec-appointment-view-dialog > .rec-card-heading { top: -20px; margin: -20px -20px 22px; padding: 20px; } }
 .rec-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .rec-menu-toggle, .rec-sidebar-close, .rec-backdrop { display: none; }
+.rec-mobile-topbar { display: none; }
+@media (max-width: 960px) {
+  .rec-mobile-topbar { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px; background: #fff; border-bottom: 1px solid var(--rec-line); }
+  .rec-mobile-topbar .rec-menu-toggle { display: grid; min-width: 44px; min-height: 44px; }
+}
 .rec-spin { animation: rec-spin 1s linear infinite; }
 @keyframes rec-spin { to { transform: rotate(360deg); } }
 .rec-content .staff-dashboard { min-height: 0; background: transparent; font-family: inherit; color: var(--rec-ink); }
@@ -175,6 +215,39 @@
 .rec-content .staff-dashboard-panel h2 { font-size: 18px; }
 .rec-content .staff-dashboard button[type='submit'] { background: var(--rec-primary); border-color: var(--rec-primary); }
 @media (max-width: 1200px) { .rec-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rec-content { padding: 25px 22px; } .rec-page-heading { align-items: flex-start; } .rec-page-actions { flex-direction: column-reverse; align-items: flex-end; gap: 8px; } .rec-context-bar > small { display: none; } }
+@container (max-width: 1000px) {
+  .rec-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rec-context-bar > small { display: none; }
+  .rec-settings-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 600px) {
+  .rec-overview-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .rec-page-heading { align-items: flex-start; flex-wrap: wrap; }
+  .rec-stats { gap: 10px; }
+  .rec-stat { padding: 16px 12px; gap: 10px; }
+  .receptionist-appointments .rec-filters label:not(.rec-search) { flex: 1 1 130px; min-width: 0; }
+  .receptionist-appointments .rec-filters input,
+  .receptionist-appointments .rec-filters select { width: 100%; min-width: 0; }
+  .receptionist-appointments .rec-pagination { flex-wrap: wrap; gap: 10px; }
+  .rec-queue-launch { align-items: flex-start; flex-direction: column; }
+  .rec-content .rec-card-heading { flex-wrap: wrap; }
+  .rec-led-actions { flex-direction: column; }
+  .rec-led-selector label { min-width: 0; max-width: none; flex-basis: 100%; }
+  .rec-led-next { flex-wrap: wrap; }
+  .rec-doctor-page .rec-detail-grid,
+  .rec-doctor-page .rec-clinic-grid { grid-template-columns: minmax(0, 1fr); }
+  .rec-doctor-page .rec-doctor-heading { flex-wrap: wrap; }
+  .rec-notifications .rec-pagination { flex-wrap: wrap; }
+  .rec-profile-page .rec-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .rec-profile-heading { flex-wrap: wrap; }
+  .rec-profile-page .rec-contact-links { flex-direction: column; }
+  .rec-settings-grid .rec-settings-account { grid-template-columns: minmax(0, 1fr); }
+  .rec-settings-grid .rec-settings-save,
+  .rec-settings-grid .rec-settings-form-footer > div { flex-wrap: wrap; }
+}
+@container (max-width: 350px) {
+  .rec-stats { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 960px) { .rec-sidebar { transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility .2s; } .rec-sidebar.is-open { transform: translateX(0); visibility: visible; } .rec-body { margin-left: 0; } .rec-menu-toggle { display: grid; } .rec-topbar { padding: 0 20px; height: 65px; } .rec-breadcrumb { margin-right: auto; } .rec-backdrop { display: block; position: fixed; inset: 0; background: #20324880; border: 0; z-index: 1090; } .rec-sidebar-close { display: grid; position: absolute; top: 8px; right: 8px; } }
 @media (max-width: 600px) { .rec-content { padding: 20px 14px; } .rec-topbar { padding: 0 14px; gap: 10px; } .rec-topbar-user > span:last-child { display: none; } .rec-breadcrumb span { margin: 0 6px; } .rec-page-heading h1 { font-size: 24px; } .rec-page-heading > div > p:last-child { font-size: 14px; } .rec-sync { display: none; } .rec-page-actions .rec-button { padding: 8px; } .rec-context-bar { padding: 10px; } .rec-context-bar > div { flex-wrap: wrap; font-size: 14px; } .rec-context-divider { display: none; } .rec-clinic-select select { max-width: 200px; } .rec-stats { gap: 10px; } .rec-stat { padding: 16px 12px; gap: 10px; align-items: flex-start; } .rec-stat-icon { width: 32px; height: 32px; border-radius: 9px; } .rec-stat-icon svg { width: 18px; } .rec-stat strong { font-size: 24px; } .rec-stat p { font-size: 12px; line-height: 1.6; } .rec-overview-grid, .rec-clinic-grid { grid-template-columns: 1fr; gap: 0; } .rec-card { padding: 18px; margin-bottom: 18px; } .rec-card-heading { flex-wrap: wrap; gap: 10px; } .rec-current-main h3 { font-size: 18px; } .rec-current-footer { align-items: flex-start; flex-direction: column; } .rec-waiting-row { gap: 10px; flex-wrap: wrap; } .rec-waiting-name { min-width: 130px; } .rec-queue-position { display: none; } .rec-pagination { flex-direction: column; align-items: flex-start; } .rec-detail-grid { gap: 22px; } .rec-doctor-heading { flex-wrap: wrap; } .rec-doctor-heading h2 { font-size: 20px; } .rec-doctor-heading > .rec-badge { margin-left: 0; } .rec-doctor-avatar { width: 57px; height: 57px; } .rec-patient-dialog { padding: 20px; } .rec-filters label:not(.rec-search) { flex: 1; min-width: 130px; } .rec-filters input, .rec-filters select { width: 100%; min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { .rec-spin { animation: none; } .rec-sidebar { transition: none; } }
@@ -230,11 +303,36 @@
 .rec-settings-success svg { flex-shrink: 0; }
 .rec-preferences-form .rec-alert { margin-top: 15px; }
 .rec-settings-signout { color: #b42318; }
+.rec-settings-grid { width: 100%; max-width: none; min-width: 0; gap: 20px; }
+.rec-settings-grid > div { display: grid; gap: 20px; min-width: 0; }
+.rec-settings-grid .rec-card { margin: 0; padding: 26px; border-color: #dfe8e5; box-shadow: 0 3px 14px #1c453b08; }
+.rec-settings-grid .rec-card-heading { align-items: flex-start; gap: 16px; margin-bottom: 22px; }
+.rec-settings-grid .rec-card-heading h2 { color: var(--rec-ink); font-size: 17px; }
+.rec-settings-grid .rec-card-heading p { line-height: 1.5; }
+.rec-settings-grid .rec-settings-title .rec-stat-icon { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; }
+.rec-settings-grid .rec-settings-account { gap: 10px; }
+.rec-settings-grid .rec-settings-account > div { min-width: 0; padding: 13px 14px; border: 1px solid #e6eeeb; border-radius: 10px; background: #fafcfb; }
+.rec-settings-grid .rec-settings-account dd { color: var(--rec-ink); }
+.rec-settings-grid .rec-settings-note { border: 1px solid #e2eee8; border-radius: 10px; }
+.rec-settings-grid .rec-settings-note svg { color: var(--rec-primary); }
+.rec-settings-grid :is(.rec-password-input input, .rec-preferences-form select) { min-height: 46px; }
+.rec-settings-grid .rec-password-rules { gap: 10px 16px; padding: 15px; border: 1px solid #e7eeeb; }
+.rec-settings-grid .rec-settings-form-footer { border-color: #e5ece9; }
+.rec-settings-grid .rec-settings-toggle { margin-top: 8px; border-color: #e5ece9; }
+.rec-settings-grid .rec-settings-signout { margin-top: 2px; border-color: #efcecb; }
 .rec-compact-tables .rec-table td { padding-top: 9px; padding-bottom: 9px; }
 .rec-compact-tables .rec-table-patient { gap: 8px; }
 .rec-compact-tables .rec-patient-avatar { width: 28px; height: 28px; }
 @media (max-width: 1100px) { .rec-settings-grid { grid-template-columns: 1fr; gap: 0; } }
 @media (max-width: 600px) { .rec-settings-title { align-items: flex-start; } .rec-settings-title .rec-stat-icon { width: 32px; height: 32px; } .rec-settings-grid .rec-card-heading { align-items: flex-start; } .rec-settings-grid .rec-card-heading h2 { font-size: 16px; } .rec-password-field > input, .rec-password-input input, .rec-preferences-form select { font-size: 16px; } .rec-settings-save { flex-wrap: wrap; } }
+@media (max-width: 600px) {
+  .rec-settings-grid, .rec-settings-grid > div { gap: 14px; }
+  .rec-settings-grid .rec-card { padding: 20px; }
+  .rec-settings-grid .rec-card-heading { flex-wrap: wrap; }
+  .rec-settings-grid .rec-settings-account { grid-template-columns: 1fr; }
+  .rec-settings-grid .rec-settings-form-footer > div, .rec-settings-grid .rec-settings-save { flex-wrap: wrap; }
+  .rec-settings-grid .rec-settings-form-footer button, .rec-settings-grid .rec-settings-save button { flex: 1 1 auto; min-height: 44px; }
+}
 
 /* Shared clinic selector for all receptionist pages. */
 .rec-clinic-filter { display: flex; flex-direction: column; gap: 7px; color: #496e66; font-size: 13px; font-weight: 600; width: min(360px, 100%); }
@@ -261,7 +359,30 @@
 .rec-profile-dialog .rec-card-heading p:last-child { color: var(--rec-muted); font-size: 14px; }
 .rec-profile-dialog .rec-password-field > input { box-sizing: border-box; }
 .rec-profile-dialog .rec-password-field > small { display: block; margin-top: 8px; color: var(--rec-muted); }
-.rec-profile-dialog .rec-settings-save { border-top: 1px solid var(--rec-line); padding-top: 18px; }
+.rec-profile-dialog .rec-settings-save { padding-top: 18px; }
+.rec-profile-page { width: 100%; max-width: none; min-width: 0; padding: 30px; }
+.rec-profile-heading { gap: 20px; padding-bottom: 26px; }
+.rec-profile-heading .rec-doctor-avatar { width: 84px; height: 84px; border-radius: 20px; }
+.rec-profile-identity { flex: 1; min-width: 0; }
+.rec-profile-identity h2 { overflow-wrap: anywhere; color: var(--rec-ink); }
+.rec-profile-heading .rec-button { flex-shrink: 0; min-height: 44px; }
+.rec-profile-section { padding: 24px 0; border-bottom: 1px solid #e5ecea; }
+.rec-profile-section h3 { margin: 0 0 16px; color: var(--rec-ink); font-size: 16px; font-weight: 700; }
+.rec-profile-page .rec-contact-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.rec-profile-page .rec-contact-links span { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 11px 14px; border: 1px solid #e1ebe7; border-radius: 10px; background: #f7faf9; overflow-wrap: anywhere; }
+.rec-profile-page .rec-contact-links svg { flex-shrink: 0; color: var(--rec-primary); }
+.rec-profile-page .rec-detail-grid { margin: 0; gap: 12px; }
+.rec-profile-page .rec-detail-grid > div { min-width: 0; padding: 15px; border: 1px solid #e6eeeb; border-radius: 10px; background: #fafcfb; }
+.rec-profile-page .rec-detail-grid dd { color: var(--rec-ink); }
+.rec-profile-page .rec-queue-notice { margin-top: 24px; }
+@media (max-width: 600px) {
+  .rec-profile-page { padding: 20px; }
+  .rec-profile-heading { gap: 14px; }
+  .rec-profile-heading .rec-doctor-avatar { width: 64px; height: 64px; border-radius: 16px; }
+  .rec-profile-heading .rec-button { width: 100%; }
+  .rec-profile-page .rec-contact-links { flex-direction: column; }
+  .rec-profile-page .rec-detail-grid { grid-template-columns: 1fr; }
+}
 
 .rec-availability-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}.rec-availability-actions .rec-badge.skipped{background:#fff3d8;color: #8a5a07}@media(max-width:650px){.rec-availability-actions{justify-content:flex-start;width:100%}}
 .rec-table td { vertical-align: middle; }
@@ -315,3 +436,62 @@
 @media (max-width: 600px) {
   .rec-portal .patient-vitals :is(input, textarea, select) { font-size: 16px; }
 }
+
+/* Keep appointment actions fully visible while the remaining columns scroll. */
+.rec-portal .rec-table-scroll { width:100%; max-width:100%; min-width:0; overflow-x:auto; }
+.rec-portal > .rec-body .rec-history-page .rec-table-scroll { max-height: min(60vh, 520px); overflow: auto; }
+.rec-portal > .rec-body .rec-history-page .rec-table thead th { position: sticky; top: 0; z-index: 1; background: #f7f9fb; }
+.rec-portal .rec-appointment-table { min-width:1120px; }
+.rec-portal .rec-appointment-table .rec-appointment-action-column { position:sticky; inset-inline-end:0; z-index:1; min-width:96px; padding-inline:14px; background:#fff; box-shadow:-5px 0 8px -7px #33415566; }
+.rec-portal .rec-appointment-table th.rec-appointment-action-column { z-index:2; background:#f7f9fb; }
+.rec-portal .receptionist-appointments .rec-table-scroll { max-height: min(60vh, 520px); overflow: auto; }
+.rec-portal .receptionist-appointments .rec-table-scroll::-webkit-scrollbar { width: 12px; height: 0; }
+.rec-portal .receptionist-appointments .rec-table-scroll::-webkit-scrollbar-track { background: #eef2f7; }
+.rec-portal .receptionist-appointments .rec-table-scroll::-webkit-scrollbar-thumb { background: #aab8cd; border-radius: 999px; }
+@supports (-moz-appearance: none) {
+  .rec-portal .receptionist-appointments .rec-table-scroll { scrollbar-width: none; }
+}
+.rec-portal .receptionist-appointments .rec-table-sticky-scroll { position: sticky; bottom: 0; z-index: 5; width: 100%; overflow-x: auto; overflow-y: hidden; background: #eef2f7; scrollbar-color: #aab8cd #eef2f7; scrollbar-width: auto; }
+.rec-portal .receptionist-appointments .rec-table-sticky-scroll::-webkit-scrollbar { height: 12px; }
+.rec-portal .receptionist-appointments .rec-table-sticky-scroll::-webkit-scrollbar-track { background: #eef2f7; }
+.rec-portal .receptionist-appointments .rec-table-sticky-scroll::-webkit-scrollbar-thumb { background: #aab8cd; border-radius: 999px; }
+.rec-portal .receptionist-appointments .rec-appointment-table .rec-appointment-action-column { position: static; box-shadow: none; }
+.rec-portal .receptionist-appointments .rec-appointment-table thead th { position: sticky; top: 0; z-index: 2; background: #f7f9fb; }
+.rec-portal .receptionist-appointments .rec-appointment-table thead th.rec-appointment-action-column { position: sticky; inset-inline-end: auto; box-shadow: none; }
+.rec-portal .rec-appointment-table .rec-appointment-actions { min-width:68px; flex-direction:column; align-items:flex-start; }
+.rec-portal .rec-appointment-table .rec-appointment-actions .rec-button { flex:none; min-width:60px; max-width:none; white-space:nowrap; }
+
+.rec-entries-select { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.rec-entries-select select { padding: 6px 28px 6px 9px; border: 1px solid var(--rec-line); border-radius: 6px; background-color: #fff; color: inherit; font: inherit; cursor: pointer; }
+.rec-entries-select select:focus-visible { outline: 2px solid #257b68; outline-offset: 2px; }
+
+.rec-pagination { flex-wrap: wrap; padding: 16px 4px 4px; }
+.rec-pagination > div { gap: 8px; }
+.rec-pagination .rec-button.compact { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; padding: 6px; font-size: 20px; line-height: 1; }
+.rec-entries-select { margin-inline-end: 4px; }
+.rec-entries-select select { min-height: 36px; }
+
+.rec-notification-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; margin-left: auto; border-radius: 999px; background: #c83232; color: white; font-size: 11px; line-height: 1; }
+.rec-notification-list { display: grid; gap: 10px; }
+.rec-notification-item { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--rec-line); border-radius: 10px; }
+.rec-notification-item.is-unread { background: #f1faf6; border-color: #b8ddd0; }
+.rec-notification-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; background: #e2f2eb; color: #0c7166; }
+.rec-notification-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rec-notification-content p { margin: 6px 0; color: #496070; }
+.rec-notification-content time { color: #617080; font-size: 13px; }
+.rec-notification-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.rec-notification-dot { width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; background: #0c7166; }
+.rec-notifications .rec-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; }
+.rec-notifications button:disabled { opacity: .5; cursor: not-allowed; }
+
+.rec-notifications .rec-pagination .rec-button.compact { font-size: 13px; padding: 7px 11px; }
+.rec-booking-wrap { margin-bottom: 16px; }
+.rec-booking-primary { background: #0f766e; color: white; border-color: #0f766e; }
+.rec-booking-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.rec-booking-dialog { background: white; border-radius: 12px; padding: 22px; width: min(100%, 560px); max-height: min(90vh, 900px); overflow-y: auto; }
+.rec-booking-form { display: grid; gap: 12px; }
+.rec-booking-form > label { display: grid; gap: 5px; }
+.rec-booking-form input:not([type=radio]), .rec-booking-form select { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box; }
+.rec-booking-form fieldset { display: grid; gap: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.rec-booking-form fieldset label { display: flex; gap: 8px; align-items: start; }
+.rec-booking-error { color: #b91c1c; }

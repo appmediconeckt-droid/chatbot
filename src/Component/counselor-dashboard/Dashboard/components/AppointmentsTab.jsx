@@ -1,6 +1,6 @@
 import React from "react";
 import "./AppointmentsTab.css";
-import { FaRegUser, FaCalendarAlt, FaCheck, FaCheckCircle, FaClock, FaHistory, FaSearch, FaTimes, FaRegComment, FaChevronRight, FaVideo, FaRegFileAlt } from "react-icons/fa";
+import { FaRegUser, FaCalendarAlt, FaCheck, FaCheckCircle, FaClock, FaHistory, FaSearch, FaTimes, FaVideo, FaRegFileAlt } from "react-icons/fa";
 import { getAppointmentPatientDisplay as getAppointmentDisplay } from "../appointmentPatient";
 import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import ParticipantPhoto from "../../../common/ParticipantPhoto";
@@ -15,7 +15,11 @@ export default function AppointmentsTab({
 }) {
   const { t, lang } = useCounselorTranslation();
   const [statusFilter, setStatusFilter] = React.useState("all");
+  const [selectedStatus, setSelectedStatus] = React.useState("all");
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
+  React.useEffect(() => { setPage(1); }, [statusFilter, selectedStatus, searchTerm, selectedDate, pageSize]);
   const [detailAppointment, setDetailAppointment] = React.useState(null);
   const detailDialogRef = React.useRef(null);
   React.useEffect(() => {
@@ -57,9 +61,14 @@ export default function AppointmentsTab({
           : String(apt.status || "").toLowerCase() === statusFilter);
       const patientName = getAppointmentDisplay(apt).name.toLowerCase();
       const matchesSearch = [patientName, apt.notes, apt.symptoms, apt.diagnosis].filter(Boolean).join(" ").toLowerCase().includes(searchTerm.trim().toLowerCase());
-      return matchesDate && matchesStatus && matchesSearch;
+      const appointmentStatus = String(apt.status || "pending").toLowerCase().replace("cancelled", "canceled");
+      return matchesDate && matchesStatus && (selectedStatus === "all" || appointmentStatus === selectedStatus) && matchesSearch;
     });
-  }, [appointments, selectedDate, statusFilter, searchTerm]);
+  }, [appointments, selectedDate, statusFilter, selectedStatus, searchTerm]);
+  const totalPages = Math.max(1, Math.ceil(filteredAppointments.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const firstRow = (currentPage - 1) * pageSize;
+  const pageAppointments = filteredAppointments.slice(firstRow, firstRow + pageSize);
 
   const counts = React.useMemo(() => {
     const now = new Date();
@@ -121,8 +130,17 @@ export default function AppointmentsTab({
               />
             </label>
             <div className="stitch-apt-header-tools">
+              <label className="couns-status-filter">
+                <span>{t("status")}</span>
+                <select value={selectedStatus} onChange={(event) => { setSelectedStatus(event.target.value); setStatusFilter("all"); }}>
+                  <option value="all">{t("appointment_all_status")}</option>
+                  <option value="pending">{t("pending")}</option>
+                  <option value="confirmed">{t("confirmed")}</option>
+                  <option value="completed">{t("completed")}</option>
+                  <option value="canceled">{t("cancelled")}</option>
+                </select>
+              </label>
               <div className="stitch-date-filter">
-                <FaCalendarAlt />
                 <input type="date" className="stitch-date-input" value={selectedDate || ""} onChange={handleDateChange} title={t("filter_by_date")} />
                 {selectedDate && (
                   <button className="stitch-clear-filter" onClick={handleClearFilter} title={t("clear")} type="button">
@@ -135,7 +153,7 @@ export default function AppointmentsTab({
             <div className="stitch-apt-filter-scroll">
               <div className="stitch-apt-filter-tabs">
                 {tabs.map(({ key, label, icon: TabIcon }) => (
-                  <button key={key} data-status={key} type="button" className={`stitch-apt-filter-tab ${statusFilter === key ? "active" : ""}`} onClick={() => setStatusFilter(key)}>
+                  <button key={key} data-status={key} type="button" className={`stitch-apt-filter-tab ${statusFilter === key && selectedStatus === "all" ? "active" : ""}`} onClick={() => { setStatusFilter(key); setSelectedStatus("all"); }}>
                     {key !== "all" && React.createElement(TabIcon)}
                     <span>{label}</span>
                     <b>{counts[key]}</b>
@@ -145,71 +163,47 @@ export default function AppointmentsTab({
             </div>
           </div>
 
-          <div className="stitch-apt-grid">
-            {filteredAppointments.length === 0 ? (
-              <div className="stitch-empty-state-couns">
-                {selectedDate
-                  ? `${t("no_appointments_for_date")} ${formatDateForDisplay(selectedDate)}`
-                  : t("no_pending_appointments")}
-              </div>
-            ) : (
-              filteredAppointments.map((apt) => {
-                const anonymousUser = getAppointmentDisplay(apt);
-
-                return (
-                  <div
-                    key={apt._id}
-                    className="stitch-apt-card"
-                    style={{ position: "relative" }}
-                  >
-                    <div className="apt-patient-column">
-                      <div className="stitch-apt-avatar">
-                        <ParticipantPhoto src={anonymousUser.avatarUrl || ""} name={anonymousUser.name} className="stitch-apt-avatar-img" fallback={<FaRegUser />} />
-                      </div>
-                      <div className="apt-patient-copy">
-                        <h3>{anonymousUser.name}</h3>
-                        <div className="apt-patient-tags">
-                          <span className="stitch-apt-tag"><FaRegUser />{t(apt.follow_up_synced ? "Follow-up Session" : "initial_consultation")}</span>
-                          <span className={`status-badge-stitch ${apt.status || "pending"}`}>{t(String(apt.status || "pending").toLowerCase())}</span>
-                        </div>
-                        {apt.notes?.trim() && <p className="stitch-apt-notes">&ldquo;{apt.notes}&rdquo;</p>}
-                      </div>
-                    </div>
-                    <div className="apt-session-column">
-                      <span><FaCalendarAlt />{new Date(apt.date).toLocaleDateString(lang || undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span>
-                      <span><FaClock />{new Date(apt.date).toLocaleTimeString(lang || undefined, { hour: "2-digit", minute: "2-digit" })}{apt.duration ? ` (${apt.duration} ${t("mins")})` : ""}</span>
-                      <span><FaVideo />{t(apt.sessionType || "Video Session")}</span>
-                      {(apt.symptoms || apt.diagnosis) && <span><FaRegFileAlt />{apt.symptoms || apt.diagnosis}</span>}
-                    </div>
-
-                    {apt.status === "pending" && (
-                      <div className="stitch-apt-actions">
-                        <button
-                          className="stitch-btn-accept"
-                          onClick={() =>
-                            handleUpdateAppointmentStatus(apt._id, "confirmed")
-                          }
-                          type="button"
-                        >
-                          <FaCheck />{t("accept")}
-                        </button>
-                        <button
-                          className="stitch-btn-reject"
-                          onClick={() =>
-                            handleUpdateAppointmentStatus(apt._id, "canceled")
-                          }
-                          type="button"
-                        >
-                          <FaTimes />{t("reject")}
-                        </button>
-                      </div>
-                    )}
-                    <div className="apt-details-column"><button type="button" className="apt-view-details" onClick={() => setDetailAppointment(apt)}><FaRegComment />{t("View Details")}<FaChevronRight /></button></div>
-                  </div>
-                );
-              })
-            )}
+          <div className="couns-appointments-table-wrap" role="region" aria-label={t("appointments")} tabIndex={0}>
+            <table className="couns-appointments-table">
+              <caption className="couns-appointments-caption">{t("appointments")}</caption>
+              <thead><tr>{["Patient", "Date", "Time", "Session type", "Notes", "Status", "Actions"].map(label => <th scope="col" key={label}>{t(label)}</th>)}</tr></thead>
+              <tbody>
+                {loading ? <tr><td colSpan={7} className="couns-appointments-empty" role="status">{t("Loading appointments...")}</td></tr>
+                  : filteredAppointments.length === 0 ? <tr><td colSpan={7} className="couns-appointments-empty">
+                    {selectedDate ? `${t("no_appointments_for_date")} ${formatDateForDisplay(selectedDate)}` : t("No appointments match your filters.")}
+                  </td></tr> : pageAppointments.map(apt => {
+                    const patient = getAppointmentDisplay(apt);
+                    const appointmentDate = new Date(apt.date);
+                    return <tr key={apt._id || apt.id}>
+                      <td><div className="couns-table-patient">
+                        <div className="stitch-apt-avatar"><ParticipantPhoto src={patient.avatarUrl || ""} name={patient.name} className="stitch-apt-avatar-img" fallback={<FaRegUser />} /></div>
+                        <div><strong>{patient.name}</strong><span>{t(apt.follow_up_synced ? "Follow-up Session" : "initial_consultation")}</span></div>
+                      </div></td>
+                      <td className="couns-table-date"><time dateTime={appointmentDate.toISOString()}>{appointmentDate.toLocaleDateString(lang || undefined, { day: "numeric", month: "short", year: "numeric" })}</time></td>
+                      <td className="couns-table-time">{appointmentDate.toLocaleTimeString(lang || undefined, { hour: "2-digit", minute: "2-digit" })}</td>
+                      <td>{t(apt.sessionType || "Video Session")}</td>
+                      <td className="couns-table-text">{apt.notes?.trim() || "--"}</td>
+                      <td><span className={`status-badge-stitch ${apt.status || "pending"}`}>{t(String(apt.status || "pending").toLowerCase())}</span></td>
+                      <td><div className="couns-table-actions">
+                        {apt.status === "pending" && <>
+                          <button className="stitch-btn-accept" type="button" onClick={() => handleUpdateAppointmentStatus(apt._id, "confirmed")}><FaCheck aria-hidden="true" />{t("accept")}</button>
+                          <button className="stitch-btn-reject" type="button" onClick={() => handleUpdateAppointmentStatus(apt._id, "canceled")}><FaTimes aria-hidden="true" />{t("reject")}</button>
+                        </>}
+                        <button type="button" className="apt-view-details" onClick={() => setDetailAppointment(apt)}>{t("View Details")}</button>
+                      </div></td>
+                    </tr>;
+                  })}
+              </tbody>
+            </table>
           </div>
+          {!loading && <nav className="couns-appointments-pagination" aria-label="Appointment pagination">
+            <span>{t("Showing")} {filteredAppointments.length ? firstRow + 1 : 0} {t("to")} {Math.min(firstRow + pageSize, filteredAppointments.length)} {t("of")} {filteredAppointments.length}</span>
+            <div><label>{t("Show")} <select aria-label={t("Items per page")} value={pageSize} onChange={event => setPageSize(Number(event.target.value))}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select> {t("entries")}</label>
+              <button type="button" aria-label={t("Previous page")} disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><span aria-hidden="true">&#8249;</span></button>
+              <span>{t("Page")} {currentPage} {t("of")} {totalPages}</span>
+              <button type="button" aria-label={t("Next page")} disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}><span aria-hidden="true">&#8250;</span></button>
+            </div>
+          </nav>}
         </div>
       </div>
       {detailAppointment && (
@@ -223,7 +217,7 @@ export default function AppointmentsTab({
           }}>
             <header className="apt-detail-header">
               <div><span className="apt-detail-eyebrow">{t("appointments")}</span><h2 id="apt-detail-title">{t("Appointment Details")}</h2></div>
-              <button type="button" className="apt-detail-close" aria-label={t("Close appointment details")} onClick={() => setDetailAppointment(null)}><span aria-hidden="true">&times;</span></button>
+              <button type="button" className="apt-detail-close" aria-label={t("Close appointment details")} onClick={() => setDetailAppointment(null)}><FaTimes aria-hidden="true" focusable="false" /></button>
             </header>
             <div className="apt-detail-patient">
               <div className="apt-detail-avatar"><ParticipantPhoto src={getAppointmentDisplay(detailAppointment).avatarUrl || ""} name={getAppointmentDisplay(detailAppointment).name} fallback={<FaRegUser />} /></div>

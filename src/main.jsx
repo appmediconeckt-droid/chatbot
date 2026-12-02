@@ -2,15 +2,21 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import "./index.css";
+import "./dateFields.css";
 import "./searchFocus.css";
+import "./tableScrollHints.css";
 import App from "./App.jsx";
 import "../setupAxios";
 import { LanguageProvider } from "./i18n/LanguageContext";
 import { initializeWebSession } from "./utils/webSession";
+import { initializeDateFields } from "./utils/dateFields";
 import { initializeInputModality } from "./utils/inputModality";
+import { initializeTableScrollHints } from "./utils/tableScrollHints";
 
 initializeWebSession();
 initializeInputModality();
+initializeDateFields();
+initializeTableScrollHints();
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const app = (

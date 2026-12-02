@@ -16,6 +16,8 @@ export default function ClinicSettings() {
   const [videoFee, setVideoFee] = useState('0');
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [openingTime, setOpeningTime] = useState("");
+  const [closingTime, setClosingTime] = useState("");
   const [location, setLocation] = useState({ lat: null, lng: null });
   const [photos, setPhotos] = useState([]);
   const [previewUrls, setPreviewUrls] = useState([]);
@@ -77,11 +79,13 @@ export default function ClinicSettings() {
     if (['loading', 'succeeded', 'partial'].includes(status)) return;
     const token = getAuthToken();
 
-    if (!clinicName || !phone || !address || !doctorId) {
+    if (!clinicName || !phone || !address || !doctorId || !openingTime || !closingTime) {
       const missingFields = [];
       if (!clinicName) missingFields.push('Clinic Name');
       if (!phone) missingFields.push('Phone');
       if (!address) missingFields.push('Address');
+      if (!openingTime) missingFields.push('Opening Time');
+      if (!closingTime) missingFields.push('Closing Time');
       if (!doctorId) missingFields.push('Doctor ID (not logged in or ID missing)');
       
       const errorMsg = `Missing: ${missingFields.join(', ')}. Doctor ID: "${doctorId}"`;
@@ -89,6 +93,10 @@ export default function ClinicSettings() {
       setStatus('failed');
       console.log('Validation failed:', errorMsg);
       return;
+    }
+
+    if (openingTime === closingTime) {
+      setMessage('Opening and closing times must be different.'); setStatus('failed'); return;
     }
 
     if (fee === '' || fee == null || !validFee(fee, feeCurrency(user || {}) || 'INR')) {
@@ -102,6 +110,8 @@ export default function ClinicSettings() {
     formData.append('clinic_name', clinicName);
     formData.append('phone_number', phone);
     formData.append('location', address);
+    formData.append('opening_time', openingTime);
+    formData.append('closing_time', closingTime);
 
     if (photos[0]) formData.append('clinic_photo', photos[0]);
 
@@ -117,10 +127,11 @@ export default function ClinicSettings() {
 
       const savedFee = response.data?.clinic?.fee;
       const feeSaved = savedFee != null && Number(savedFee) === Number(fee) && Number(response.data?.clinic?.videoConsultationAdditionalFee ?? 0) === Number(videoFee);
-      setStatus(feeSaved ? 'succeeded' : 'partial');
-      setMessage(feeSaved
+      const hoursSaved = response.data?.clinic?.opening_time === openingTime && response.data?.clinic?.closing_time === closingTime;
+      setStatus(feeSaved && hoursSaved ? 'succeeded' : 'partial');
+      setMessage(feeSaved && hoursSaved
         ? 'Clinic created successfully. Its walk-in QR is ready.'
-        : 'Clinic was created, but its fee was not saved. Open Edit Clinic to retry saving the fee, or contact support.');
+        : 'Clinic was created, but its fee or hours could not be confirmed. Open Edit Clinic to check and save them, or contact support.');
       setSavedQr(await localizeQr({ ...response.data, name: clinicName }));
     } catch (error) {
       setStatus('failed');
@@ -136,6 +147,8 @@ export default function ClinicSettings() {
     setClinicName("");
     setPhone("");
     setAddress("");
+    setOpeningTime("");
+    setClosingTime("");
     setLocation({ lat: null, lng: null });
     setPhotos([]);
     setPreviewUrls([]);
@@ -182,6 +195,16 @@ export default function ClinicSettings() {
           </div>
 
           {/* Location Section */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="clinic-opening-time"><span className="required-star">*</span> <PortalText text="Opening Time" /></label>
+            <input id="clinic-opening-time" type="time" className="form-input" value={openingTime} onChange={e => setOpeningTime(e.target.value)} required />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="clinic-closing-time"><span className="required-star">*</span> <PortalText text="Closing Time" /></label>
+            <input id="clinic-closing-time" type="time" className="form-input" value={closingTime} onChange={e => setClosingTime(e.target.value)} required />
+            <small><PortalText text="A closing time earlier than the opening time means the clinic closes the next day." /></small>
+          </div>
+
           <div className="form-section">
             <div className="section-header">
               <h3><PortalText text={"📍 Location Details"} /></h3>

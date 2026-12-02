@@ -4,6 +4,7 @@ import { FaCheckCircle, FaSpinner, FaEnvelope } from "react-icons/fa";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import "./ForgotPasswordOTP.css";
+import "./PasswordRecoveryBackground.css";
 import { logoHorizontal } from "../assets/brandAssets";
 import { API_BASE_URL } from "../axiosConfig";
 

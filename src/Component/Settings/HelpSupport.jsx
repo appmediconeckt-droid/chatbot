@@ -19,40 +19,24 @@ import {
 import "./HelpSupport.css";
 import { useCounselorTranslation, useUserTranslation } from "../../i18n/LanguageContext";
 
+const ExpandableSection = ({ icon, title, sectionKey, children, expandedSection, setExpandedSection }) => (
+  <details className="help-support-expandable" open={expandedSection === sectionKey}>
+    <summary onClick={(event) => {
+      event.preventDefault();
+      setExpandedSection((current) => current === sectionKey ? null : sectionKey);
+    }}>
+      <span className="help-support-expandable-header"><i>{icon}</i>{title}</span>
+      <FaChevronDown />
+    </summary>
+    <div className="help-support-expandable-content">{children}</div>
+  </details>
+);
+
 const HelpSupport = ({ role = "user" }) => {
   const userTranslation = useUserTranslation();
   const counselorTranslation = useCounselorTranslation();
   const { t } = role === "counselor" || isProfessionalRole(role) ? counselorTranslation : userTranslation;
-  const [expandedSections, setExpandedSections] = useState({
-    appointments: true,
-    earnings: true,
-    account: false,
-    security: false,
-  });
-
-  const toggleSection = (section) => {
-    setExpandedSections((prev) => ({
-      ...prev,
-      [section]: !prev[section],
-    }));
-  };
-
-  const ExpandableSection = ({ icon, title, sectionKey, children }) => (
-    <details
-      className="help-support-expandable"
-      open={expandedSections[sectionKey]}
-      onToggle={() => toggleSection(sectionKey)}
-    >
-      <summary>
-        <span className="help-support-expandable-header">
-          <i>{icon}</i>
-          {title}
-        </span>
-        <FaChevronDown />
-      </summary>
-      <div className="help-support-expandable-content">{children}</div>
-    </details>
-  );
+  const [expandedSection, setExpandedSection] = useState(null);
 
   return (
     <section className="help-support">
@@ -108,7 +92,7 @@ const HelpSupport = ({ role = "user" }) => {
       </div>
 
       <div className="help-support-content">
-        <ExpandableSection
+        <ExpandableSection expandedSection={expandedSection} setExpandedSection={setExpandedSection}
           icon={<FaCalendarAlt />}
           title={t("support.appointmentIssues")}
           sectionKey="appointments"
@@ -142,7 +126,7 @@ const HelpSupport = ({ role = "user" }) => {
           </ul>
         </ExpandableSection>
 
-        <ExpandableSection
+        <ExpandableSection expandedSection={expandedSection} setExpandedSection={setExpandedSection}
           icon={<FaMoneyBillWave />}
           title={t("support.earningsPayments")}
           sectionKey="earnings"
@@ -180,7 +164,7 @@ const HelpSupport = ({ role = "user" }) => {
           </ul>
         </ExpandableSection>
 
-        <ExpandableSection
+        <ExpandableSection expandedSection={expandedSection} setExpandedSection={setExpandedSection}
           icon={<FaShieldAlt />}
           title={t("support.accountVerification")}
           sectionKey="account"
@@ -218,7 +202,7 @@ const HelpSupport = ({ role = "user" }) => {
           </ul>
         </ExpandableSection>
 
-        <ExpandableSection
+        <ExpandableSection expandedSection={expandedSection} setExpandedSection={setExpandedSection}
           icon={<FaLock />}
           title={t("support.securityPassword")}
           sectionKey="security"

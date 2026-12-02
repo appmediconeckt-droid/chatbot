@@ -1,6 +1,6 @@
 import useSocketRefresh from "../../../../hooks/useSocketRefresh";
 import { isProfessionalRole } from "../../../../authtication/authSession.js";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { FaCalendarAlt, FaPhoneAlt, FaSearch, FaVideo } from "react-icons/fa";
 
@@ -8,6 +8,7 @@ import "./CallHistory.css";
 import VideoCallModal from "../CallModal/VideoCallModal";
 import { API_BASE_URL } from "../../../../axiosConfig";
 import { useCounselorTranslation, useUserTranslation } from "../../../../i18n/LanguageContext";
+import { PortalText } from "../../../common/PortalTranslation";
 import {
   getAnonymousUserAvatar,
   getAnonymousUserAvatarUrl,
@@ -167,13 +168,19 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
       : userTranslation;
   const [activeFilter, setActiveFilter] = useState("all");
   const [selectedDate, setSelectedDate] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize, setHistoryPageSize] = useState(10);
+  useEffect(() => { setHistoryPage(1); }, [searchTerm, activeFilter, fromDate, toDate, selectedDate, historyPageSize]);
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const [activeCallMode, setActiveCallMode] = useState("video");
   const [selectedCall, setSelectedCall] = useState(null);
   const [callsData, setCallsData] = useState([]);
   const [isLoadingCalls, setIsLoadingCalls] = useState(false);
   const [callError, setCallError] = useState("");
+  const historyRequestRef = useRef(0);
 
   const currentUserId = String(
     currentUser?.id || localStorage.getItem("userId") || "",
@@ -184,6 +191,7 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
   const isCounselorView = isProfessionalRole(currentUserType);
 
   const fetchCallHistory = useCallback(async () => {
+    const requestId = ++historyRequestRef.current;
     if (!currentUserId) {
       setCallsData([]);
       setCallError("Unable to load call history. User not found.");
@@ -197,17 +205,24 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
       const token =
         localStorage.getItem("token") || localStorage.getItem("accessToken");
 
-      const response = await axios.get(
-        `${API_BASE_URL}/api/video/calls/history/${currentUserId}`,
-        {
-          params: { page: 1, limit: 100 },
+      const start = fromDate ? new Date(`${fromDate}T00:00:00`) : null;
+      const end = toDate ? new Date(`${toDate}T00:00:00`) : null;
+      if (end) end.setDate(end.getDate() + 1);
+      const params = { limit: 100, ...(start && { from: start.toISOString() }), ...(end && { before: end.toISOString() }) };
+      const historyItems = [];
+      let page = 1;
+      let totalPages;
+      do {
+        const response = await axios.get(`${API_BASE_URL}/api/video/calls/history/${currentUserId}`, {
+          params: { ...params, page },
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        },
-      );
+        });
+        historyItems.push(...(Array.isArray(response.data?.history) ? response.data.history : []));
+        totalPages = Number(response.data?.totalPages) || 0;
+        page += 1;
+      } while (page <= totalPages);
 
-      const historyItems = Array.isArray(response.data?.history)
-        ? response.data.history
-        : [];
+      if (requestId !== historyRequestRef.current) return;
 
       const normalizedCalls = historyItems.map((call, index) => {
           const timestamp = call.timestamp || call.createdAt;
@@ -299,6 +314,7 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
 
       setCallsData(normalizedCalls);
     } catch (error) {
+      if (requestId !== historyRequestRef.current) return;
       console.error("Error loading call history:", error);
       setCallError(
         error.response?.data?.error ||
@@ -306,11 +322,11 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
       );
       setCallsData([]);
     } finally {
-      setIsLoadingCalls(false);
+      if (requestId === historyRequestRef.current) setIsLoadingCalls(false);
     }
-  }, [currentUserId, currentUserType, lang]);
+  }, [currentUserId, currentUserType, lang, fromDate, toDate]);
 
-  useSocketRefresh(fetchCallHistory, ["call_accepted", "call_ended", "call_cancelled", "call_rejected", "call_expired", "call_missed"], true, { refreshKey: JSON.stringify([currentUserId, currentUserType, lang]) });
+  useSocketRefresh(fetchCallHistory, ["call_accepted", "call_ended", "call_cancelled", "call_rejected", "call_expired", "call_missed"], true, { refreshKey: JSON.stringify([currentUserId, currentUserType, lang, fromDate, toDate]) });
 
   const startCallFromHistory = useCallback(
     async (callMode, callEntry = null) => {
@@ -408,6 +424,11 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
     [activeFilter, callsData, searchTerm, selectedDate, currentUserType],
   );
 
+  const historyPages = Math.max(1, Math.ceil(filteredCalls.length / historyPageSize));
+  const safeHistoryPage = Math.min(historyPage, historyPages);
+  const historyStart = (safeHistoryPage - 1) * historyPageSize;
+  const displayedCalls = filteredCalls.slice(historyStart, historyStart + historyPageSize);
+
   // Group calls by date
   const groupedCalls = useMemo(
     () =>
@@ -472,12 +493,17 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
                 <button type="button" key={value} className={activeFilter === value ? "active" : ""} onClick={() => setActiveFilter(value)}>{label}</button>
               ))}
             </div>
+            <div className="pch-date-range">
+              <label><span>{t("from_date")}</span><input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></label>
+              <label><span>{t("to_date")}</span><input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>
+              {(fromDate || toDate) && <button type="button" onClick={() => { setFromDate(""); setToDate(""); }}>{t("clear")}</button>}
+            </div>
           </div>
 
           <div className="pch-compact-list">
             {callError && <div className="call-error-banner" role="alert">{callError}</div>}
             {isLoadingCalls && <p className="pch-empty">{t("loading_calls")}</p>}
-            {!isLoadingCalls && filteredCalls.map((call, index) => (
+            {!isLoadingCalls && displayedCalls.map((call, index) => (
               <button type="button" key={`${call.id}-compact-${index}`} className="pch-compact-call" onClick={() => openCallModal(call)}>
                 <span className="pch-avatar">
                   {isImageUrl(call.avatarUrl || call.profilePic) ? <img src={call.avatarUrl || call.profilePic} alt="" /> : <span>{call.avatar || call.profilePic || FALLBACK_AVATAR}</span>}
@@ -492,6 +518,14 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
               </button>
             ))}
             {!isLoadingCalls && !filteredCalls.length && <p className="pch-empty">{t("no_calls")}</p>}
+          {!isLoadingCalls && <nav className="pch-pagination" aria-label="Call history pagination">
+            <span><PortalText text="Showing" /> {filteredCalls.length ? historyStart + 1 : 0} <PortalText text="to" /> {Math.min(historyStart + historyPageSize, filteredCalls.length)} <PortalText text="of" /> {filteredCalls.length}</span>
+            <div><label><PortalText text="Show" /><select aria-label="Items per page" value={historyPageSize} onChange={event => setHistoryPageSize(Number(event.target.value))}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select><PortalText text="entries" /></label>
+              <button aria-label="Previous page" type="button" disabled={safeHistoryPage <= 1} onClick={() => setHistoryPage(safeHistoryPage - 1)}><span aria-hidden="true">&#8249;</span></button>
+              <span><PortalText text="Page" /> {safeHistoryPage} <PortalText text="of" /> {historyPages}</span>
+              <button aria-label="Next page" type="button" disabled={safeHistoryPage >= historyPages} onClick={() => setHistoryPage(safeHistoryPage + 1)}><span aria-hidden="true">&#8250;</span></button>
+            </div>
+          </nav>}
           </div>
         </aside>
 

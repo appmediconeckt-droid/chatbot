@@ -1,3 +1,4 @@
+import EntriesSelect from "../EntriesSelect.jsx";
 import { usePortalTranslator, PortalText, PortalElement } from "../../common/PortalTranslation";
 import ProfileAvatar from '../../common/ProfileAvatar.jsx';
 import { defaultShiftTimes, staffIdentity, staffShiftTiming } from '../../StaffDashboard/staffProfileDetails.js';
@@ -12,7 +13,6 @@ import {
   Download,
   Eye,
   FlaskConical,
-  Mail,
   MoreVertical,
   Pencil,
   Plus,
@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
 import "./DoctorUserManagement.css";
+import { buildStaffCsv } from './staffExport.js';
 import { staffPhoneCountries } from '../../../utils/staffPhoneCountries.js';
 const staffPhoneCountry = iso => staffPhoneCountries.find(country => country.iso === iso) || staffPhoneCountries.find(country => country.iso === 'IN');
 
@@ -280,6 +281,13 @@ const formatDate = (value, fallback = "Not available") => {
   return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 };
 
+const formatLastLogin = (value) => {
+  if (!value) return "Not logged in";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not logged in";
+  return date.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+};
+
 const getNestedArray = (payload) => {
   if (Array.isArray(payload)) return payload;
   const possibleArrays = [
@@ -330,7 +338,7 @@ const normalizeStaffRow = (staff, index = 0) => {
     shift: normalizeShift(staff.shift || staff.shift_preference),
     verification: normalizeVerification(staff.verification || staff.emailVerified || staff.is_verified || staff.verified),
     status: normalizeStatus(staff.status || staff.account_status || (staff.isActive === false ? "Suspended" : "Active")),
-    lastLogin: staff.lastLogin || staff.last_login || staff.last_seen || "Not logged in",
+    lastLogin: formatLastLogin(staff.lastLogin || staff.last_login),
     avatar: getInitials(fullName),
     avatarTone: avatarTones[index % avatarTones.length],
     profilePhoto: (() => {
@@ -361,7 +369,7 @@ const DoctorUserManagement = () => {
   const [staffError, setStaffError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
   const [roleFilter, setRoleFilter] = useState("All");
   const [deptFilter, setDeptFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -382,9 +390,6 @@ const DoctorUserManagement = () => {
   }, [editPhoto]);
   const [showAddStaffModal, setShowAddStaffModal] = useState(false);
   const [selectedNewRole, setSelectedNewRole] = useState(docStaffRoleCards[0].id);
-  const [roleSearchTerm, setRoleSearchTerm] = useState("");
-  const [roleDepartmentFilter, setRoleDepartmentFilter] = useState("All");
-  const [roleCategoryFilter, setRoleCategoryFilter] = useState("All");
   const [addStaffStep, setAddStaffStep] = useState(1);
   const photoInputRef = useRef(null);
   const [staffPhoto, setStaffPhoto] = useState(null);
@@ -464,7 +469,7 @@ const DoctorUserManagement = () => {
   }, [doctorId]);
 
   const clinicStaffRows = useMemo(() => staffRows.filter((staff) =>
-    clinicFilter === "all" || (clinicFilter === "unassigned" ? !staff.clinicId : staff.clinicId === clinicFilter)
+    clinicFilter === "all" || staff.clinicId === clinicFilter
   ), [staffRows, clinicFilter]);
 
   useEffect(() => {
@@ -497,6 +502,25 @@ const DoctorUserManagement = () => {
   const paginatedRows = filteredRows.slice(firstRowIndex, firstRowIndex + pageSize);
   const lastRowIndex = Math.min(firstRowIndex + pageSize, filteredRows.length);
 
+  const handleExportStaff = () => {
+    if (isLoadingStaff || staffError || !filteredRows.length) return;
+    let url;
+    let link;
+    try {
+      url = URL.createObjectURL(new Blob([buildStaffCsv(filteredRows)], { type: 'text/csv;charset=utf-8;' }));
+      link = document.createElement('a');
+      link.href = url;
+      link.download = `staff-users-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+    } catch {
+      alert(translateUi('Unable to export staff. Please try again.'));
+    } finally {
+      link?.remove();
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  };
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, roleFilter, deptFilter, statusFilter, shiftFilter, clinicFilter]);
@@ -513,16 +537,8 @@ const DoctorUserManagement = () => {
       return counts;
     }, {});
 
-    return docStaffRoleCards.map((role) => ({ ...role, count: roleCounts[role.id] || 0 })).filter((role) => {
-      const matchesSearch = `${role.title} ${role.description} ${role.code}`
-        .toLowerCase()
-        .includes(roleSearchTerm.toLowerCase());
-      const matchesDepartment = roleDepartmentFilter === "All" || role.department === roleDepartmentFilter;
-      const matchesCategory = roleCategoryFilter === "All" || role.category === roleCategoryFilter;
-
-      return matchesSearch && matchesDepartment && matchesCategory;
-    });
-  }, [clinicStaffRows, roleSearchTerm, roleDepartmentFilter, roleCategoryFilter]);
+    return docStaffRoleCards.map((role) => ({ ...role, count: roleCounts[role.id] || 0 }));
+  }, [clinicStaffRows]);
 
   const dynamicStats = useMemo(() => {
     const total = clinicStaffRows.length;
@@ -561,18 +577,6 @@ const DoctorUserManagement = () => {
   const handleViewStaff = (staff) => {
     setViewStaff(staff);
     setOpenActionId(null);
-  };
-
-  const handleResendStaffEmail = async (staff) => {
-    setOpenActionId(null);
-    if (!staff.rawId) return;
-    try {
-      const result = await axios.post(`${API_BASE_URL}/staff/${staff.rawId}/resend-welcome-email`,
-        { password: 'Temp@12345' }, { headers: getAuthHeaders() });
-      alert(translateUi(result.data?.message || 'Staff login email sent.'));
-    } catch (error) {
-      alert(translateUi(error.response?.data?.message || 'Staff login email nahi bheja ja saka. Please try again.'));
-    }
   };
 
   const handleActionMenuToggle = (event, staffId) => {
@@ -716,9 +720,6 @@ const DoctorUserManagement = () => {
     if (isSavingStaff) return;
     setShowAddStaffModal(false);
     setSelectedNewRole(docStaffRoleCards[0].id);
-    setRoleSearchTerm("");
-    setRoleDepartmentFilter("All");
-    setRoleCategoryFilter("All");
     setAddStaffStep(1);
     setStaffPhoto(null);
     setStaffPhotoPreview("");
@@ -878,9 +879,9 @@ const DoctorUserManagement = () => {
       setClinicFilter(newStaffForm.clinicId);
       closeAddStaffModal();
       if (response.data?.emailSent === false) {
-        alert(translateUi(response.data.message || 'Staff account ban gaya hai, lekin login email nahi gaya. Staff ke actions se Resend login email karein.'));
+        alert(translateUi(response.data.message || 'Staff account created, but the login email could not be sent. The staff member can use Forgot Password to set a password.'));
       } else if (response.data?.emailSent === undefined) {
-        alert(translateUi('Staff account ban gaya hai, lekin backend ne email delivery confirm nahi ki. Updated backend restart/deploy karein, phir Resend login email karein.'));
+        alert(translateUi('Staff account created, but email delivery could not be confirmed. The staff member can use Forgot Password to set a password.'));
       }
     } catch (error) {
       alert(translateUi(error.response?.data?.message || error.response?.data?.error || "Staff create nahi ho paya."));
@@ -932,15 +933,8 @@ const DoctorUserManagement = () => {
           </div>
 
           <div className="docstaff-screen-header-tools">
-            <label data-search-field className="docstaff-screen-top-search">
-              <Search size={18} strokeWidth={2.2} />
-              <PortalElement as="input"
-                type="search"
-                placeholder="Search staff..."
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
-            </label>
+            <button className="docstaff-screen-export-btn" type="button" onClick={handleExportStaff} disabled={isLoadingStaff || Boolean(staffError) || filteredRows.length === 0}>
+              <Download size={15} /><PortalText text={"Export"} /></button>
             <button className="docstaff-screen-add-btn" type="button" disabled={isLoadingClinics} onClick={() => {
               setNewStaffForm((form) => ({ ...form, clinicId: clinics.some((c) => c.id === clinicFilter) ? clinicFilter : clinics.length === 1 ? clinics[0].id : "" }));
               setShowAddStaffModal(true);
@@ -951,13 +945,6 @@ const DoctorUserManagement = () => {
 
         {clinicError && <p role="alert">{translateUi(clinicError)}</p>}
         {!isLoadingClinics && !clinicError && !clinics.length && <p><PortalText text={"Add a clinic or hospital in Clinic Settings before adding staff."} /></p>}
-        <label className="docstaff-clinic-filter"><PortalText text={"Clinic / Hospital"} /><select value={clinicFilter} onChange={(event) => setClinicFilter(event.target.value)}>
-            <PortalElement as="option" value="all"><PortalText text={"All clinics / hospitals"} /></PortalElement>
-            {clinics.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}{clinic.location ? ` — ${clinic.location}` : ""}</option>)}
-            <PortalElement as="option" value="unassigned"><PortalText text={"Unassigned staff"} /></PortalElement>
-          </select>
-        </label>
-
         <div className="docstaff-screen-stats">
           {dynamicStats.map((stat) => {
             const StatIcon = stat.icon;
@@ -993,16 +980,19 @@ const DoctorUserManagement = () => {
           </label>
 
           <div className="docstaff-screen-filters">
+            <label className="docstaff-screen-select-shell docstaff-screen-clinic-select">
+              <span className="docstaff-screen-sr-only"><PortalText text={"Clinic / Hospital"} /></span>
+              <select className="docstaff-screen-select" value={clinicFilter} onChange={(event) => setClinicFilter(event.target.value)}>
+                <PortalElement as="option" value="all"><PortalText text={"All clinics / hospitals"} /></PortalElement>
+                {clinics.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}{clinic.location ? ` — ${clinic.location}` : ""}</option>)}
+              </select>
+            </label>
             {renderSelect("Role", roleFilter, setRoleFilter, roleFilterOptions)}
             {renderSelect("Dept", deptFilter, setDeptFilter, departmentFilterOptions)}
             {renderSelect("Status", statusFilter, setStatusFilter, statusFilterOptions)}
             {renderSelect("Shift", shiftFilter, setShiftFilter, shiftFilterOptions)}
           </div>
 
-          <div className="docstaff-screen-toolbar-actions">
-            <button className="docstaff-screen-export-btn" type="button">
-              <Download size={15} /><PortalText text={"Export"} /></button>
-          </div>
         </div>
 
         <section className="docstaff-screen-table-card">
@@ -1090,9 +1080,6 @@ const DoctorUserManagement = () => {
                             <PortalElement as="button" type="button" title="Edit" onClick={() => handleUpdateStaff(staff)}>
                               <Pencil size={15} />
                             </PortalElement>
-                            <PortalElement as="button" type="button" title="Resend login email" aria-label={`Resend login email to ${staff.name}`} onClick={() => handleResendStaffEmail(staff)}>
-                              <Mail size={15} />
-                            </PortalElement>
                             <PortalElement as="button" className="docstaff-screen-action-danger" type="button" title="Delete" onClick={() => handleDeleteStaff(staff)}>
                               <Trash2 size={15} />
                             </PortalElement>
@@ -1122,18 +1109,16 @@ const DoctorUserManagement = () => {
             </table>
           </div>
 
-          <div className="docstaff-screen-pagination">
+          <div className="docstaff-screen-pagination"><EntriesSelect value={pageSize} onChange={size => { setPageSize(size); setCurrentPage(1); }} />
             <span><PortalText text={"Showing "} />{filteredRows.length ? firstRowIndex + 1 : 0}<PortalText text={" to "} />{lastRowIndex}<PortalText text={" of "} />{filteredRows.length}<PortalText text={" entries"} /></span>
             <div className="docstaff-screen-pages">
-              <PortalElement as="button" type="button" aria-label="Previous page" disabled={safeCurrentPage === 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>
-                ‹
-              </PortalElement>
+              <PortalElement as="button" type="button" aria-label="Previous page" disabled={safeCurrentPage === 1} onClick={() => setCurrentPage(page => Math.max(1, page - 1))}><span aria-hidden="true">&#8249;</span></PortalElement>
               {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
                 <button className={page === safeCurrentPage ? "docstaff-screen-page-active" : ""} type="button" key={page} onClick={() => setCurrentPage(page)}>
                   {page}
                 </button>
               ))}
-              <PortalElement as="button" type="button" aria-label="Next page" disabled={safeCurrentPage === totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}>›</PortalElement>
+              <PortalElement as="button" type="button" aria-label="Next page" disabled={safeCurrentPage === totalPages} onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}><span aria-hidden="true">&#8250;</span></PortalElement>
             </div>
           </div>
         </section>
@@ -1175,7 +1160,6 @@ const DoctorUserManagement = () => {
                   </span>
                 </div>
                 <div className="docstaff-screen-profile-actions">
-                  <button type="button" className="docstaff-screen-profile-message"><PortalText text={"Message"} /></button>
                   <button type="button" className="docstaff-screen-profile-edit" onClick={() => handleUpdateStaff(viewStaff)}><PortalText text={"Edit Profile"} /></button>
                 </div>
               </div>
@@ -1236,8 +1220,8 @@ const DoctorUserManagement = () => {
                     : <PortalText text={"Enter the personal and professional details for the new staff member."} />}
                 </p>
               </div>
-              <button type="button" className="docstaff-screen-add-close" onClick={closeAddStaffModal}>
-                <X size={19} />
+              <button type="button" className="docstaff-screen-add-close" aria-label={translateUi("Close")} onClick={closeAddStaffModal}>
+                <X size={19} aria-hidden="true" />
               </button>
             </div>
 
@@ -1252,34 +1236,6 @@ const DoctorUserManagement = () => {
 
             {addStaffStep === 1 && (
               <>
-            <div className="docstaff-screen-add-filters">
-              <label data-search-field className="docstaff-screen-add-search">
-                <Search size={17} />
-                <PortalElement as="input"
-                  type="search"
-                  placeholder="Search staff roles..."
-                  value={roleSearchTerm}
-                  onChange={(event) => setRoleSearchTerm(event.target.value)}
-                />
-              </label>
-              <select value={roleDepartmentFilter} onChange={(event) => setRoleDepartmentFilter(event.target.value)}>
-                <PortalElement as="option" value={"All"}><PortalText text={"All"} /></PortalElement>
-                <PortalElement as="option" value={"Admin"}><PortalText text={"Admin"} /></PortalElement>
-                <PortalElement as="option" value={"Clinical"}><PortalText text={"Clinical"} /></PortalElement>
-                <PortalElement as="option" value={"Pathology"}><PortalText text={"Pathology"} /></PortalElement>
-                <PortalElement as="option" value={"Finance"}><PortalText text={"Finance"} /></PortalElement>
-                <PortalElement as="option" value={"Operations"}><PortalText text={"Operations"} /></PortalElement>
-              </select>
-              <select value={roleCategoryFilter} onChange={(event) => setRoleCategoryFilter(event.target.value)}>
-                <PortalElement as="option" value={"All"}><PortalText text={"All"} /></PortalElement>
-                <PortalElement as="option" value={"Care Team"}><PortalText text={"Care Team"} /></PortalElement>
-                <PortalElement as="option" value={"Diagnostics"}><PortalText text={"Diagnostics"} /></PortalElement>
-                <PortalElement as="option" value={"Administration"}><PortalText text={"Administration"} /></PortalElement>
-                <PortalElement as="option" value={"Support"}><PortalText text={"Support"} /></PortalElement>
-                <PortalElement as="option" value={"Leadership"}><PortalText text={"Leadership"} /></PortalElement>
-              </select>
-            </div>
-
             <div className="docstaff-screen-role-card-grid">
               {filteredRoleCards.map((role) => {
                 const RoleIcon = role.icon;

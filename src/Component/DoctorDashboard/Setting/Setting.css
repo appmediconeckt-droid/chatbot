@@ -199,11 +199,13 @@ show {
   padding: 24px !important;
   background: #eef3f9;
   box-sizing: border-box;
+  container: doctor-settings / inline-size;
 }
 
 .settings-wrapper {
   width: 100%;
-  max-width: 1440px;
+  max-width: none;
+  min-width: 0;
   margin: 0 auto;
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
@@ -283,16 +285,10 @@ show {
   background: var(--doctor-surface, #ffffff);
 }
 
-.set-side-box:first-child .settingitem:nth-of-type(5) {
-  background: #f8fbff !important;
-  border-color: #dbe3f1 !important;
-  color: #17233d !important;
-}
-
-.set-side-box:first-child .settingitem:nth-of-type(5):hover {
-  background: #eef6ff !important;
-  border-color: #b9d8ff !important;
-  color: #0568de !important;
+.settingitem .settingtext {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
 }
 
 .settingitem.logout {
@@ -332,6 +328,7 @@ show {
   width: 100%;
   min-width: 0;
   margin-left: 0;
+  container: doctor-settings-content / inline-size;
 }
 
 .form-box {
@@ -568,3 +565,25 @@ show {
     grid-template-columns: 1fr;
   }
 }
+
+/* Use the space inside the doctor dashboard, including its sidebar. */
+@container doctor-settings (max-width: 980px) {
+  .settings-wrapper { grid-template-columns: minmax(0, 1fr); }
+  .set-side { position: static; width: 100%; height: auto; }
+  .settings-info-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.settings-ss .provider-payment-settings,
+.settings-ss .doctor-profile-qr { max-width: none; }
+
+@container doctor-settings-content (max-width: 720px) {
+  .doctor-profile-qr-card { grid-template-columns: minmax(0, 1fr); }
+  .provider-payment-settings .pps-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .settings-ss { padding: 12px !important; }
+  .settings-info-panel { padding: 20px 14px; }
+}
+.modal-box .password-modal-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.modal-box .password-modal-actions button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 100px; height: 44px; min-height: 44px; margin: 0; padding: 0 12px; border-radius: 999px; }

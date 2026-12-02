@@ -29,9 +29,9 @@
 .rx-date-tabs small { color:#64748b; font-size:10px; font-weight:750; text-transform:uppercase; letter-spacing:.05em; }
 .rx-record-table-section { padding:18px 20px 20px; border-bottom:1px solid #edf2f8; display:grid; gap:12px; }
 .rx-record-table-section h3 { margin:0; color:#172033; font-size:17px; }
-.rx-record-table-wrap { width:100%; overflow-x:auto; border:1px solid #e2e8f0; border-radius:12px; }
+.rx-record-table-wrap { width:100%; min-width:0; max-height:min(65vh, 600px); overflow:auto; border:1px solid #e2e8f0; border-radius:12px; }
 .rx-record-table { width:100%; min-width:880px; border-collapse:collapse; font-size:13px; }
-.rx-record-table th { padding:12px 14px; color:#334155; background:#f8fafc; text-align:left; font-weight:850; border-bottom:1px solid #e2e8f0; }
+.rx-record-table th { position:sticky; top:0; z-index:1; padding:12px 14px; color:#334155; background:#f8fafc; text-align:left; font-weight:850; border-bottom:1px solid #e2e8f0; box-shadow:0 1px 0 #e2e8f0; }
 .rx-record-table td { padding:13px 14px; color:#475569; border-top:1px solid #edf2f8; vertical-align:middle; }
 .rx-record-table tbody tr { transition:background .16s ease; }
 .rx-record-table tbody tr:hover { background:#f5fcf7; }

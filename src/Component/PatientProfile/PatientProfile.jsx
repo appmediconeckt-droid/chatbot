@@ -924,7 +924,7 @@ const PatientProfile = () => {
                       style={{ background: "linear-gradient(135deg, #006B2C, #01CE54)", color: "#fff" }}
                       onClick={() => setShowAvatarBuilder(true)}
                     >
-                      Choose Avatar
+                      Update Avatar
                     </button>
                     {!profileImageRemoved && (profileImage || patientData.personalInfo.profilePhoto) && (
                       <button

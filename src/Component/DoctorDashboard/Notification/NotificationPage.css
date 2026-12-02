@@ -557,3 +557,34 @@
     flex-direction: column;
   }
 }
+
+.doctor-notifications-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  color: #526074;
+  font-size: 14px;
+}
+
+.doctor-notifications-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.doctor-notifications-pagination button {
+  border: 1px solid #c8d2e3;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: var(--doctor-surface, #fff);
+  color: #0757b8;
+  cursor: pointer;
+}
+
+.doctor-notifications-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

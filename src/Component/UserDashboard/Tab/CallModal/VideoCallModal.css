@@ -217,7 +217,7 @@
 .stream-main-participant video {
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover !important;
+  object-fit: contain !important;
   border-radius: 0 !important;
 }
 
@@ -287,7 +287,7 @@
 .stream-self-participant video {
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover !important;
+  object-fit: contain !important;
   border-radius: inherit !important;
 }
 
@@ -1204,3 +1204,29 @@
     display: inline-flex !important;
   }
 }
+.stream-mute-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.stream-mute-indicators span,
+.stream-participant-muted {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(30, 41, 59, 0.85);
+  font-size: 12px;
+}
+
+.stream-participant-muted {
+  position: absolute;
+  z-index: 6;
+}
+
+.stream-remote-muted { top: 16px; left: 16px; }
+.stream-local-muted { top: 8px; left: 8px; }

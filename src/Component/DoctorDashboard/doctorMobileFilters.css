@@ -1,0 +1,162 @@
+/* Scope filter sizing to the doctor portal; desktop layouts stay page-specific. */
+@media (max-width: 768px) {
+  .doctor-layout .doctor-page-content { min-width: 0; }
+
+  .doctor-layout .doctor-page-content :is(.appointment-list-controls, .pd-directory-header, .pd-directory-tools,
+    .fup-toolbar, .docstaff-screen-toolbar, .doctor-notifications-toolbar,
+    .calendar-portal-header) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .doctor-layout .doctor-page-content :is(.appointment-list-filter-controls, .dew-filters, .pd-filter-row,
+    .fup-toolbar-actions, .docstaff-screen-filters, .walkin-table-toolbar,
+    .doctor-notifications-filters, .docstaff-screen-add-filters) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    align-items: end;
+  }
+
+  .doctor-layout .doctor-page-content :is(.appointment-list-filter-controls, .dew-filters, .pd-filter-row,
+    .fup-toolbar-actions, .docstaff-screen-filters, .walkin-table-toolbar,
+    .doctor-notifications-filters, .docstaff-screen-add-filters) > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  .doctor-layout .doctor-page-content :is(.appointment-search-input, .fup-search-box, .pd-directory-search,
+    .docstaff-screen-table-search, .docstaff-screen-top-search, .docstaff-screen-add-search,
+    .doctor-notifications-search, .docstaff-clinic-filter) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  .doctor-layout .doctor-page-content :is(.appointment-list-filter-controls, .walkin-table-toolbar,
+    .docstaff-screen-add-filters) > [data-search-field],
+  .doctor-layout .doctor-page-content .dew-filters > [data-search-field],
+  .doctor-layout .doctor-page-content .pd-filter-row > .pd-visit-date-filter {
+    grid-column: 1 / -1;
+  }
+
+  .doctor-layout .doctor-page-content :is(.dew-filters, .pd-filter-row, .docstaff-screen-filters,
+    .docstaff-clinic-filter, .docstaff-screen-add-filters) label,
+  .doctor-layout .doctor-page-content .pd-visit-date-filter {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .doctor-layout .doctor-page-content :is(.appointment-list-filter-controls, .dew-filters, .pd-directory-tools,
+    .fup-toolbar, .docstaff-screen-toolbar, .walkin-table-toolbar, .doctor-notifications-toolbar,
+    .docstaff-clinic-filter, .docstaff-screen-add-filters) :is(input, select) {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+
+  .doctor-layout .doctor-page-content :is(.dew-filters, .pd-filter-row, .pd-sort-control,
+    .docstaff-screen-filters, .docstaff-clinic-filter) :is(input, select),
+  .doctor-layout .doctor-page-content :is(.appointment-search-input, .appointment-status-selector,
+    .fup-search-box, .fup-filter-select, .fup-date-button, .fup-icon-button,
+    .docstaff-screen-table-search, .doctor-notifications-search),
+  .doctor-layout .doctor-page-content .walkin-table-toolbar > :is(label, select, button),
+  .doctor-layout .doctor-page-content .doctor-notifications-filters > button {
+    min-height: 44px;
+    height: auto;
+    box-sizing: border-box;
+  }
+
+  .doctor-layout .doctor-page-content .pd-directory-search input { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
+  .doctor-layout .doctor-page-content .pd-sort-control { width: 100%; justify-content: space-between; min-width: 0; }
+  .doctor-layout .doctor-page-content .pd-sort-control select { flex: 1; min-width: 0; }
+  .doctor-layout .doctor-page-content .appointment-status-selector select { flex: 1; width: 0; min-height: 42px; }
+  .doctor-layout .doctor-page-content .appointment-search-input input { flex: 1; width: 0; }
+  .doctor-layout .doctor-page-content .appointment-header-date { width: 100%; flex-wrap: wrap; gap: 10px; }
+  .doctor-layout .doctor-page-content .appointment-date-selector { flex: 1; min-width: 0; min-height: 44px; }
+  .doctor-layout .doctor-page-content .appointment-date-selector input[type="date"] { width: 100%; min-width: 0; font-size: 16px; }
+  .doctor-layout .doctor-page-content .clear-filters-btn { min-height: 44px; }
+  .doctor-layout .doctor-page-content .filter-chips { flex-wrap: wrap; min-width: 0; }
+  .doctor-layout .doctor-page-content .filter-chips button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .doctor-layout .doctor-page-content .calendar-header-actions { width: 100%; flex-wrap: wrap; min-width: 0; }
+  .doctor-layout .doctor-page-content .calendar-clinic-select { width: 100%; min-width: 0; }
+  .doctor-layout .doctor-page-content .calendar-clinic-select > button { width: 100%; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  .doctor-layout .doctor-page-content .calendar-clinic-menu { width: 100%; min-width: 0; max-width: 100%; }
+  .doctor-layout .doctor-page-content :is(.appointment-list-filter-controls, .dew-filters,
+    .pd-directory-tools, .pd-directory-search, .fup-toolbar, .docstaff-screen-toolbar,
+    .docstaff-clinic-filter, .docstaff-screen-add-filters, .walkin-table-toolbar,
+    .doctor-notifications-toolbar, .docstaff-screen-top-search) :is(input, select) {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+  .doctor-layout .doctor-page-content :is(.dew-filters, .pd-directory-tools,
+    .pd-directory-search, .docstaff-screen-filters, .docstaff-clinic-filter,
+    .docstaff-screen-add-filters, .fup-toolbar-actions) :is(input, select, button) {
+    min-height: 44px;
+    height: auto;
+  }
+  .doctor-layout .doctor-page-content :is(.appointment-search-input, .appointment-status-selector,
+    .fup-search-box, .docstaff-screen-table-search, .docstaff-screen-top-search,
+    .docstaff-screen-add-search, .doctor-notifications-search, .walkin-table-toolbar > label) {
+    min-height: 44px;
+    height: auto;
+    margin-bottom: 0;
+  }
+  .doctor-layout .doctor-page-content :is(.appointment-search-input, .fup-search-box,
+    .docstaff-screen-table-search, .doctor-notifications-search, .walkin-table-toolbar > label) input {
+    flex: 1;
+    min-width: 0;
+  }
+  .doctor-layout .doctor-page-content :is(.walkin-table-toolbar > select,
+    .walkin-table-toolbar > button, .doctor-notifications-filters > button) {
+    min-height: 44px;
+    height: auto;
+    white-space: normal;
+  }
+  .doctor-layout .doctor-page-content .pd-sort-control {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+  }
+  .doctor-layout .doctor-page-content .pd-directory-tools { margin-bottom: 20px; }
+  .doctor-layout .doctor-page-content .appointment-header-date { width:100%; min-width:0; flex-wrap:wrap; }
+  .doctor-layout .doctor-page-content .appointment-date-selector { flex:1; min-width:0; min-height:44px; }
+  .doctor-layout .doctor-page-content .appointment-date-selector input[type="date"] { width:100%; font-size:16px; }
+  .doctor-layout .doctor-page-content .sms-filter-bar { flex-direction:column; align-items:stretch; gap:12px; }
+  .doctor-layout .doctor-page-content .sms-filter-tabs { display:flex; flex-wrap:wrap; width:100%; min-width:0; gap:8px; }
+  .doctor-layout .doctor-page-content .sms-filter-tabs button { min-height:44px; white-space:normal; }
+  .doctor-layout .doctor-page-content .sms-sort-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .doctor-layout .doctor-page-content .sms-sort-actions button { flex:1; min-height:44px; }
+  .doctor-layout .doctor-page-content .sms-search-box { width:100%; min-width:0; box-sizing:border-box; min-height:44px; }
+  .doctor-layout .doctor-page-content .sms-search-box input { min-width:0; width:100%; font-size:16px; }
+
+}
+
+@media (max-width: 400px) {
+  .doctor-layout .doctor-page-content :is(.appointment-list-filter-controls, .dew-filters, .pd-filter-row,
+    .fup-toolbar-actions, .docstaff-screen-filters, .walkin-table-toolbar,
+    .docstaff-screen-add-filters) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

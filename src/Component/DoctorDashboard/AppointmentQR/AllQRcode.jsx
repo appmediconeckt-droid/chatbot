@@ -1,10 +1,12 @@
 import { usePortalTranslator, PortalText, PortalElement } from "../../common/PortalTranslation";
 import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, RefreshCw } from 'lucide-react';
 import axios from '../../../axiosConfig.js';
 import { API_BASE_URL, getAuthHeaders, getDoctorUser } from '../doctorApi.js';
 import './QRcode.css';
 import DisplayAudioControl from '../../Receptionist/DisplayAudioControl.jsx';
-import { localizeQr } from '../../../utils/localQr.js';
+import { localizeQr, resolveQrOrigin } from '../../../utils/localQr.js';
+import { shareQrImage } from '../../../utils/qrShare.js';
 
 export default function QRcode() {
   const translateUi = usePortalTranslator();
@@ -14,10 +16,18 @@ export default function QRcode() {
     return user.doctor_id || user.doctorId || user.id || user._id || user.user_id || user.userId;
   }, []);
   const [clinics, setClinics] = useState([]);
+  const [localLedOrigin, setLocalLedOrigin] = useState(() => window.location.origin);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    let active = true;
+    resolveQrOrigin({ origin: window.location.origin, development: true }).then(origin => { if (active && origin) setLocalLedOrigin(origin); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [selectedId, setSelectedId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [sharingQr, setSharingQr] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [room, setRoom] = useState('');
   const [savingRoom, setSavingRoom] = useState(false);
@@ -41,7 +51,8 @@ export default function QRcode() {
   }, [doctorId, refresh]);
   const selected = clinics.find(c => c.doctorClinicId === selectedId);
   useEffect(() => { setRoom(selected?.clinic.room || ''); setRoomNotice(''); }, [selectedId, selected?.clinic.room]);
-  const ledUrl = selected ? `${API_BASE_URL.replace(/\/api\/?$/, '')}${selected.ledPath}` : '';
+  const displayOrigin = (import.meta.env.DEV ? localLedOrigin : API_BASE_URL).replace(/\/api\/?$/, '').replace(/\/+$/, '');
+  const ledUrl = selected ? `${displayOrigin}${selected.ledPath}` : '';
   const saveRoom = async event => {
     event.preventDefault();
     if (!selected || savingRoom) return;
@@ -56,27 +67,34 @@ export default function QRcode() {
     finally { setSavingRoom(false); }
   };
   const shareQr = async () => {
+    if (!selected || sharingQr) return;
+    setSharingQr(true); setNotice('');
     try {
-      const blob = await (await fetch(selected.walkinQrCode)).blob();
-      const file = new File([blob], `clinic-${selected.doctorClinicId}-qr.png`, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ title: selected.clinic.name, files: [file] });
-      else setNotice('Use Download QR to save the image and share it.');
-    } catch (err) { if (err.name !== 'AbortError') setNotice('Unable to share. Please download the QR image.'); }
+      const result = await shareQrImage({ dataUrl: selected.walkinQrCode,
+        filename: `clinic-${selected.doctorClinicId}-qr.png`, title: selected.clinic.name });
+      if (result === 'downloaded') setNotice('QR image downloaded. Attach this PNG image when sharing.');
+    } catch (err) { setNotice(err.message || 'Unable to share. Please download the QR image.'); }
+    finally { setSharingQr(false); }
   };
   const copy = async (url, label) => {
     try { await navigator.clipboard.writeText(url); setNotice(`${label} copied.`); }
     catch { setNotice('Copy unavailable. Open the link and copy it from the address bar.'); }
   };
   return <div className="doctor-qr-page">
-    <header className="doctor-qr-header"><h1><PortalText text={"Clinic QR Code"} /></h1><p><PortalText text={"Select a clinic to view its appointment QR and live LED display."} /></p></header>
-    <div className="doctor-qr-clinic-selector">
-      <label htmlFor="qr-clinic"><PortalText text={"Clinic"} /></label>
-      <select id="qr-clinic" value={selectedId} disabled={loading || savingRoom || !clinics.length} onChange={event => { setSelectedId(event.target.value); setNotice(''); }}>
-        {!clinics.length && <PortalElement as="option" value=""><PortalText text={"Select clinic"} /></PortalElement>}
-        {clinics.map(c => <option key={c.doctorClinicId} value={c.doctorClinicId}>{c.clinic.name}</option>)}
-      </select>
-      <button type="button" disabled={loading || savingRoom} onClick={() => setRefresh(n => n + 1)}><PortalText text={"Refresh"} /></button>
-    </div>
+    <header className="doctor-qr-header">
+      <div><h1><PortalText text={"Clinic QR Code"} /></h1><p><PortalText text={"Select a clinic to view its appointment QR and live LED display."} /></p></div>
+      <div className="doctor-qr-clinic-selector">
+        <label className="doctor-qr-sr-only" htmlFor="qr-clinic"><PortalText text={"Clinic"} /></label>
+        <div className="doctor-qr-select-wrap">
+          <select id="qr-clinic" value={selectedId} disabled={loading || savingRoom || !clinics.length} onChange={event => { setSelectedId(event.target.value); setNotice(''); }}>
+            {!clinics.length && <PortalElement as="option" value=""><PortalText text={"Select clinic"} /></PortalElement>}
+            {clinics.map(c => <option key={c.doctorClinicId} value={c.doctorClinicId}>{c.clinic.name}</option>)}
+          </select>
+          <ChevronDown size={18} aria-hidden="true" />
+        </div>
+        <PortalElement as="button" className="doctor-qr-refresh" type="button" aria-label="Refresh clinics" title="Refresh clinics" disabled={loading || savingRoom} onClick={() => setRefresh(n => n + 1)}><RefreshCw size={19} aria-hidden="true" /></PortalElement>
+      </div>
+    </header>
     {loading && <p role="status"><PortalText text={"Fetching clinics..."} /></p>}
     {error && <p role="alert">{translateUi(error)}</p>}
     {!loading && !error && !clinics.length && <p><PortalText text={"Add a clinic in Clinic Settings to view its QR."} /></p>}
@@ -86,9 +104,10 @@ export default function QRcode() {
         {selected.clinic.room && <p><strong><PortalText text={"Room "} />{selected.clinic.room}</strong></p>}
         <div className="doctor-qr-frame"><img src={selected.walkinQrCode} alt={`Appointment QR for ${selected.clinic.name}`} /></div>
         <p><PortalText text={"Scan to join today's queue at "} />{selected.clinic.name}.</p>
+        <p className="doctor-qr-scan-help"><PortalText text="Scan with your phone camera or QR scanner, then tap the detected website link." /></p>
         <div className="doctor-qr-management"><h3><PortalText text={"QR Management"} /></h3>
           <p><a href={selected.walkinQrCode} download={`clinic-${selected.doctorClinicId}-qr.png`}><PortalText text={"Download QR"} /></a></p>
-          <div className="doctor-qr-actions"><button type="button" onClick={shareQr}><PortalText text={"Share QR"} /></button>
+          <div className="doctor-qr-actions"><button type="button" onClick={shareQr} disabled={sharingQr}><PortalText text={sharingQr ? "Sharing..." : "Share QR"} /></button>
             <button type="button" onClick={() => window.print()}><PortalText text={"Print QR"} /></button></div>
         </div>
       </section>
@@ -110,7 +129,7 @@ export default function QRcode() {
           </details>
           </div>
           <div className="doctor-qr-led-controls">
-          <button className="doctor-qr-open-led" type="button" onClick={() => window.open(ledUrl, '_blank', 'popup,width=1280,height=720,noopener,noreferrer')}><PortalText text={"Open separate LED window"} /></button>
+          <a className="doctor-qr-open-led" href={ledUrl} target="_blank" rel="noopener noreferrer"><PortalText text={"Open LED screen"} /></a>
           <label className="doctor-qr-link-label"><PortalText text="LED screen link" />
           <PortalElement as="input" aria-label="LED screen link" readOnly value={ledUrl} onFocus={event => event.target.select()} className="doctor-qr-led-url" />
           </label>
@@ -119,6 +138,7 @@ export default function QRcode() {
             <DisplayAudioControl key={selectedId} displayId={selectedId} />
           </details>
           <p><PortalText text={"The LED updates when the queue changes. Keep the receiver awake and connected to the internet."} /></p>
+          {import.meta.env.DEV && <p><PortalText text="Local preview: keep this development server running. For another laptop, connect both devices to the same network." /></p>}
           </div>
           </div>
         </section>

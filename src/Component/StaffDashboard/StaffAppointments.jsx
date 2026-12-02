@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import EntriesSelect from '../Receptionist/EntriesSelect.jsx';
 import { useOutletContext } from 'react-router-dom';
 import { RefreshCw, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import axios from '../../axiosConfig.js';
@@ -20,6 +21,7 @@ export default function StaffAppointments({clinicId} = {}) {
  };
  const [filters,setFilters]=useState({from:'',to:'',status:'all',search:'',clinic_id:''});
  const [page,setPage]=useState(1);
+ const [pageSize,setPageSize]=useState(10);
  const [data,setData]=useState(null);
  const [error,setError]=useState('');
  const [loading,setLoading]=useState(true);
@@ -46,21 +48,21 @@ export default function StaffAppointments({clinicId} = {}) {
   const load=async()=>{
    if(document.visibilityState==='hidden'||navigator.onLine===false){timer=setTimeout(load,15000);return;}
    try{
-    const {data:result}=await axios.get('/api/staff/appointments',{params:{...filters,clinic_id:selectedClinic,page,limit:10},signal:controller.signal,timeout:15000});
+    const {data:result}=await axios.get('/api/staff/appointments',{params:{...filters,clinic_id:selectedClinic,page,limit:pageSize},signal:controller.signal,timeout:15000});
     if(controller.signal.aborted)return;
     setData(result);setError('');
-    const pages=Math.max(1,Math.ceil(result.total/10));if(page>pages)setPage(pages);
+    const pages=Math.max(1,Math.ceil(result.total/pageSize));if(page>pages)setPage(pages);
    }catch(err){if(!controller.signal.aborted){setError(err.response?.data?.message||'Appointments could not be loaded. Please refresh.');if([401,403,404].includes(err.response?.status))setData(null);}}
    finally{if(!controller.signal.aborted){setLoading(false);timer=setTimeout(load,15000);}}
   };
   timer=setTimeout(load,200);
   return ()=>{controller.abort();clearTimeout(timer);};
- },[filters,selectedClinic,page,refresh]);
+ },[filters,selectedClinic,page,pageSize,refresh]);
  const update=(key,value)=>{setFilters(current=>({...current,[key]:value}));setPage(1);setSelected(null);};
  const reset=()=>{setFilters({from:'',to:'',status:'all',search:'',clinic_id:''});setPage(1);setSelected(null);};
- const pages=Math.max(1,Math.ceil((data?.total||0)/10));
+ const pages=Math.max(1,Math.ceil((data?.total||0)/pageSize));
  const patient=data?.appointments.find(row=>patientKey(row)===selected);
- return <section className="rec-card staff-appointments">
+ return <section className={`rec-card staff-appointments${canReceptionistCancel ? ' receptionist-appointments' : ''}`}>
   <div className="rec-card-heading"><div><h2><PortalText text="All appointments" /></h2><p><PortalText text="Online and walk-in appointments across all dates, including completed visits." /></p></div><button className="rec-button" disabled={loading} onClick={()=>setRefresh(value=>value+1)}><RefreshCw size={16}/><PortalText text="Refresh" /></button></div>
   <div className="rec-filters"><label data-search-field className="rec-search"><Search size={18}/><PortalElement type="search" as="input" aria-label="Search patient, phone or token" placeholder="Search patient, phone or token..." value={filters.search} onChange={event=>update('search',event.target.value)} /></label>
    <label><PortalText text="From date" /><input type="date" value={filters.from} onChange={event=>update('from',event.target.value)} /></label><label><PortalText text="To date" /><input type="date" value={filters.to} onChange={event=>update('to',event.target.value)} /></label>
@@ -73,9 +75,9 @@ export default function StaffAppointments({clinicId} = {}) {
   {cancelError&&<p className="rec-alert" role="alert">{cancelError}</p>}
   {availabilityNotice&&<p className="rec-settings-success" role="status"><PortalText text={availabilityNotice} /></p>}
   {loading&&!data?<p role="status"><PortalText text="Loading appointments..." /></p>:data&&<>
-   <div className="rec-inline"><strong>{data.doctor.fullName}</strong><span className="rec-count"><PortalTemplate text="{0} appointments" values={[data.total]} /></span><span className="rec-count"><PortalTemplate text="{0} completed" values={[data.completed]} /></span></div>
-   {data.appointments.length?<AppointmentTable rows={data.appointments} clinics={data.clinics} onView={setSelected} onVitalsSaved={(row,vitals)=>setData(current=>current ? {...current,appointments:current.appointments.map(item=>patientKey(item)===patientKey(row)?{...item,vitals}:item)} : current)} onAvailabilitySaved={availabilitySaved} onCancelAppointment={canReceptionistCancel ? cancelAppointment : undefined} cancelBusy={cancelBusy}/>:<div className="rec-empty"><h3><PortalText text="No matching appointments" /></h3><p><PortalText text="Select All dates or adjust your status and search filters." /></p></div>}
-   <div className="rec-pagination"><span><PortalTemplate text="Showing {0}-{1} of {2}" values={[data.total?(page-1)*10+1:0,Math.min(page*10,data.total),data.total]}/></span><div><button className="rec-button compact" aria-label="Previous appointments page" disabled={page===1} onClick={()=>setPage(value=>value-1)}><ChevronLeft size={16}/><PortalText text="Previous" /></button><span><PortalTemplate text="Page {0} of {1}" values={[page,pages]}/></span><button className="rec-button compact" aria-label="Next appointments page" disabled={page>=pages} onClick={()=>setPage(value=>value+1)}><PortalText text="Next" /><ChevronRight size={16}/></button></div></div>
+   {!canReceptionistCancel && <div className="rec-inline"><strong>{data.doctor.fullName}</strong><span className="rec-count"><PortalTemplate text="{0} appointments" values={[data.total]} /></span><span className="rec-count"><PortalTemplate text="{0} completed" values={[data.completed]} /></span></div>}
+   {data.appointments.length?<AppointmentTable stickyScrollbar={canReceptionistCancel} rows={data.appointments} clinics={data.clinics} onView={setSelected} onVitalsSaved={(row,vitals)=>setData(current=>current ? {...current,appointments:current.appointments.map(item=>patientKey(item)===patientKey(row)?{...item,vitals}:item)} : current)} onAvailabilitySaved={availabilitySaved} onCancelAppointment={canReceptionistCancel ? cancelAppointment : undefined} cancelBusy={cancelBusy}/>:<div className="rec-empty"><h3><PortalText text="No matching appointments" /></h3><p><PortalText text="Select All dates or adjust your status and search filters." /></p></div>}
+   <div className="rec-pagination"><span><PortalTemplate text="Showing {0}-{1} of {2}" values={[data.total?(page-1)*pageSize+1:0,Math.min(page*pageSize,data.total),data.total]}/></span><div><EntriesSelect value={pageSize} onChange={size => { setPageSize(size); setPage(1); }} /><button className="rec-button compact" aria-label="Previous appointments page" disabled={page===1} onClick={()=>setPage(value=>value-1)}><ChevronLeft size={16} aria-hidden="true" /></button><span><PortalTemplate text="Page {0} of {1}" values={[page,pages]}/></span><button className="rec-button compact" aria-label="Next appointments page" disabled={page>=pages} onClick={()=>setPage(value=>value+1)}><ChevronRight size={16} aria-hidden="true" /></button></div></div>
   </>}
   <PatientDialog patient={patient} clinics={data?.clinics||[]} doctorName={data?.doctor.fullName} close={()=>setSelected(null)} onCancelAppointment={canReceptionistCancel ? cancelAppointment : undefined} cancelBusy={cancelBusy}/>
  </section>;

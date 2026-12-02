@@ -3,8 +3,6 @@ import LocationSelect from '../../common/LocationSelect.jsx';
 import { usePortalTranslator, PortalText, PortalElement } from "../../common/PortalTranslation";
 import { formatPhoneWithCountryCode } from '../../../utils/phoneDisplay.js';
 import { getProfileCompletion, getLocalPhoneMaxLength, limitPhoneDigits, normalizePhoneNumber } from "../../../utils/profileCompletion";
-import useProfileCompletion from "../../../hooks/useProfileCompletion";
-import ProfileCompletion from "../../common/ProfileCompletion";
 import React, { useState, useEffect } from "react";
 import { useDoctorUser } from "../doctorApi.js";
 import axios from "../../../axiosConfig.js";
@@ -394,7 +392,6 @@ export default function DoctorProfileFlow() {
   const savedCompletion = savedProfileData
     ? getProfileCompletion({ ...savedProfileData, role: 'doctor' })
     : null;
-  const completionPreview = useProfileCompletion(savedCompletion, draftProfile, isEditMode);
   const visibleCompletion = savedProfileData && isEditMode
     ? getProfileCompletion({ ...savedProfileData, ...draftProfile, role: 'doctor' })
     : savedCompletion;
@@ -438,6 +435,7 @@ export default function DoctorProfileFlow() {
     return (
       <div className="profile-view-container doctor-profile-overview">
         <div className="doctor-overview-page-heading"><h1><PortalText text="My Profile" /></h1><p><PortalText text="Your personal information and professional background." /></p></div>
+        <aside className="doctor-overview-sidebar">
         <div className="profile-header-section">
           <div className="profile-photo-container">
             {profile.photo ? (
@@ -468,6 +466,9 @@ export default function DoctorProfileFlow() {
           >
             <i className="bi bi-pencil me-2"></i><PortalText text={"Edit Profile"} /></button>
         </div>
+
+        <DoctorPrescriptionSignature profile={savedProfileData} loading={profileStatus === "loading"} onSaved={updated => setSavedProfileData(current => ({ ...current, ...updated }))} />
+        </aside>
 
         <div className="profile-tables">
           {sections.map((section) => (
@@ -537,12 +538,11 @@ export default function DoctorProfileFlow() {
           </div>
 
           <div className="doctor-edit-photo-row">
-            <PortalElement as="button" type="button" className="doctor-edit-avatar" aria-label="Change profile photo" onClick={() => document.getElementById('photoInput').click()}>
+            <div className="doctor-edit-avatar">
               <span className="doctor-edit-avatar-image">
                 {profile.photo ? <img src={profile.photo} alt="Profile" /> : <i className="bi bi-person" aria-hidden="true" />}
               </span>
-              <span className="doctor-edit-avatar-camera"><i className="bi bi-camera-fill" aria-hidden="true" /></span>
-            </PortalElement>
+            </div>
             <div><strong><PortalText text="Profile photo" /></strong><p><PortalText text="Add a clear photo so patients can recognise you." /></p>
               <button type="button" className="doctor-edit-upload-button" onClick={() => document.getElementById('photoInput').click()}><PortalText text="Change photo" /></button>
             </div>
@@ -584,7 +584,7 @@ export default function DoctorProfileFlow() {
 
             <div className="col-md-4 mb-3">
               <label className="form-label"><PortalText text={"Mobile Number"} /></label>
-              <div className="input-group">
+              <div className="input-group doctor-profile-phone-group">
               <span className="input-group-text">{profile.phoneCountryCode || '+91'}</span>
               <PortalElement as="input"
                 className="form-input form-control"
@@ -844,24 +844,13 @@ export default function DoctorProfileFlow() {
 
   return (
     <div className="doctor-profile-container">
-      <DoctorPrescriptionSignature profile={savedProfileData} loading={profileStatus === "loading"} onSaved={updated => setSavedProfileData(current => ({ ...current, ...updated }))} />
-      <ProfileCompletion {...completionPreview} completion={visibleCompletion} loading={profileStatus === "loading"} />
-      {profileStatus === "succeeded" && savedProfileData && (
-        <div className="alert alert-info" role="status">
-          {savedProfileData.isActive === false
-            ? <PortalText text={"Your account is inactive. Contact support to appear in the user directory."} />
-            : !savedCompletion?.isComplete
-              ? <PortalText text={"Your saved profile is incomplete. Fill the remaining fields shown above and save your changes to appear in the user directory."} />
-              : <PortalText text={"Your saved profile meets the completion requirements for the user directory."} />}
-        </div>
-      )}
       {profileStatus === "loading" && (
         <div className="alert alert-info" role="status"><PortalText text={"Loading doctor profile..."} /></div>
       )}
       {profileError && (
         <div className="alert alert-warning" role="alert">{translateUi(profileError)}</div>
       )}
-      {isEditMode ? renderEditForm() : renderProfileView()}
+      {isEditMode ? <>{renderEditForm()}<DoctorPrescriptionSignature profile={savedProfileData} loading={profileStatus === "loading"} onSaved={updated => setSavedProfileData(current => ({ ...current, ...updated }))} /></> : renderProfileView()}
       {renderEditModal()}
     </div>
   );

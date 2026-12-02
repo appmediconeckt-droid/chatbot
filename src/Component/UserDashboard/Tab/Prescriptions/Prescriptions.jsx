@@ -3,7 +3,6 @@ import { PortalTemplate, PortalText, PortalElement } from "../../../common/Porta
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FaArrowLeft, FaArrowRight, FaCalendarAlt, FaCamera, FaDownload, FaEye, FaFileMedical, FaNotesMedical, FaPrint, FaRedo, FaSpinner, FaTimes, FaUserMd } from "react-icons/fa";
 import axiosInstance, { API_BASE_URL } from "../../../../axiosConfig";
-import { logoIcon as logoHorizontal } from "../../../../assets/brandAssets";
 import { getPrescriptionFestivalTheme } from "../../../common/prescriptionFestivalThemes";
 import { useUserTranslation } from "../../../../i18n/LanguageContext";
 import "./Prescriptions.css";
@@ -11,7 +10,7 @@ import "./PrescriptionsReference.css";
 import ParticipantPhoto from "../../../common/ParticipantPhoto";
 import { resolveProfileImage } from "../../../../utils/profileImage";
 import PrescriptionDocument from "../../../common/PrescriptionDocument";
-import { downloadConsultationPrescription } from "../../../common/downloadPrescription";
+import { createPrescriptionPdf, downloadConsultationPrescription } from "../../../common/downloadPrescription";
 import { getPrescriptionProviderLabel } from "../../../common/prescriptionProviderLabel";
 import { getApprovedPrescriptionSignature } from "../../../common/prescriptionSignature";
 
@@ -116,73 +115,26 @@ export default function Prescriptions() {
     prescriptions.forEach((item) => item.localFileUrl && URL.revokeObjectURL(item.localFileUrl));
   }, [prescriptions]);
 
-  const escapePdfText = (value) => String(value || "")
-    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;").replaceAll("'", "&#039;");
-
   const regeneratePrescriptionPdf = async (prescription) => {
-    const { default: html2pdf } = await import("html2pdf.js");
-    const medicines = prescription.medicines || [];
-    const rows = medicines.map((medicine, index) => `<tr><td>${index + 1}</td><td><b>${escapePdfText(medicine.name || medicine.medicine)}</b></td><td>${escapePdfText(medicine.dosage)}</td><td>${escapePdfText((medicine.timeOfDay || []).join(", "))}</td><td>${escapePdfText(medicine.timing)}</td><td>${escapePdfText(medicine.duration || "—")}</td></tr>`).join("");
-    const patientName = prescription.patient?.name || "Patient";
-    const psychiatristName = prescription.psychiatrist?.name || "Psychiatrist";
-    const specialization = Array.isArray(prescription.psychiatrist?.specialization)
-      ? prescription.psychiatrist.specialization.join(", ")
-      : prescription.psychiatrist?.specialization || "Psychiatrist";
-    const isVerified = prescription.verificationStatus === "verified";
-    const signatureUrl = getApprovedPrescriptionSignature(prescription, API_BASE_URL);
-    const festivalTheme = getPrescriptionFestivalTheme(prescription.festivalTheme);
-    let patientPhoto = prescription.patient?.photo || "";
+    let patientPhoto = "";
     if (prescription.hasPatientPhoto) {
-      try {
-        const photoResponse = await axiosInstance.get(`${API_BASE_URL}/api/prescriptions/${prescription.id}/photo`, { responseType: "blob" });
-        patientPhoto = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(photoResponse.data);
-        });
-      } catch { /* Keep profile-photo fallback when a custom photo cannot load. */ }
+      const response = await axiosInstance.get(`${API_BASE_URL}/api/prescriptions/${prescription.id}/photo`, { responseType: "blob" });
+      patientPhoto = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(response.data);
+      });
     }
-    const container = document.createElement("div");
-    container.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;z-index:-1";
-    container.innerHTML = `<article style="width:794px;min-height:1123px;padding:54px 58px;box-sizing:border-box;background:#fff;color:#172033;font-family:Arial,sans-serif;position:relative"><style>.regen-rx th,.regen-rx td{padding:11px 8px;text-align:left;border-bottom:1px solid #dbe4ef;vertical-align:top}.regen-rx tbody tr:nth-child(even){background:#f8fafc}</style><header style="display:flex;justify-content:space-between;gap:28px;padding-bottom:25px;border-bottom:3px solid #006b2c"><div><img src="${logoHorizontal}" style="width:76px;height:76px;object-fit:contain"><div style="margin-top:8px;color:#006b2c;font-size:12px;font-weight:700;letter-spacing:1.5px">DIGITAL PRESCRIPTION</div></div><div style="text-align:right"><h1 style="margin:0 0 8px;font-size:25px">${escapePdfText(psychiatristName)}</h1><div style="font-size:14px;color:#475569">${escapePdfText(specialization)}</div><div style="margin-top:8px;font-size:12px;color:#64748b">Practitioner ID: ${escapePdfText(prescription.psychiatrist?.id)}</div><div style="margin-top:4px;font-size:12px;color:#64748b">Date: ${formatDate(prescription.issuedAt)}</div></div></header><section style="display:flex;align-items:center;gap:18px;margin:28px 0;padding:18px;border-radius:12px;background:#f1f5f9">${patientPhoto ? `<img src="${patientPhoto}" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #fff">` : `<div style="width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:#dff6e7;color:#006b2c;font-size:28px;font-weight:700">${escapePdfText(patientName.charAt(0).toUpperCase())}</div>`}<div><div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px">Patient</div><h2 style="margin:4px 0 7px;font-size:21px">${escapePdfText(patientName)}</h2><div style="font-size:14px"><b>Problem:</b> ${escapePdfText(prescription.problem)}</div></div></section><h3 style="margin:0 0 12px;font-size:17px">Medicines</h3><table class="regen-rx" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#006b2c;color:#fff"><th>#</th><th>Medicine</th><th>Dosage</th><th>Time</th><th>How to take</th><th>Duration</th></tr></thead><tbody>${rows}</tbody></table>${prescription.instructions ? `<section style="margin-top:25px;padding:17px;border-left:4px solid #006b2c;background:#effaf3"><b>Additional instructions</b><p style="margin:8px 0 0;line-height:1.6;font-size:13px;white-space:pre-wrap">${escapePdfText(prescription.instructions)}</p></section>` : ""}<div style="margin-top:38px;text-align:right"><div style="display:inline-block;min-width:220px;padding-top:10px;border-top:1px solid #94a3b8;font-size:12px;color:#475569">Digitally prescribed by<br><b style="color:#172033">${escapePdfText(psychiatristName)}</b></div></div><footer style="position:absolute;left:58px;right:58px;bottom:42px;padding-top:15px;border-top:1px solid #dbe4ef;text-align:center;color:#64748b;font-size:11px">This prescription was issued through <b style="color:#006b2c">Humaeli</b> · www.humaeli.com · support@humaeli.com</footer></article>`;
-    if (signatureUrl) {
-      const signature = document.createElement("img");
-      signature.crossOrigin = "anonymous";
-      signature.src = signatureUrl;
-      signature.alt = "Consultant signature";
-      signature.style.cssText = "display:block;width:180px;height:72px;object-fit:contain;margin:0 0 12px auto";
-      const signatureBlock = container.querySelector("article > div:last-of-type > div");
-      signatureBlock?.prepend(signature);
-    }
-    const verificationBadge = document.createElement("div");
-    verificationBadge.textContent = `Identity: ${verificationLabel(prescription.verificationStatus)}`;
-    verificationBadge.style.cssText = `display:inline-block;margin-top:10px;padding:6px 10px;border-radius:999px;color:${isVerified ? "#166534" : "#b42318"};background:${isVerified ? "#dcfce7" : "#fee2e2"};font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase`;
-    container.querySelector("article > header > div:first-child")?.appendChild(verificationBadge);
-    const prescriptionPage = container.querySelector("article");
-    if (prescriptionPage) {
-      prescriptionPage.style.backgroundImage = `linear-gradient(rgba(255,255,255,.78),rgba(255,255,255,.78)),url("${festivalTheme.image}")`;
-      prescriptionPage.style.backgroundRepeat = "no-repeat";
-      prescriptionPage.style.backgroundPosition = "center";
-      prescriptionPage.style.backgroundSize = "100% 100%";
-    }
-    document.body.appendChild(container);
-    try {
-      // Wait for the approved signature to load before capturing the PDF.
-      if (signatureUrl) {
-        const signature = container.querySelector('img[alt="Consultant signature"]');
-        await signature.decode().catch(() => {
-          throw new Error("Unable to load consultant signature. Please try again.");
-        });
-      }
-      const blob = await html2pdf().set({ margin: 0, image: { type: "jpeg", quality: .98 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: "#fff" }, jsPDF: { unit: "px", format: [794, 1123], orientation: "portrait" } }).from(container.firstElementChild).outputPdf("blob");
-      return URL.createObjectURL(blob);
-    } finally { container.remove(); }
+    const blob = await createPrescriptionPdf(prescription, undefined, {
+      patientPhoto,
+      watermarkImage: getPrescriptionFestivalTheme(prescription.festivalTheme).image,
+    });
+    return URL.createObjectURL(blob);
   };
 
   const loadPdfBlobUrl = async (prescription) => {
-    if ((prescription.hasPatientPhoto || prescription.verificationStatus !== "verified" || getApprovedPrescriptionSignature(prescription, API_BASE_URL)) && prescription.medicines?.length) {
+    if (prescription.medicines?.length) {
       return regeneratePrescriptionPdf(prescription);
     }
     try {

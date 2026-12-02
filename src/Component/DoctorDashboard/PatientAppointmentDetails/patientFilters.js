@@ -7,7 +7,7 @@ export const dateKey = value => {
 };
 const dayNumber = value => Date.parse(`${value}T00:00:00Z`);
 const normalize = value => String(value ?? '').trim().toLowerCase();
-export function filterPatients(patients, { search = '', genderFilter = 'All', bloodGroupFilter = 'All', ageFilter = 'All', lastVisitFilter = 'All', sortBy = 'Newest First' }, now = new Date()) {
+export function filterPatients(patients, { search = '', genderFilter = 'All', bloodGroupFilter = 'All', visitDateFilter = '', lastVisitFilter = 'All', sortBy = 'Newest First' }, now = new Date()) {
   const today = dateKey(now), todayNumber = dayNumber(today);
   const todayDate = new Date(todayNumber);
   const monday = todayNumber - ((todayDate.getUTCDay() + 6) % 7) * 86400000;
@@ -18,11 +18,7 @@ export function filterPatients(patients, { search = '', genderFilter = 'All', bl
       && !(term.replace(/\D/g, '') && phone.includes(term.replace(/\D/g, '')))) return false;
     if (genderFilter !== 'All' && normalize(patient.gender) !== normalize(genderFilter)) return false;
     if (bloodGroupFilter !== 'All' && normalize(patient.bloodGroup) !== normalize(bloodGroupFilter)) return false;
-    if (ageFilter !== 'All') {
-      const age = patient.age === '' || patient.age == null ? NaN : Number(patient.age);
-      if (!Number.isFinite(age) || age < 0) return false;
-      if (ageFilter === '65+' ? age < 65 : (() => { const [min,max] = ageFilter.split('-').map(Number); return age < min || age > max; })()) return false;
-    }
+    if (visitDateFilter && dateKey(patient.lastVisitKey) !== visitDateFilter) return false;
     if (lastVisitFilter !== 'All') {
       const visit = dayNumber(patient.lastVisitKey);
       if (!Number.isFinite(visit) || visit > todayNumber) return false;

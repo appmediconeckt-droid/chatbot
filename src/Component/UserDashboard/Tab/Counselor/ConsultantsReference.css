@@ -1,13 +1,14 @@
 .consultants-reference { --cr-user-primary: #006b2c; --cr-user-bright: #01ce54; --cr-user-gradient: linear-gradient(90deg,#006b2c,#01ce54); color: #10153e; background: #f2f8ff; }
 .consultants-reference .main-content-unique { max-width: none; padding: 0; overflow: visible; }
-.consultants-reference .counselors-section-unique { position: relative; isolation: isolate; container: consultant-directory / inline-size; padding: 0 24px 28px; }
-.consultants-reference .directory-hero-unique { position: relative; isolation: isolate; min-height: 158px; margin: 0 -24px; padding: 38px 36px 48px; border: 0; background: linear-gradient(105deg,#e8f2ff,#f4faff); text-align: left; }
+.consultants-reference .counselors-section-unique { position: relative; isolation: isolate; container: consultant-directory / inline-size; padding: 0 24px 28px; background: linear-gradient(to bottom, transparent 65%, #f2f8ff), linear-gradient(105deg,#e8f2ff,#f4faff); background-size: 100% 250px; background-repeat: no-repeat; }
+.consultants-reference .directory-hero-unique { position: relative; isolation: isolate; min-height: 158px; margin: 0 -24px; padding: 38px 36px 48px; border: 0; background: transparent; text-align: left; }
+.ud-dashboard-content .consultants-reference .directory-hero-unique.portal-page-header { width: calc(100% + 48px) !important; margin: 0 -24px !important; border-radius: 0 !important; }
 .cr-banner-photo { position: absolute; z-index: -1; top: 0; right: 0; left: 35%; height: 235px; background: url('/images/consultants-hero.png') right center / auto 100% no-repeat; mask-image: linear-gradient(to bottom,#000 72%,transparent),linear-gradient(to right,transparent 28%,#000 65%); mask-composite: intersect; }
 .cr-eyebrow { display: block; margin-bottom: 5px; color: #687fae; font-size: 9px; font-weight: 650; letter-spacing: 2px; }
 .consultants-reference .page-title-unique { margin: 0 0 5px; color: #0c103b; font-size: 32px; font-weight: 800; letter-spacing: -.8px; line-height: 1.2; }
 .consultants-reference .page-subtitle-unique { margin: 0; max-width: 65%; color: #657ba4; font-size: 13px; line-height: 1.5; }
 .cr-banner-note { position: absolute; top: 32px; left: 58%; color: #3b75aa; font-family: 'Segoe Print',cursive; font-size: 19px; line-height: 1.15; font-style: italic; text-align: center; transform: rotate(-10deg); }
-.consultants-reference .search-section-unique { position: relative; z-index: 2; width: min(620px,68%); margin: -28px 0 10px 12px; }
+.consultants-reference .search-section-unique { position: relative; z-index: 2; width: min(620px,68%); margin: -12px 0 10px 12px; }
 .consultants-reference .search-container-unique { position: relative; display: flex; flex-wrap: wrap; padding: 0; margin: 0; gap: 0; background: transparent; box-shadow: none; }
 .consultants-reference .search-input-wrapper-unique { flex: 1 1 100%; min-width: 0; }
 .consultants-reference .search-input-unique { height: 40px; width: 100%; padding: 0 76px 0 40px; border: 1px solid #edf2fc; border-radius: 18px; background: #ffffffed; box-shadow: 0 5px 15px #5479c10a; color: #334c7c; font-size: 11px; }
@@ -36,6 +37,9 @@
 .cr-sort select { min-height: 30px; max-width: 150px; padding: 5px 10px; border: 1px solid #e2ebfa; border-radius: 8px; background: #ffffffb8; color: #34456f; font-size: 10px; }
 .cr-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .cr-card { position: relative; display: grid; grid-template-columns: 64px minmax(0,1fr); align-content: start; gap: 0 14px; min-width: 0; min-height: 170px; padding: 14px; border: 1px solid #e5effc; border-radius: 14px; background: linear-gradient(135deg,#fff 65%,#f9fcff); box-shadow: 0 4px 16px #5680c009; }
+.cr-grid .cr-card:not(.cr-featured) { grid-template-rows: auto auto auto 1fr auto; align-content: stretch; }
+.cr-grid .cr-card:not(.cr-featured) .cr-stats { grid-row: 4; align-self: end; }
+.cr-grid .cr-card:not(.cr-featured) .cr-actions { grid-row: 5; }
 .cr-avatar-area { grid-column: 1; grid-row: 1 / 4; padding-bottom: 8px; }
 .cr-avatar { position: relative; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; color: #5277aa; background: #e9f0fa; font-size: 20px; font-weight: 650; }
 .cr-avatar-frame { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: 50%; }
@@ -103,11 +107,12 @@
 @media (max-width:700px) {
   .consultants-reference .counselors-section-unique { padding: 0 14px 24px; }
   .consultants-reference .directory-hero-unique { margin: 0 -14px; padding: 26px 20px 50px; min-height: 158px; }
+  .ud-dashboard-content .consultants-reference .directory-hero-unique.portal-page-header { width: calc(100% + 28px) !important; margin: 0 -14px !important; }
   .consultants-reference .page-title-unique { font-size: 27px; }
   .consultants-reference .page-subtitle-unique { max-width: 78%; font-size: 11px; }
   .cr-banner-photo { opacity: .55; background-position: 65% center; }
   .cr-banner-note { display: none; }
-  .consultants-reference .search-section-unique { width: 100%; margin: -27px 0 10px; }
+  .consultants-reference .search-section-unique { width: 100%; margin: -12px 0 10px; }
   .consultants-reference .directory-filter-pills-unique { margin: 0 0 16px; gap: 6px; }
   .consultants-reference .directory-filter-pills-unique button { padding: 9px 14px; font-size: 13px; }
   .cr-card.cr-featured { grid-template-columns: 78px minmax(0,1fr); gap: 14px; padding: 16px; }

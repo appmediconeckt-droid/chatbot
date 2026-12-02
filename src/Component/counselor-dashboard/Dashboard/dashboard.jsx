@@ -894,7 +894,7 @@ export default function CounselorDashboard() {
 
         {activeTab === "profile" && (
           <div hidden={activeTab !== "profile"} className="couns-tab-content">
-            <CounselorProfile />
+            <CounselorProfile currentName={counselorData?.name} currentPhoto={counselorData?.profilePhoto} />
           </div>
         )}
 
@@ -902,6 +902,8 @@ export default function CounselorDashboard() {
           <div hidden={activeTab !== "settings"} className="couns-tab-content">
             <AccountSettings
               role="counsellor"
+              currentName={counselorData?.name}
+              currentPhoto={counselorData?.profilePhoto}
               onOpenProfile={() => handleTabChange("profile")}
             />
           </div>

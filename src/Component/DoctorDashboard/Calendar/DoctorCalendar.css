@@ -1793,7 +1793,11 @@ i.empty {
   grid-template-columns: repeat(3, minmax(0, 1fr)) 38px;
 }
 
-.calendar-remove-range-btn {
+.calendar-multi-range-row .calendar-remove-range-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   align-self: end;
   background: #fee2e2;
   border: 1px solid #fecaca;
@@ -1801,6 +1805,17 @@ i.empty {
   color: #dc2626;
   height: 42px;
   width: 38px;
+  min-width: 38px;
+  padding: 0;
+  line-height: 1;
+}
+
+.calendar-multi-range-row .calendar-remove-range-btn > i {
+  position: static;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+  transform: none;
 }
 
 .calendar-remove-range-btn:disabled {
@@ -2026,3 +2041,35 @@ i.empty {
     width: 100%;
   }
 }
+
+/* Identify weekly and date-specific schedules wherever they overlap. */
+.portal-day-cell .calendar-source-label { display:flex; flex-wrap:wrap; gap:3px; padding:3px 4px; font-size:10px; line-height:1.2; }
+.calendar-source-label span { white-space:nowrap; }
+.calendar-cross-schedules { margin:16px 0; padding:12px; border:1px solid #d9e5f6; border-radius:10px; background:#f5f9ff; }
+.calendar-cross-schedules h4 { margin:0 0 8px; font-size:13px; font-weight:700; }
+.calendar-cross-schedules p, .calendar-cross-schedules small { margin:0; color:#526478; font-size:12px; }
+.calendar-cross-date { display:flex; flex-direction:column; gap:3px; padding:7px 0; border-top:1px solid #e2eaf5; font-size:12px; overflow-wrap:anywhere; }
+.calendar-range-source { color:#526478; font-size:11px; white-space:nowrap; }
+
+.calendar-cross-warning { margin:10px 0; padding:10px 12px; border:1px solid #e6b84a; border-radius:8px; background:#fff8e7; color:#765000; font-size:13px; overflow-wrap:anywhere; }
+
+.calendar-modal-range-list .calendar-weekly-range,
+.calendar-portal .calendar-summary-range {
+  grid-template-columns: 18px minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  min-width: 0;
+}
+.calendar-weekly-range > span, .calendar-summary-range > span { min-width: 0; overflow-wrap: anywhere; }
+.calendar-weekly-label, .calendar-range-source { white-space: nowrap; font-size: 12px; text-align: right; }
+@media (max-width: 420px) {
+  .calendar-modal-range-list .calendar-weekly-range, .calendar-portal .calendar-summary-range { gap: 5px; padding: 10px 8px; font-size: 13px; }
+  .calendar-weekly-label, .calendar-range-source { font-size: 11px; }
+}
+
+/* Keep the date above its availability labels in every calendar cell. */
+.calendar-portal .portal-day-cell { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px; }
+.calendar-portal .portal-day-cell > span:first-child { display:block; line-height:1.25; flex:none; }
+.calendar-portal .portal-day-cell > .calendar-source-label,
+.calendar-portal .portal-day-cell > .unavailable-label,
+.calendar-portal .portal-day-cell > small { position:static; max-width:100%; margin:0; }
+.calendar-portal .portal-day-cell > .calendar-source-label { width:auto; text-align:left; }
+.calendar-portal .portal-day-cell > small { white-space:normal; overflow-wrap:anywhere; }

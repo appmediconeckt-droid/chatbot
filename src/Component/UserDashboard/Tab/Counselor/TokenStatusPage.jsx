@@ -378,6 +378,13 @@ const TokenStatusPage = () => {
 
         {/* RIGHT SIDE - LIVE TOKEN DETAILS */}
         <div className="token-detail-panel">
+          {!selectedItem && (isLoading || error || appointments.length === 0) && (
+            <div className="token-detail-placeholder" role="status">
+              <span className="token-detail-placeholder-icon" aria-hidden="true"><TokenTicketIcon /></span>
+              <h3><PortalText text={isLoading ? "Loading token status" : error ? "Token status unavailable" : "No active token yet"} /></h3>
+              <p><PortalText text={isLoading ? "Please wait while we check your appointments." : error ? "We could not load your token details. Please retry." : "Your token and live queue details will appear here when you have an active doctor appointment."} /></p>
+            </div>
+          )}
           {!isLoading &&
             !error &&
             !selectedItem &&

@@ -938,9 +938,28 @@
 }
 
 .counselor-profile-container__consultation-item {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.counselor-profile-container__consultation-item > .counselor-profile-container__remove-btn,
+.counselor-profile-container__language-item > .counselor-profile-container__remove-btn {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 1;
+  padding: 0;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+}
+
+.counselor-profile-container__consultation-list,
+.counselor-profile-container__languages-list {
+  gap: 14px;
+  padding: 8px 8px 0 0;
 }
 
 .counselor-profile-container__consultation-tag {
@@ -2029,11 +2048,17 @@
 }
 
 .counselor-profile-container__modal-close {
+    box-sizing: border-box;
     width: 32px;
     height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    flex: 0 0 32px;
+    padding: 0;
     border: none;
     background: none;
     font-size: 20px;
+    line-height: 1;
     cursor: pointer;
     color: #666;
     display: flex;

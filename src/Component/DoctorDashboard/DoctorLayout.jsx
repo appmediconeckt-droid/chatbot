@@ -16,7 +16,9 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./DoctorLayout.css";
 import "./doctorCards.css";
+import "./doctorMobileFilters.css";
 import DoctorIncomingCalls from "./DoctorIncomingCalls";
+import NotificationCenter from "../common/Notifications/NotificationCenter";
 
 export default function DoctorLayout() {
   const { lang, setLang, t } = useDoctorTranslation();
@@ -111,10 +113,10 @@ export default function DoctorLayout() {
         <div className="doctor-sidebar-footer"><div className="doctor-sidebar-language"><LanguageSelector lang={lang} setLang={setLang} t={t} /></div>
           <NavLink to="/doctorprofile" className="doctor-nav-link"><i className="fa-solid fa-user-doctor" aria-hidden="true" /><PortalText text={" My Profile"} /></NavLink>
           <NavLink to="/setting" className="doctor-nav-link"><i className="fa-solid fa-gear" aria-hidden="true" /><PortalText text={" Settings"} /></NavLink>
+        </div>
           <button type="button" className="doctor-nav-link doctor-logout-button" onClick={() => setShowLogoutConfirm(true)} disabled={loggingOut} aria-haspopup="dialog">
             <FaSignOutAlt aria-hidden="true" /><span><PortalText text={"Logout"} /></span>
           </button>
-        </div>
       </aside>
       <dialog ref={logoutDialog} className="doctor-logout-dialog" aria-labelledby="doctor-logout-title" aria-describedby="doctor-logout-description"
         onCancel={(event) => { event.preventDefault(); if (!loggingOut) setShowLogoutConfirm(false); }}
@@ -140,9 +142,9 @@ export default function DoctorLayout() {
         <header className="doctor-topbar">
           <PortalElement as="button" className="doctor-menu-toggle" aria-label="Toggle doctor navigation" aria-controls="doctor-sidebar" aria-expanded={open} onClick={() => setOpen(!open)}><i className="fa-solid fa-bars" aria-hidden="true" /></PortalElement>
           <span className="doctor-topbar-title"><PortalText text={"Doctor Portal"} /></span>
-          <div className="doctor-topbar-actions"><PortalElement as={Link} to="/doctor-notifications" aria-label="Notifications"><i className="fa-solid fa-bell" aria-hidden="true" /></PortalElement><Link to="/doctorprofile">{doctorName}</Link></div>
+          <div className="doctor-topbar-actions"><NotificationCenter role="doctor" onViewAll={() => navigate("/doctor-notifications")} /><Link to="/doctorprofile">{doctorName}</Link></div>
         </header>
-        <main className="doctor-page-content" data-card-theme={['/appointmentlist', '/walkinappointment'].includes(location.pathname.replace(/\/$/, '')) ? 'original' : 'shared'}><Outlet /></main>
+        <main className="doctor-page-content" data-card-theme={['/appointmentlist', '/walkinappointment'].includes(location.pathname.replace(/\/$/, '')) ? 'original' : 'shared'}><Outlet context={{ requestLogout: () => setShowLogoutConfirm(true) }} /></main>
       </div>
     </div></PortalLanguageScope.Provider>
   );

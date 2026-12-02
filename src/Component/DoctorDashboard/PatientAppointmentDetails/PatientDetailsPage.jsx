@@ -8,8 +8,9 @@ import { filterPatients, dateKey } from "./patientFilters.js";
 import React, { useEffect, useRef, useState } from "react";
 import { useDoctorUser } from "../doctorApi.js";
 import axios from "../../../axiosConfig.js";
-import { User, Phone, Calendar, Clock, Heart, Pill, Stethoscope, ChevronLeft, ChevronRight, RefreshCw, FileText, Download, Users, UserPlus, ClipboardList, TrendingUp, X } from "lucide-react";
+import { User, Phone, Calendar, Clock, Heart, Pill, Stethoscope, ChevronLeft, ChevronRight, RefreshCw, FileText, Download, Users, UserPlus, ClipboardList, X } from "lucide-react";
 import "./PatientDetailsPage.css";
+import { downloadDirectoryCsv, patientExportColumns } from '../../../utils/directoryExport.js';
 import PatientPagination from "./PatientPagination.jsx";
 import { patientCardDetails, appointmentDoctorName, appointmentVitals, isPatientDirectoryRecord, appointmentVisitDetails } from "./patientRecordDetails.js";
 import { VitalsSummary } from '../../Receptionist/PatientVitals.jsx';
@@ -28,29 +29,18 @@ export default function PatientDetailsPage() {
   const [patients, setPatients] = useState([]);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
-  const [showAddPatientModal, setShowAddPatientModal] = useState(false);
   const [patientPage, setPatientPage] = useState(1);
   const [recordPage, setRecordPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  const pageSize = 10;
+  const [patientPageSize, setPatientPageSize] = useState(10);
+  const [recordPageSize, setRecordPageSize] = useState(10);
 
   // ===== Filter & Sort States =====
   const [genderFilter, setGenderFilter] = useState("All");
   const [bloodGroupFilter, setBloodGroupFilter] = useState("All");
-  const [ageFilter, setAgeFilter] = useState("All");
-  const [lastVisitFilter, setLastVisitFilter] = useState("All");
+  const [visitDateFilter, setVisitDateFilter] = useState("");
   const [sortBy, setSortBy] = useState("Newest First");
-
-  const [newPatient, setNewPatient] = useState({
-    name: "",
-    age: "",
-    gender: "Male",
-    phone: "",
-    bloodGroup: "",
-    doctor: "",
-    lastVisit: new Date().toISOString().split("T")[0],
-  });
 
   const getStoredAuthUser = () => {
     try {
@@ -233,24 +223,32 @@ export default function PatientDetailsPage() {
     setSelectedRecord(previous => previous ? updated.records.find(record => record.id === previous.id) || null : null);
   }, [patients, selectedPatient]);
 
-  const filteredPatients = filterPatients(patients, { search, genderFilter, bloodGroupFilter, ageFilter, lastVisitFilter, sortBy });
+  const filteredPatients = filterPatients(patients, { search, genderFilter, bloodGroupFilter, visitDateFilter, sortBy });
+  const handleExportPatients = () => {
+    if (status !== 'succeeded' || refreshing || !filteredPatients.length) return;
+    try {
+      downloadDirectoryCsv(filteredPatients, patientExportColumns, 'patients');
+    } catch {
+      alert(translateUi('Unable to export patients. Please try again.'));
+    }
+  };
 
-  const patientTotalPages = Math.max(1, Math.ceil(filteredPatients.length / pageSize));
+  const patientTotalPages = Math.max(1, Math.ceil(filteredPatients.length / patientPageSize));
   const safePatientPage = Math.min(patientPage, patientTotalPages);
-  const patientFirstIndex = filteredPatients.length ? (safePatientPage - 1) * pageSize : 0;
-  const paginatedPatients = filteredPatients.slice(patientFirstIndex, patientFirstIndex + pageSize);
-  const patientLastIndex = Math.min(patientFirstIndex + pageSize, filteredPatients.length);
+  const patientFirstIndex = filteredPatients.length ? (safePatientPage - 1) * patientPageSize : 0;
+  const paginatedPatients = filteredPatients.slice(patientFirstIndex, patientFirstIndex + patientPageSize);
+  const patientLastIndex = Math.min(patientFirstIndex + patientPageSize, filteredPatients.length);
   const selectedRecords = selectedPatient?.records || [];
-  const recordTotalPages = Math.max(1, Math.ceil(selectedRecords.length / pageSize));
+  const recordTotalPages = Math.max(1, Math.ceil(selectedRecords.length / recordPageSize));
   const safeRecordPage = Math.min(recordPage, recordTotalPages);
-  const recordFirstIndex = selectedRecords.length ? (safeRecordPage - 1) * pageSize : 0;
-  const paginatedRecords = selectedRecords.slice(recordFirstIndex, recordFirstIndex + pageSize);
-  const recordLastIndex = Math.min(recordFirstIndex + pageSize, selectedRecords.length);
+  const recordFirstIndex = selectedRecords.length ? (safeRecordPage - 1) * recordPageSize : 0;
+  const paginatedRecords = selectedRecords.slice(recordFirstIndex, recordFirstIndex + recordPageSize);
+  const recordLastIndex = Math.min(recordFirstIndex + recordPageSize, selectedRecords.length);
 
   // Reset pagination when search OR any filter changes
   useEffect(() => {
     setPatientPage(1);
-  }, [search, genderFilter, bloodGroupFilter, ageFilter, lastVisitFilter, sortBy]);
+  }, [search, genderFilter, bloodGroupFilter, visitDateFilter, sortBy]);
 
   useEffect(() => {
     if (patientPage > patientTotalPages) setPatientPage(patientTotalPages);
@@ -300,63 +298,12 @@ export default function PatientDetailsPage() {
     }
   };
 
-  const updateNewPatient = (field, value) => {
-    setNewPatient((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleAddPatient = (event) => {
-    event.preventDefault();
-    const visitDate = formatDate(newPatient.lastVisit);
-    const patient = {
-      id: `local-${Date.now()}`,
-      name: newPatient.name || "New Patient",
-      age: newPatient.age || "N/A",
-      gender: newPatient.gender || "N/A",
-      phone: newPatient.phone || "N/A",
-      bloodGroup: newPatient.bloodGroup || "N/A",
-      lastVisit: visitDate,
-      lastVisitKey: newPatient.lastVisit,
-      records: [
-        {
-          id: `record-${Date.now()}`,
-          date: visitDate,
-          dateKey: newPatient.lastVisit,
-          timestamp: Date.parse(newPatient.lastVisit),
-          time: "N/A",
-          bp: "N/A",
-          pulse: "N/A",
-          temperature: "N/A",
-          problem: "New patient registration",
-          diagnosis: "N/A",
-          tablets: "N/A",
-          days: "N/A",
-          doctor: newPatient.doctor || appointmentDoctorName({}, authUser || getStoredAuthUser()),
-          prescription: "N/A",
-          followUp: "N/A",
-        },
-      ],
-    };
-
-    setPatients((prev) => [patient, ...prev]);
-    setShowAddPatientModal(false);
-    setNewPatient({
-      name: "",
-      age: "",
-      gender: "Male",
-      phone: "",
-      bloodGroup: "",
-      doctor: "",
-      lastVisit: new Date().toISOString().split("T")[0],
-    });
-  };
-
   // ===== Clear all filters =====
   const clearAllFilters = () => {
     setSearch("");
     setGenderFilter("All");
     setBloodGroupFilter("All");
-    setAgeFilter("All");
-    setLastVisitFilter("All");
+    setVisitDateFilter("");
     setSortBy("Newest First");
   };
 
@@ -364,8 +311,7 @@ export default function PatientDetailsPage() {
     search !== "" ||
     genderFilter !== "All" ||
     bloodGroupFilter !== "All" ||
-    ageFilter !== "All" ||
-    lastVisitFilter !== "All" ||
+    visitDateFilter !== "" ||
     sortBy !== "Newest First";
 
   return (
@@ -377,13 +323,12 @@ export default function PatientDetailsPage() {
               <h2 className="pd-title"><PortalText text={"Patients Medical Records"} /></h2>
               <p className="pd-subtitle"><PortalText text={"Comprehensive patient history and visit details"} /></p>
             </div>
-            <div className="pd-header-actions"><button type="button" className="pd-refresh-btn" disabled={refreshing} onClick={() => setRefreshKey(value => value + 1)}><RefreshCw size={16} />{refreshing ? <PortalText text={"Refreshing..."} /> : <PortalText text={"Refresh"} />}</button><button type="button" className="pd-add-patient-btn" onClick={() => setShowAddPatientModal(true)}><UserPlus size={16} /><PortalText text={"Add Patient"} /></button></div>
+            <div className="pd-header-actions"><button type="button" className="pd-refresh-btn" disabled={refreshing} onClick={() => setRefreshKey(value => value + 1)}><RefreshCw size={16} />{refreshing ? <PortalText text={"Refreshing..."} /> : <PortalText text={"Refresh"} />}</button><button type="button" className="pd-refresh-btn" onClick={handleExportPatients} disabled={status !== 'succeeded' || refreshing || filteredPatients.length === 0}><Download size={16} /><PortalText text="Export" /></button></div>
           </div>
 
           <div className="pd-stats-strip">
-            <div className="pd-stat-tile active">
+            <div className="pd-stat-tile">
               <div className="pd-stat-icon teal"><Users size={22} /></div>
-              <span className="pd-stat-trend"><TrendingUp size={12} /> 12%</span>
               <small><PortalText text={"Total Patients"} /></small>
               <strong>{patients.length || 0}</strong>
             </div>
@@ -455,32 +400,16 @@ export default function PatientDetailsPage() {
                   <PortalElement as="option" value="AB-"><PortalText text={"AB-"} /></PortalElement>
                 </PortalElement>
 
-                <PortalElement as="select"
-                  className="pd-filter-select"
-                  value={ageFilter}
-                  onChange={(e) => setAgeFilter(e.target.value)}
-                  aria-label="Filter by age"
-                >
-                  <PortalElement as="option" value="All"><PortalText text={"Age: All"} /></PortalElement>
-                  <PortalElement as="option" value="0-18">0 - 18</PortalElement>
-                  <PortalElement as="option" value="19-35">19 - 35</PortalElement>
-                  <PortalElement as="option" value="36-50">36 - 50</PortalElement>
-                  <PortalElement as="option" value="51-64">51 - 65</PortalElement>
-                  <PortalElement as="option" value="65+">65+</PortalElement>
-                </PortalElement>
-
-                <PortalElement as="select"
-                  className="pd-filter-select"
-                  value={lastVisitFilter}
-                  onChange={(e) => setLastVisitFilter(e.target.value)}
-                  aria-label="Filter by last visit"
-                >
-                  <PortalElement as="option" value="All"><PortalText text={"Last Visit: All"} /></PortalElement>
-                  <PortalElement as="option" value="Today"><PortalText text={"Today"} /></PortalElement>
-                  <PortalElement as="option" value="This Week"><PortalText text={"This Week"} /></PortalElement>
-                  <PortalElement as="option" value="This Month"><PortalText text={"This Month"} /></PortalElement>
-                  <PortalElement as="option" value="Last 3 Months"><PortalText text={"Last 3 Months"} /></PortalElement>
-                </PortalElement>
+                <label className="pd-visit-date-filter">
+                  <PortalText text="Last visit date" />
+                  <PortalElement as="input"
+                    type="date"
+                    className="pd-filter-select"
+                    value={visitDateFilter}
+                    onChange={(e) => setVisitDateFilter(e.target.value)}
+                    aria-label="Filter by last visit date"
+                  />
+                </label>
 
                 {hasActiveFilters && (
                   <PortalElement as="button"
@@ -543,59 +472,40 @@ export default function PatientDetailsPage() {
               </div>
             ) : (
               <>
-                <div className="pd-patient-grid">
-                  {paginatedPatients.map((patient) => (
-                    <div
-                      key={patient.id}
-                      className="pd-patient-card"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handlePatientClick(patient)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          handlePatientClick(patient);
-                        }
-                      }}
-                    >
-                      <div className="pd-patient-header">
-                        <div className="pd-patient-avatar">
-                          {<PatientProfileImage patient={patient} fallback={patient.name.charAt(0)} />}
-                        </div>
-                        <div className="pd-patient-info">
-                          <h4 className="pd-patient-name">{patient.name}</h4>
-                          <div className="pd-patient-meta">
-                            <span className="pd-patient-age"><span>{patient.age === "N/A" ? <PortalText text={"Age not provided"} /> : <PortalTemplate text={"{0} years"} values={[patient.age]} />}</span><span>{patient.gender === "N/A" ? <PortalText text={"Gender not provided"} /> : patient.gender}</span></span>
-                            {patient.bloodGroup && patient.bloodGroup !== "N/A" && (
-                              <PortalElement as="span" className="pd-patient-blood" title="Blood group">{patient.bloodGroup}</PortalElement>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="pd-patient-contact">
-                        <Phone size={14} />
-                        <span>{patient.phone}</span>
-                      </div>
-                      <div className="pd-patient-footer">
-                        <div className="pd-patient-last-visit">
-                          <span><Calendar size={14} /><PortalText text="Last visit" /></span>
-                          <strong>{patient.lastVisit}</strong>
-                        </div>
-                        <div className="pd-patient-doctor">
-                          <span><Stethoscope size={14} /><PortalText text={"Doctor"} /></span>
-                          <strong>{patient.records[0]?.doctor || appointmentDoctorName({}, authUser || getStoredAuthUser())}</strong>
-                        </div>
-                      </div>
-                      <div className="pd-patient-card-action">
-                        <span className="pd-record-count">
-                          {patient.records.length} {patient.records.length === 1 ? <PortalText text={"Visit"} /> : <PortalText text={"Visits"} />}
-                        </span>
-                        <span className="pd-patient-view-records"><PortalText text="View visits" /><ChevronRight size={16} /></span>
-                      </div>
-                    </div>
-                  ))}
+                <div className="pd-directory-table-scroll" role="region" aria-label={translateUi("Patients Directory")} tabIndex={0}>
+                  <table className="pd-directory-table">
+                    <thead>
+                      <tr>
+                        {["Patient", "Age", "Gender", "Blood Group", "Last visit", "Doctor", "Visits", "Action"].map(label => (
+                          <th scope="col" key={label}><PortalText text={label} /></th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedPatients.map(patient => (
+                        <tr key={patient.id}>
+                          <td>
+                            <div className="pd-directory-patient">
+                              <div className="pd-directory-avatar"><PatientProfileImage patient={patient} fallback={patient.name.charAt(0)} /></div>
+                              <div className="pd-directory-identity">
+                                <button type="button" className="pd-directory-name" onClick={() => handlePatientClick(patient)}>{patient.name}</button>
+                                <span className="pd-directory-phone">{patient.phone}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td>{patient.age === "N/A" ? <PortalText text="Age not provided" /> : <PortalTemplate text="{0} years" values={[patient.age]} />}</td>
+                          <td>{patient.gender === "N/A" ? <PortalText text="Gender not provided" /> : <PortalText text={patient.gender} />}</td>
+                          <td>{patient.bloodGroup || "N/A"}</td>
+                          <td>{patient.lastVisit}</td>
+                          <td>{patient.records[0]?.doctor || appointmentDoctorName({}, authUser || getStoredAuthUser())}</td>
+                          <td>{patient.records.length}</td>
+                          <td><button type="button" className="pd-directory-view" onClick={() => handlePatientClick(patient)}><PortalText text="View visits" /><ChevronRight size={16} /></button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <PatientPagination page={safePatientPage} totalPages={patientTotalPages} total={filteredPatients.length} first={patientFirstIndex} last={patientLastIndex} label="patients" onChange={setPatientPage} />
+                <PatientPagination page={safePatientPage} totalPages={patientTotalPages} total={filteredPatients.length} first={patientFirstIndex} last={patientLastIndex} label="patients" onChange={setPatientPage} pageSize={patientPageSize} onPageSizeChange={size => { setPatientPageSize(size); setPatientPage(1); }} />
               </>
             )}
           </div>
@@ -677,7 +587,7 @@ export default function PatientDetailsPage() {
                     ))}
                   </tbody>
                 </table>
-                <PatientPagination page={safeRecordPage} totalPages={recordTotalPages} total={selectedRecords.length} first={recordFirstIndex} last={recordLastIndex} label="visits" onChange={setRecordPage} />
+                <PatientPagination page={safeRecordPage} totalPages={recordTotalPages} total={selectedRecords.length} first={recordFirstIndex} last={recordLastIndex} label="visits" onChange={setRecordPage} pageSize={recordPageSize} onPageSizeChange={size => { setRecordPageSize(size); setRecordPage(1); }} />
               </div>
             )}
           </div>
@@ -830,57 +740,7 @@ export default function PatientDetailsPage() {
         )}
       </div>
 
-      {showAddPatientModal && (
-        <div className="pd-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setShowAddPatientModal(false)}>
-          <form className="pd-add-patient-modal" onSubmit={handleAddPatient} onClick={(event) => event.stopPropagation()}>
-            <div className="pd-modal-header">
-              <div>
-                <h3><PortalText text={"Add Patient"} /></h3>
-                <p><PortalText text={"Create a patient profile for the doctor portal."} /></p>
-              </div>
-              <PortalElement as="button" type="button" onClick={() => setShowAddPatientModal(false)} aria-label="Close">
-                <i className="fa-solid fa-xmark"></i>
-              </PortalElement>
-            </div>
 
-            <div className="pd-add-form-grid">
-              <label><PortalText text={"Patient Name"} /><PortalElement as="input" required value={newPatient.name} onChange={(event) => updateNewPatient("name", event.target.value)} placeholder="Robert Chen" />
-              </label>
-              <label><PortalText text={"Phone No"} /><input value={newPatient.phone} onChange={(event) => updateNewPatient("phone", event.target.value)} placeholder="+1 (555) 019-2834" />
-              </label>
-              <label><PortalText text={"Age"} /><input type="number" min="0" value={newPatient.age} onChange={(event) => updateNewPatient("age", event.target.value)} placeholder="54" />
-              </label>
-              <label><PortalText text={"Gender"} /><select value={newPatient.gender} onChange={(event) => updateNewPatient("gender", event.target.value)}>
-                  <PortalElement as="option" value={"Male"}><PortalText text={"Male"} /></PortalElement>
-                  <PortalElement as="option" value={"Female"}><PortalText text={"Female"} /></PortalElement>
-                  <PortalElement as="option" value={"Other"}><PortalText text={"Other"} /></PortalElement>
-                </select>
-              </label>
-              <label><PortalText text={"Blood Group"} /><select value={newPatient.bloodGroup} onChange={(event) => updateNewPatient("bloodGroup", event.target.value)}>
-                  <PortalElement as="option" value=""><PortalText text={"Select blood group"} /></PortalElement>
-                  <PortalElement as="option" value={"O+"}><PortalText text={"O+"} /></PortalElement>
-                  <PortalElement as="option" value={"O-"}><PortalText text={"O-"} /></PortalElement>
-                  <PortalElement as="option" value={"A+"}><PortalText text={"A+"} /></PortalElement>
-                  <PortalElement as="option" value={"A-"}><PortalText text={"A-"} /></PortalElement>
-                  <PortalElement as="option" value={"B+"}><PortalText text={"B+"} /></PortalElement>
-                  <PortalElement as="option" value={"B-"}><PortalText text={"B-"} /></PortalElement>
-                  <PortalElement as="option" value={"AB+"}><PortalText text={"AB+"} /></PortalElement>
-                  <PortalElement as="option" value={"AB-"}><PortalText text={"AB-"} /></PortalElement>
-                </select>
-              </label>
-              <label><PortalText text={"Doctor"} /><PortalElement as="input" value={newPatient.doctor} onChange={(event) => updateNewPatient("doctor", event.target.value)} placeholder="Doctor name" />
-              </label>
-              <label className="pd-wide-field"><PortalText text={"Last Visit"} /><input type="date" value={newPatient.lastVisit} onChange={(event) => updateNewPatient("lastVisit", event.target.value)} />
-              </label>
-            </div>
-
-            <div className="pd-modal-actions">
-              <button type="button" className="pd-modal-cancel" onClick={() => setShowAddPatientModal(false)}><PortalText text={"Cancel"} /></button>
-              <button type="submit" className="pd-modal-save"><PortalText text={"Add Patient"} /></button>
-            </div>
-          </form>
-        </div>
-      )}
     </div>
   );
 }

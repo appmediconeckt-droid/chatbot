@@ -4,8 +4,12 @@ export const todayAppointmentDate = () => new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
 }).format(new Date());
 
-export function getAppointmentListSummary(appointments, selectedDate) {
-  const records = appointments.filter((record) => !selectedDate || record.rawDate === selectedDate);
+export function matchesAppointmentDate(rawDate, startDate, endDate = startDate) {
+  return !startDate || Boolean(rawDate && rawDate >= startDate && rawDate <= (endDate || startDate));
+}
+
+export function getAppointmentListSummary(appointments, selectedDate, endDate = selectedDate) {
+  const records = appointments.filter((record) => matchesAppointmentDate(record.rawDate, selectedDate, endDate));
   const online = records.filter((record) => record.appointmentType === "online").length;
   const walkin = records.filter((record) => record.appointmentType === "walkin").length;
   const durations = records.filter((record) => record.status === "Completed" && record.consultationDurationMs > 0)

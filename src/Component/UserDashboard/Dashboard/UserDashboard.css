@@ -106,6 +106,7 @@
        than an ugly gap. */
     gap: 0;
   }
+  .ud-sidebar-content > .ud-sidebar-item.ud-logout { position: sticky; bottom: -20px; z-index: 2; flex-shrink: 0; background: #fff; }
 
   /* Sidebar profile card */
   .ud-sidebar-header {

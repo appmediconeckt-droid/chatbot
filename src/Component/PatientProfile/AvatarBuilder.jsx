@@ -968,7 +968,7 @@ const AvatarBuilder = ({ userName, onSelect, onClose }) => {
       <div className={`ab-modal ${cameraActive ? "camera-active" : ""}`} onClick={e => e.stopPropagation()}>
 
         <div className="ab-header">
-          <h4>{phase === "capture" && cameraActive ? "Take Selfie" : "Choose Avatar"}</h4>
+          <h4>{phase === "capture" && cameraActive ? "Take Selfie" : "Update Avatar"}</h4>
           <button className="ab-close" onClick={handleClose}>×</button>
         </div>
 

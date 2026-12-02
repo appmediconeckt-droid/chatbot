@@ -3513,7 +3513,7 @@ import { isProfessionalRole } from "../../../../authtication/authSession.js";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { FaEllipsisV, FaPaperPlane, FaPhoneAlt, FaSpinner, FaTrashAlt, FaVideo, FaCamera, FaPrescriptionBottleAlt, FaPlus } from "react-icons/fa";
+import { FaEllipsisV, FaPaperPlane, FaPaperclip, FaPhoneAlt, FaSpinner, FaTrashAlt, FaVideo, FaCamera, FaPrescriptionBottleAlt, FaPlus, FaSearch, FaTimes } from "react-icons/fa";
 import "./SMSInput.css";
 import { API_BASE_URL } from "../../../../axiosConfig";
 import socketService from "../../../../services/socketService";
@@ -3588,6 +3588,11 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
   const [cameraStream, setCameraStream] = useState(null);
   const [showCameraPreview, setShowCameraPreview] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const [showChatSearch, setShowChatSearch] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
+  const [blockedByUser, setBlockedByUser] = useState(false);
+  const [blockedByCounselor, setBlockedByCounselor] = useState(false);
+  const chatBlocked = blockedByUser || blockedByCounselor;
   const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
   const [signatureDataUrl, setSignatureDataUrl] = useState("");
   const [signatureMode, setSignatureMode] = useState("draw");
@@ -3775,6 +3780,10 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
 
   const selectedUser = embeddedUser || location.state?.selectedUser;
   const chatId = embeddedChatId || location.state?.chatId;
+  useEffect(() => {
+    setShowChatSearch(false);
+    setChatSearch("");
+  }, [chatId, embeddedUser?.id, embeddedUser?._id]);
   const selectedUserPresence = getPresence(selectedUser || {});
   const [remotePresence, setRemotePresence] = useState({
     isOnline: selectedUserPresence.isOnline,
@@ -4048,6 +4057,8 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
       
       if (response.data && response.data.messages) {
         if (response.data.chatStatus) setChatStatus(response.data.chatStatus);
+        setBlockedByUser(Boolean(response.data.blockedByUser));
+        setBlockedByCounselor(Boolean(response.data.blockedByCounselor));
         const transformedMessages = response.data.messages.map((msg, index) => ({
           id: msg._id || msg.id || msg.messageId || index,
           _id: msg._id || msg.id,
@@ -4130,6 +4141,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
   };
 
   const counselorOptionsMenuItems = [
+    { id: 'search-chat', label: lang?.startsWith('hi') ? 'चैट में खोजें' : 'Search in chat', icon: <FaSearch /> },
     ...(canPrescribe
       ? [{ id: 'prescription', label: 'Prescription', icon: <FaPrescriptionBottleAlt /> }]
       : []),
@@ -4138,12 +4150,17 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
 
   const handleOptionsMenuClick = (item) => {
     setShowOptions(false);
+    if (item.id === 'search-chat') {
+      setShowChatSearch(true);
+      return;
+    }
     if (item.id === 'prescription') {
       setShowPrescriptionModal(true);
       return;
     }
     if (item.id === 'clear-chat') {
       handleClearChat();
+
     }
   };
 
@@ -4461,7 +4478,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
   const handleSendMessage = async (e) => {
     e?.preventDefault?.();
     e?.stopPropagation?.();
-    if (!message.trim() || !selectedUser || isSending) return;
+    if (chatBlocked || !message.trim() || !selectedUser || isSending) return;
     const originalMessageText = message.trim();
     // Always persist and transmit exactly what the counselor typed.
     const messageText = originalMessageText;
@@ -4923,7 +4940,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
       }
     } catch (error) {
       console.error("Call initiation error:", error);
-      setCallError(error.response?.data?.message || error.message || "Failed to initiate call");
+      setCallError(error.response?.data?.error || error.response?.data?.message || error.message || "Failed to initiate call");
     } finally {
       setIsInitiatingCall(false);
       setInitiatingCallType(null);
@@ -5325,6 +5342,27 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
   }, [selectedUser, chatId, COUNSELOR_ID]);
 
   useEffect(() => {
+    if (!selectedUser || !COUNSELOR_ID) return;
+    const apiChatId = getChatIdForAPI();
+    if (!apiChatId) return;
+    let cancelled = false;
+    const syncBlockStatus = async () => {
+      try {
+        const token = localStorage.getItem("accessToken") || localStorage.getItem("token");
+        const response = await axios.get(`${API_BASE_URL}/api/chat/chat/${apiChatId}/block`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!cancelled) {
+          setBlockedByUser(Boolean(response.data.blockedByUser));
+          setBlockedByCounselor(Boolean(response.data.blockedByCounselor));
+        }
+      } catch (error) {
+        console.error("Unable to refresh chat block status:", error);
+      }
+    };
+    const unsubscribe = subscribeSocketRefresh(syncBlockStatus, ["chats:updated"], { pollWhileConnected: true });
+    return () => { cancelled = true; unsubscribe(); };
+  }, [selectedUser, chatId, COUNSELOR_ID]);
+
+  useEffect(() => {
     const handleClickOutside = (event) => {
       if (optionsRef.current && !optionsRef.current.contains(event.target)) {
         setShowOptions(false);
@@ -5359,6 +5397,8 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
         );
 
         if (cancelled || !response.data?.messages) return;
+        setBlockedByUser(Boolean(response.data.blockedByUser));
+        setBlockedByCounselor(Boolean(response.data.blockedByCounselor));
         if (response.data.chatStatus) setChatStatus(response.data.chatStatus);
 
         const transformedMessages = response.data.messages.map((msg, index) => ({
@@ -5409,7 +5449,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
       }
     };
 
-    const stopRefresh = subscribeSocketRefresh(syncMessagesSilently, [], { initial: false });
+    const stopRefresh = subscribeSocketRefresh(syncMessagesSilently, ["chats:updated"], { initial: false });
     return () => {
       cancelled = true;
       stopRefresh();
@@ -5877,6 +5917,10 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
 
   // ─── Render ──────────────────────────────────────────────────────────
   const mergedTimeline = getMergedTimeline();
+  const searchTerm = chatSearch.trim().toLocaleLowerCase();
+  const visibleTimeline = searchTerm
+    ? mergedTimeline.filter((item) => String(item.text || "").toLocaleLowerCase().includes(searchTerm))
+    : mergedTimeline;
 
   return (
     <div className="smsinput-container">
@@ -5958,6 +6002,25 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
         </div>
       </div>
 
+      {showChatSearch && (
+        <div className="sms-chat-search" role="search">
+          <div className="sms-chat-search-input">
+          <FaSearch aria-hidden="true" />
+          <input
+            type="search"
+            value={chatSearch}
+            onChange={(event) => setChatSearch(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Escape') { setShowChatSearch(false); setChatSearch(''); } }}
+            placeholder={lang?.startsWith('hi') ? 'इस चैट में संदेश खोजें' : 'Search messages in this chat'}
+            aria-label={lang?.startsWith('hi') ? 'इस चैट में संदेश खोजें' : 'Search messages in this chat'}
+            autoFocus
+          />
+          </div>
+          {searchTerm && <span className="sms-chat-search-count" role="status">{visibleTimeline.length} {lang?.startsWith('hi') ? 'मिले' : 'found'}</span>}
+          <button type="button" onClick={() => { setShowChatSearch(false); setChatSearch(''); }} aria-label={lang?.startsWith('hi') ? 'खोज बंद करें' : 'Close search'}><FaTimes /></button>
+        </div>
+      )}
+
       {/* Error Banner */}
       {callError && (
         <div className="sms-call-error-banner">
@@ -5980,6 +6043,8 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
             <p>{error}</p>
             <button onClick={fetchMessagesFromAPI} className="retry-btn">{t("retry")}</button>
           </div>
+        ) : searchTerm && visibleTimeline.length === 0 ? (
+          <div className="sms-empty-messages" role="status"><p>{lang?.startsWith('hi') ? 'कोई संदेश नहीं मिला।' : 'No matching messages found.'}</p></div>
         ) : mergedTimeline.length === 0 ? (
           <div className="sms-empty-messages">
             <span className="empty-messages-icon">💬</span>
@@ -5987,13 +6052,15 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
             <p className="empty-messages-subtext">{t("start_conversation_hint")}</p>
           </div>
         ) : (
-          mergedTimeline.map((item, index) => (
+          visibleTimeline.map((item, index) => (
             <React.Fragment key={item.id || `item_${index}`}>
-              {getMessageDayKey(item) !== getMessageDayKey(mergedTimeline[index - 1]) && formatMessageDay(item) && (
+              {getMessageDayKey(item) !== getMessageDayKey(visibleTimeline[index - 1]) && formatMessageDay(item) && (
                 <div className="sms-chat-date-separator">{formatMessageDay(item)}</div>
               )}
               
-              {item.isCall ? (
+              {item.contentType === "SYSTEM" ? (
+                <div className="chat-system-message" role="note">{item.text}</div>
+              ) : item.isCall ? (
                 renderCallItem(item)
               ) : (
                 <div className={`smsinput-message ${item.sender === "me" ? "sent" : "received"}`}>
@@ -6042,6 +6109,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
       </div>
 
       {/* Input Form */}
+      {chatBlocked && <div role="status" className="call-error-banner">{blockedByCounselor ? "You blocked this chat." : "This chat is blocked by the user."}</div>}
       <div className="smsinput-form" role="group" aria-label={t("chat.typePlaceholder")}>
         <div className="smsinput-input-wrapper">
           {mentionQuery !== null && (
@@ -6084,25 +6152,24 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
           )}
           <input ref={fileInputRef} type="file" style={{ display: "none" }} onChange={handleFileSelected} />
           <input ref={cameraInputRef} type="file" capture="environment" style={{ display: "none" }} onChange={handleFileSelected} />
-          <button type="button" className="attach-btn" title={t("attach_file")} disabled={isSending} onClick={handleFileAttachClick}>📎</button>
-          <button type="button" className="camera-btn" title={t("take_photo")} disabled={isSending} onClick={handleCameraClick}>📷</button>
+          <button type="button" className="attach-btn" title={t("attach_file")} aria-label={t("attach_file")} disabled={isSending || chatBlocked} onClick={handleFileAttachClick}><FaPaperclip aria-hidden="true" /></button>
           <input
             type="text"
             ref={messageInputRef}
             className="smsinput-input"
-            placeholder={isSending ? t("sending") : t("chat.typePlaceholder")}
+            placeholder={chatBlocked ? "Messaging is blocked" : isSending ? t("sending") : t("chat.typePlaceholder")}
             value={message}
             onChange={(e) => {
               setMessage(e.target.value);
               updateMentionQuery(e.target.value, e.target.selectionStart);
             }}
             onKeyDown={handleInputKeyDown}
-            disabled={isSending}
+            disabled={isSending || chatBlocked}
           />
           <button
             type="button"
             className={`send-btn ${message.trim() && !isSending ? "active" : ""}`}
-            disabled={!message.trim() || isSending}
+            disabled={chatBlocked || !message.trim() || isSending}
             onClick={handleSendMessage}
             aria-label={isSending ? t("sending_message") : t("chat.sendMessage")}
             title={isSending ? t("sending") : t("chat.sendMessage")}

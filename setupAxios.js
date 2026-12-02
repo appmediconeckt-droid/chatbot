@@ -1,6 +1,7 @@
 import axios from "axios";
 import { API_BASE_URL } from './src/axiosConfig.js';
 import { recordSessionActivity, shareTokenRefresh } from './src/services/sessionActivity.js';
+import { clearBlockedSession } from './src/authtication/clearBlockedSession.js';
 
 
 // ✅ REQUEST INTERCEPTOR
@@ -35,6 +36,11 @@ axios.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     const requestUrl = originalRequest?.url || "";
+
+    if (error.response?.data?.code === "ACCOUNT_DEACTIVATED") {
+      clearBlockedSession();
+      return Promise.reject(error);
+    }
 
     // ✅ Exclude auth endpoints from refresh logic
     if (
@@ -118,13 +124,7 @@ axios.interceptors.response.use(
         return axios(originalRequest);
       } catch (err) {
         processQueue(err, null);
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("token");
-        localStorage.removeItem("refreshToken");
-        sessionStorage.clear();
-        if (typeof window !== "undefined") {
-          window.location.replace("/login");
-        }
+        clearBlockedSession();
         return Promise.reject(err);
       } finally {
         isRefreshing = false;

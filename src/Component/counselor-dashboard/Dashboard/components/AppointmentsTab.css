@@ -27,11 +27,16 @@
 .counselor-appointments-reference .stitch-date-filter { min-height: 36px; padding: 5px 10px; border: 1px solid #edf1fa; box-shadow: none; color: #5874ad; }
 .counselor-appointments-reference .stitch-date-input { width: 100px; font-size: 12px; color: #5874ad; }
 .counselor-appointments-reference .stitch-apt-filter-scroll { flex: 0 0 auto; min-width: 0; overflow-x: auto; }
+.counselor-appointments-reference .couns-status-filter { display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid #dce3ed; border-radius: 999px; background: #f2f5fd; color: #526478; font-size: 13px; }
+.counselor-appointments-reference .couns-status-filter select { box-sizing: border-box; height: 100%; min-height: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; min-width: 110px; }
+.counselor-appointments-reference .stitch-apt-toolbar .couns-status-filter,
+.counselor-appointments-reference .stitch-apt-toolbar .stitch-date-filter { box-sizing: border-box; height: 44px; min-height: 44px; max-height: 44px; }
+.counselor-appointments-reference .stitch-apt-toolbar .couns-status-filter select { box-sizing: border-box; height: 100%; min-height: 0; max-height: 100%; border: 0; background: transparent; }
 .counselor-appointments-reference .stitch-apt-filter-tabs { gap: 6px; }
 .counselor-appointments-reference .stitch-apt-filter-tab { min-height: 36px; min-width: 0; padding: 0 10px !important; gap: 6px; border: 1px solid #e8effc !important; font-size: 12px; color: #5870a8; background: #fff; }
 .counselor-appointments-reference .stitch-apt-filter-tab svg { font-size: 11px; }
 .counselor-appointments-reference .stitch-apt-filter-tab[data-status=pending] svg { color: #db8200; }
-.counselor-appointments-reference .stitch-apt-filter-tab b { min-width: 18px; height: 18px; padding: 2px 5px; border-radius: 20px; font-size: 12px; background: #f0f4fc; }
+.counselor-appointments-reference .stitch-apt-filter-tab b { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; font-size: 12px; line-height: 1; text-align: center; background: #f0f4fc; }
 .counselor-appointments-reference .stitch-apt-filter-tab.active { color: #fff; background: linear-gradient(110deg,#087fff,#0057ca) !important; }
 .counselor-appointments-reference .stitch-apt-filter-tab.active b { color: #075bc4; background: #bedcff; }
 .counselor-appointments-reference .stitch-apt-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
@@ -62,7 +67,7 @@
 .apt-detail-eyebrow { display: block; margin-bottom: 6px; color: #6480b2; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
 .counselor-appointments-reference .apt-detail-dialog h2 { margin: 0; color: #151a45; font-size: 24px; line-height: 1.3; font-weight: 750; }
 .counselor-appointments-reference .apt-detail-close { position: static; display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; min-width: 40px; padding: 0; border: 1px solid #dce6f6; border-radius: 12px; background: #f1f5ff; color: #375589; cursor: pointer; opacity: 1; }
-.counselor-appointments-reference .apt-detail-close span { display: block; color: #375589; font: 30px/1 Arial,sans-serif; transform: translateY(-1px); }
+.counselor-appointments-reference .apt-detail-close svg { display: block; width: 16px; height: 16px; flex: none; color: #375589; fill: currentColor; }
 .counselor-appointments-reference .apt-detail-close:hover { background: #e3edff; border-color: #aac6f0; }
 .counselor-appointments-reference .apt-detail-close:focus-visible { outline: 3px solid #79a9ff; outline-offset: 3px; }
 .apt-detail-patient { display: flex; align-items: center; gap: 14px; padding: 22px 0; }
@@ -81,10 +86,18 @@
 .apt-detail-section h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: #253c66; font-size: 13px; font-weight: 650; }
 .apt-detail-section h4 svg { color: #647bba; }
 .apt-detail-section p { margin: 0; padding: 14px 16px; border: 1px solid #edf1f8; border-radius: 10px; color: #62799e; background: #fafcff; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.counselor-appointments-reference .apt-detail-dialog { width: min(640px, 100%); max-height: min(85dvh, 760px); padding: 26px; border-radius: 20px; }
+.counselor-appointments-reference .apt-detail-header { padding-bottom: 18px; }
+.counselor-appointments-reference .apt-detail-patient { margin: 20px 0; padding: 16px; border: 1px solid #e7edf8; border-radius: 14px; background: #f8faff; }
+.counselor-appointments-reference .apt-detail-patient h3 { line-height: 1.35; }
+.counselor-appointments-reference .apt-detail-schedule { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 18px; background: #fff; }
+.counselor-appointments-reference .apt-detail-schedule strong { display: block; line-height: 1.5; }
+.counselor-appointments-reference .apt-detail-section { margin-top: 18px; }
+.counselor-appointments-reference .apt-detail-section p { color: #435675; line-height: 1.6; }
 @media (max-width:540px) {
-  .counselor-appointments-reference .apt-detail-dialog { padding: 20px; border-radius: 18px; }
+  .counselor-appointments-reference .apt-detail-dialog { max-height: calc(100dvh - 32px); padding: 20px; border-radius: 18px; }
   .counselor-appointments-reference .apt-detail-dialog h2 { font-size: 21px; }
-  .apt-detail-schedule { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
+  .counselor-appointments-reference .apt-detail-schedule { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
   .apt-detail-patient { flex-wrap: wrap; gap: 10px; }
 }
 @media (max-width:850px) {
@@ -120,3 +133,36 @@
 }
 
 .counselor-appointments-reference .stitch-apt-avatar-img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: inherit; }
+
+/* Keep each appointment field in its own table column on all screen sizes. */
+.counselor-appointments-reference .couns-appointments-table-wrap { width:100%; min-width:0; max-height:min(65vh, 600px); overflow:auto; border:1px solid #e2e8f0; border-radius:12px; background:#fff; }
+.counselor-appointments-reference .couns-appointments-table { display:table; width:100%; min-width:950px; border-collapse:collapse; text-align:left; color:#334155; font-size:13px; }
+.counselor-appointments-reference .couns-appointments-table thead { display:table-header-group; }
+.counselor-appointments-reference .couns-appointments-table tbody { display:table-row-group; }
+.counselor-appointments-reference .couns-appointments-table tr { display:table-row; }
+.counselor-appointments-reference .couns-appointments-table th { position:sticky; top:0; z-index:1; display:table-cell; padding:14px; background:#f3f7ff; border-bottom:1px solid #e2e8f0; box-shadow:0 1px 0 #e2e8f0; color:#52658c; font-size:12px; font-weight:700; white-space:nowrap; }
+.counselor-appointments-reference .couns-appointments-pagination, .counselor-appointments-reference .couns-appointments-pagination > div, .counselor-appointments-reference .couns-appointments-pagination label { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.counselor-appointments-reference .couns-appointments-pagination { justify-content:space-between; gap:16px; padding:16px; color:#64748b; font-size:13px; }
+.counselor-appointments-reference .couns-appointments-pagination :is(button, select) { min-height:36px; border:1px solid #d6dde3; border-radius:7px; background:#fff; color:#334155; font:inherit; }
+.counselor-appointments-reference .couns-appointments-pagination select { padding:6px 10px; }
+.counselor-appointments-reference .couns-appointments-pagination button { display:inline-flex; align-items:center; justify-content:center; min-width:36px; padding:6px; font-size:20px; line-height:1; cursor:pointer; }
+.counselor-appointments-reference .couns-appointments-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+.counselor-appointments-reference .couns-appointments-pagination :is(button, select):focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+.counselor-appointments-reference .couns-appointments-table td { display:table-cell; padding:16px 14px; border-bottom:1px solid #edf1f8; vertical-align:top; }
+.counselor-appointments-reference .couns-appointments-table tbody tr:last-child td { border-bottom:0; }
+.counselor-appointments-reference .couns-table-patient { display:flex; align-items:center; gap:10px; min-width:190px; }
+.counselor-appointments-reference .couns-table-patient .stitch-apt-avatar { flex:0 0 40px; width:40px; height:40px; }
+.counselor-appointments-reference .couns-table-patient strong { display:block; color:#172033; font-size:14px; overflow-wrap:anywhere; }
+.counselor-appointments-reference .couns-table-patient span { display:block; margin-top:5px; color:#7184a8; font-size:11px; }
+.counselor-appointments-reference :is(.couns-table-date, .couns-table-time) { white-space:nowrap; }
+.counselor-appointments-reference .couns-table-text { min-width:140px; max-width:240px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.counselor-appointments-reference .couns-appointments-table .status-badge-stitch { display:inline-flex; white-space:nowrap; line-height:1.4; }
+.counselor-appointments-reference .couns-table-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; min-width:175px; }
+.counselor-appointments-reference .couns-table-actions :is(.stitch-btn-accept, .stitch-btn-reject, .apt-view-details) { min-height:36px; padding:8px 10px; margin:0; font-size:12px; }
+.counselor-appointments-reference .couns-table-actions .apt-view-details { width:100%; }
+.counselor-appointments-reference .couns-appointments-table .couns-appointments-empty { padding:40px 20px; text-align:center; color:#7184a8; }
+.couns-appointments-caption { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.counselor-appointments-reference .couns-appointments-table-wrap:focus-visible, .counselor-appointments-reference .couns-table-actions button:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+@media(max-width:700px) {
+  .counselor-appointments-reference .couns-appointments-table :is(th, td) { padding:12px; }
+}

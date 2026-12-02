@@ -7,9 +7,23 @@ import "./CounselorEarnings.css";
 
 const money = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   })}`;
+
+const EarningsPagination = ({ total, page, pageSize, onPageChange, onPageSizeChange, t, label }) => {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(page, pages);
+  const first = (current - 1) * pageSize;
+  return <nav className="couns-earnings-pagination" aria-label={label}>
+    <span>{t("Showing")} {total ? first + 1 : 0} {t("to")} {Math.min(first + pageSize, total)} {t("of")} {total}</span>
+    <div><label>{t("Show")} <select aria-label={t("Items per page")} value={pageSize} onChange={event => onPageSizeChange(Number(event.target.value))}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select> {t("entries")}</label>
+      <button type="button" aria-label={t("Previous page")} disabled={current <= 1} onClick={() => onPageChange(current - 1)}><span aria-hidden="true">&#8249;</span></button>
+      <span>{t("Page")} {current} {t("of")} {pages}</span>
+      <button type="button" aria-label={t("Next page")} disabled={current >= pages} onClick={() => onPageChange(current + 1)}><span aria-hidden="true">&#8250;</span></button>
+    </div>
+  </nav>;
+};
 
 const CounselorEarnings = () => {
   const { t, lang } = useCounselorTranslation();
@@ -21,6 +35,11 @@ const CounselorEarnings = () => {
   const [notice, setNotice] = useState("");
   const [dateInputs, setDateInputs] = useState({ from: "", to: "" });
   const [dateFilter, setDateFilter] = useState({ from: "", to: "" });
+  const [earningsPage, setEarningsPage] = useState(1);
+  const [earningsPageSize, setEarningsPageSize] = useState(10);
+  const [withdrawalsPage, setWithdrawalsPage] = useState(1);
+  const [withdrawalsPageSize, setWithdrawalsPageSize] = useState(10);
+  useEffect(() => { setEarningsPage(1); setWithdrawalsPage(1); }, [dateFilter.from, dateFilter.to]);
   const [withdrawalForm, setWithdrawalForm] = useState({
     amount: "",
     payoutType: "standard",
@@ -143,6 +162,11 @@ const CounselorEarnings = () => {
   }
 
   const earnings = data?.earnings || [];
+  const withdrawals = data?.withdrawals || [];
+  const earningsCurrentPage = Math.min(earningsPage, Math.max(1, Math.ceil(earnings.length / earningsPageSize)));
+  const withdrawalsCurrentPage = Math.min(withdrawalsPage, Math.max(1, Math.ceil(withdrawals.length / withdrawalsPageSize)));
+  const visibleEarnings = earnings.slice((earningsCurrentPage - 1) * earningsPageSize, earningsCurrentPage * earningsPageSize);
+  const visibleWithdrawals = withdrawals.slice((withdrawalsCurrentPage - 1) * withdrawalsPageSize, withdrawalsCurrentPage * withdrawalsPageSize);
   const verifiedPayoutAccount = data?.payoutAccount?.isVerified ? data.payoutAccount : null;
   const counselorPercentage = data?.split?.counselorPercentage ?? 80;
   const platformPercentage = data?.split?.platformPercentage ?? 20;
@@ -473,11 +497,12 @@ const CounselorEarnings = () => {
         </div>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="couns-earnings-table-section overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">
           <h2 className="font-bold text-slate-900">{t("earning_history")}</h2>
+          <p className="couns-earnings-scroll-hint">{t("Swipe left or right to see all columns")}</p>
         </div>
-        <div className="overflow-x-auto">
+        <div className="couns-earnings-table-wrap" role="region" aria-label={t("earning_history")} tabIndex={0}>
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
@@ -491,7 +516,7 @@ const CounselorEarnings = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {earnings.length ? earnings.map((earning) => (
+              {earnings.length ? visibleEarnings.map((earning) => (
                 <tr key={earning._id} className="hover:bg-slate-50">
                   <td className="px-5 py-4 text-slate-600">{new Date(earning.createdAt).toLocaleDateString(lang || undefined)}</td>
                   <td className="px-4 py-4">
@@ -522,20 +547,22 @@ const CounselorEarnings = () => {
             </tbody>
           </table>
         </div>
+        <EarningsPagination label="Earnings pagination" t={t} total={earnings.length} page={earningsCurrentPage} pageSize={earningsPageSize} onPageChange={setEarningsPage} onPageSizeChange={size => { setEarningsPageSize(size); setEarningsPage(1); }} />
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="couns-earnings-table-section overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">
           <h2 className="font-bold text-slate-900">{t("withdrawal_requests")}</h2>
           <p className="mt-1 text-xs text-slate-500">{t("withdrawal_status_description")}</p>
+          <p className="couns-earnings-scroll-hint">{t("Swipe left or right to see all columns")}</p>
         </div>
-        <div className="overflow-x-auto">
+        <div className="couns-earnings-table-wrap" role="region" aria-label={t("withdrawal_requests")} tabIndex={0}>
           <table className="w-full min-w-[620px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr><th className="px-5 py-3">{t("date")}</th><th className="px-4 py-3">{t("bank")}</th><th className="px-4 py-3">{t("payout_type")}</th><th className="px-4 py-3 text-right">{t("amount")}</th><th className="px-5 py-3">{t("status")}</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {data?.withdrawals?.length ? data.withdrawals.map((item) => (
+              {withdrawals.length ? visibleWithdrawals.map((item) => (
                 <tr key={item._id}>
                   <td className="px-5 py-4 text-slate-600">{new Date(item.createdAt).toLocaleDateString(lang || undefined)}</td>
                   <td className="px-4 py-4">
@@ -568,6 +595,7 @@ const CounselorEarnings = () => {
             </tbody>
           </table>
         </div>
+        <EarningsPagination label="Withdrawal requests pagination" t={t} total={withdrawals.length} page={withdrawalsCurrentPage} pageSize={withdrawalsPageSize} onPageChange={setWithdrawalsPage} onPageSizeChange={size => { setWithdrawalsPageSize(size); setWithdrawalsPage(1); }} />
       </section>
     </div>
   );
