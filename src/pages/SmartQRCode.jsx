@@ -142,14 +142,6 @@ export default function SmartQRCode({ embedded = false }) {
       context.fillText("App Store", 312, badgeY + 55);
       context.fillText("Google Play", 758, badgeY + 55);
 
-      context.fillStyle = "#087f8c";
-      roundedRectPath(context, 290, 1240, 620, 92, 20);
-      context.fill();
-      context.fillStyle = "#ffffff";
-      context.textAlign = "center";
-      context.font = "700 32px Arial, sans-serif";
-      context.fillText("Download QR Code", 600, 1298);
-
       const blob = await new Promise((resolve, reject) => {
         canvas.toBlob((result) => result ? resolve(result) : reject(new Error("PNG export failed")), "image/png");
       });
