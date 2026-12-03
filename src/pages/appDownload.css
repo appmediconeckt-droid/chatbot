@@ -52,21 +52,36 @@
 .app-store-link small { font-size: 10px; letter-spacing: .08em; }
 .app-store-link strong { font-size: 18px; }
 .app-download-footnote { display: flex; justify-content: center; align-items: center; gap: 7px; margin: 22px 0 0; color: #829ab1; font-size: 13px; }
-.smart-qr-card { width: min(100%, 570px); }
-.smart-qr-section-embedded { padding: 72px 18px; background: linear-gradient(180deg, #f4f8fb, #e7f5f3); }
+.smart-qr-card { width: min(100%, 760px); padding: 8px 24px 12px; border: 0; border-radius: 0; box-shadow: none; }
+.smart-qr-section-embedded { padding: 8px 18px; background: #fff; }
 .smart-qr-section-embedded .smart-qr-card { margin: 0 auto; }
-.smart-qr-card .app-download-copy { margin-bottom: 18px; }
-.smart-qr-image-wrap { min-height: 264px; display: grid; place-items: center; }
-.smart-qr-image { display: block; width: min(100%, 264px); aspect-ratio: 1; image-rendering: pixelated; }
+.smart-qr-wordmark { display: block; width: min(290px, 72vw); height: 90px; margin: 0 auto 10px; object-fit: cover; object-position: center; }
+.smart-qr-title { display: grid; gap: 0; margin: 0; color: #28664f; font-size: clamp(24px, 4.5vw, 40px); font-weight: 750; line-height: 1.1; }
+.smart-qr-title span + span { color: #208c9a; }
+.smart-qr-tagline { margin: 16px 0 10px; color: #4f8973; font-size: clamp(17px, 2.5vw, 21px); font-weight: 700; }
+.humaeli .smart-qr-card .smart-qr-wordmark { width: min(160px, 52vw); height: 50px; margin-bottom: 8px; }
+.humaeli .smart-qr-card .smart-qr-title { font-size: clamp(20px, 3vw, 28px); line-height: 1.12; }
+.humaeli .smart-qr-card .smart-qr-tagline { margin-top: 12px; font-size: 16px; }
+.smart-qr-image-wrap { width: min(100%, 270px); aspect-ratio: 1; display: grid; place-items: center; margin: 0 auto 17px; padding: 14px; border: 2px solid #101719; border-radius: 34px; }
+.smart-qr-image { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
 .smart-qr-loading { display: grid; justify-items: center; gap: 12px; color: #627d98; }
 .smart-qr-error { color: #b42318; }
-.smart-qr-stores { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; margin: 14px 0 4px; }
-.smart-qr-stores span { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 1px solid #d9e4ec; border-radius: 10px; background: #f8fafc; color: #102a43; font-size: 14px; font-weight: 700; }
-.smart-qr-download { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin-top: 12px; padding: 0 20px; border: 0; border-radius: 11px; background: #087f8c; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.smart-qr-scan { width: auto; min-height: 0; display: block; margin: 0 auto; padding: 4px 0; border: 0; border-radius: 0; background: transparent; color: #238e9b; font-size: 17px; font-weight: 700; line-height: 1.4; text-align: center; text-transform: uppercase; }
+.smart-qr-available { width: min(100%, 570px); display: flex; align-items: center; gap: 16px; margin: 20px auto 14px; color: #205b57; font-size: 22px; font-weight: 600; }
+.smart-qr-available::before, .smart-qr-available::after { height: 2px; flex: 1; background: #368f9b; content: ""; }
+.smart-qr-stores { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 18px; }
+.smart-qr-stores a { min-width: 205px; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 18px; border-radius: 8px; background: #050505; color: #fff; font-size: 21px; font-weight: 500; text-decoration: none; }
+.smart-qr-stores a:hover { background: #263238; color: #fff; }
+.smart-qr-download { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin-top: 18px; padding: 0 18px; border: 0; border-radius: 8px; background: #087f8c; color: white; font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .smart-qr-download:hover { background: #066a74; color: white; }
 .smart-qr-download:disabled { cursor: wait; opacity: .75; }
 .smart-qr-url { overflow-wrap: anywhere; margin: 18px 0 0; color: #829ab1; font-size: 12px; }
 
 @media (max-width: 480px) {
   .app-download-card { padding: 32px 22px; border-radius: 20px; }
+  .smart-qr-card { padding: 6px 12px 8px; }
+  .smart-qr-wordmark { height: 78px; }
+  .smart-qr-image-wrap { width: min(100%, 250px); border-radius: 29px; }
+  .smart-qr-stores { gap: 10px; }
+  .smart-qr-stores a { min-width: min(205px, 100%); font-size: 18px; }
 }
