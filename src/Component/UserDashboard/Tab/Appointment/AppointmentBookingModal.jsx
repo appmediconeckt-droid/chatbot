@@ -66,7 +66,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
   const matchingFollowUps = patientFollowUps.filter(row => {
     const provider = row.doctor_id?._id || row.doctor_id?.id || row.doctor_id;
     const clinic = row.clinic_id?._id || row.clinic_id?.id || row.clinic_id;
-    return String(provider || '') === String(doctorId || '') && String(clinic || '') === String(selectedClinicId || '') && ['pending', 'upcoming', 'due_today', 'missed'].includes(row.status);
+    return String(provider || '') === String(doctorId || '') && String(clinic || '') === String(selectedClinicId || '') && ['pending', 'upcoming', 'due_today'].includes(String(row.status || '').toLowerCase().replace(/[\s-]+/g, '_'));
   });
   const paymentOptions = useProviderPaymentOptions(doctorId);
 

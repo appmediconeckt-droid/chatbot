@@ -324,6 +324,7 @@ body {
   border-radius: 36px;
   overflow: hidden;
   box-shadow: none;
+ margin-top : 110px;
 }
 
 .humaeli section.features .features-image-wrap img,
@@ -4287,6 +4288,42 @@ html {
   }
 }
 
+/* Center the Why Choose heading above the two-column feature layout. */
+.humaeli section.features .features-heading {
+  margin: 0 auto 34px;
+  text-align: right;
+}
+
+.humaeli section.features .features-heading .section-title {
+  margin: 0;
+  text-align: right;
+}
+
+.humaeli section.features .features-heading .section-description {
+  max-width: 760px;
+  margin: 12px 0 0 auto;
+  text-align: right;
+}
+
+.humaeli section.features {
+  border-radius: 260px 0 0 0;
+}
+
+.humaeli section.features .features-showcase {
+  align-items: center;
+}
+
+.humaeli section.features .features-image-wrap,
+.humaeli section.features .features-content {
+  align-self: center;
+}
+
+@media (max-width: 900px) {
+  .humaeli section.features .features-heading {
+    margin-bottom: 26px;
+  }
+}
+
 /* Final Why Choose Humaeli overrides (kept last to beat legacy landing styles). */
 .humaeli section.features {
   padding: 76px 0 82px;
@@ -6439,5 +6476,35 @@ html {
 
   .humaeli section.faq .section-title {
     font-size: 2.05rem;
+  }
+}
+
+/* Keep the feature image vertically centered against the complete right column. */
+.humaeli section.features .features-showcase {
+  align-items: center !important;
+}
+
+.humaeli section.features .features-image-wrap,
+.humaeli section.features .features-content {
+  align-self: center !important;
+}
+
+.humaeli section.features .features-image-wrap video {
+  object-position: center center;
+}
+
+@media (min-width: 561px) {
+  .humaeli section.features .features-showcase {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) !important;
+    align-items: center !important;
+    gap: clamp(20px, 4vw, 48px);
+  }
+
+  .humaeli section.features .features-image-wrap {
+    align-self: center !important;
+  }
+
+  .humaeli section.features .features-content {
+    align-self: center !important;
   }
 }

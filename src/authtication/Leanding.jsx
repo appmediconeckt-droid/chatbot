@@ -905,7 +905,7 @@ const FeaturesSection = () => {
             />
           </div>
           <div className="features-content">
-            <div className="section-header">
+            <div className="features-heading">
               <h2 className="section-title">{t('landing_ui_features_title')}</h2>
               <p className="section-description">
                 {t('landing_ui_features_description')}

@@ -37,14 +37,14 @@ export default function MyFollowUps() {
       const normalizedStatus = String(row.status || 'pending').toLowerCase().replace(/[\s-]+/g, '_');
       const hasBookedAppointment = Boolean(row.follow_up_appointment_id || row.follow_up_walkin_id);
       const displayStatus = hasBookedAppointment ? 'booked' : normalizedStatus;
-      const bookableStatus = !hasBookedAppointment && ['pending', 'upcoming', 'due_today', 'missed'].includes(normalizedStatus);
+      const bookableStatus = !hasBookedAppointment && ['pending', 'upcoming', 'due_today'].includes(normalizedStatus);
       const date = row.follow_up_date ? new Date(row.follow_up_date) : null;
       const dateLabel = date && Number.isFinite(date.getTime()) ? date.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : 'Not available';
       return <tr key={id}>
         <th scope="row">{doctor.fullName || 'Not available'}</th>
         <td>{dateLabel}</td><td>{row.clinic_id?.clinic_name || 'Not available'}</td><td>{row.reason || 'Not provided'}</td>
         <td><span className={`patient-followups__status patient-followups__status--${displayStatus}`}>{String(displayStatus).replace(/_/g, ' ')}</span></td>
-        <td>{displayStatus === 'booked' ? <button type="button" className="patient-followups__booked-button" disabled>Booked</button> : bookableStatus && clinic && doctorId ? <button type="button" onClick={() => setBooking({ ...doctor, id: doctorId, followUpId: id, followUpClinicId: clinic })}>Book follow-up</button> : bookableStatus ? <span className="patient-followups__notice">Contact your clinic to book</span> : '—'}</td>
+        <td>{displayStatus === 'booked' ? <button type="button" className="patient-followups__booked-button" disabled>Booked</button> : normalizedStatus === 'missed' ? <span className="patient-followups__notice">Contact your clinic to reschedule</span> : bookableStatus && clinic && doctorId ? <button type="button" onClick={() => setBooking({ ...doctor, id: doctorId, followUpId: id, followUpClinicId: clinic })}>Book follow-up</button> : bookableStatus ? <span className="patient-followups__notice">Contact your clinic to book</span> : '—'}</td>
       </tr>;
     })}</tbody></table></div><nav className="patient-followups__pagination" aria-label="Follow-up pagination">
       <span>Showing {start + 1} to {Math.min(start + pageSize, rows.length)} of {rows.length}</span>

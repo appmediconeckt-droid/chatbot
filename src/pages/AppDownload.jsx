@@ -3,6 +3,7 @@ import { Apple, Download, Smartphone } from "lucide-react";
 import "./appDownload.css";
 
 const ANDROID_URL = "https://play.google.com/store/apps/details?id=com.mindcrawller.humaeli";
+const ANDROID_PLAY_STORE_INTENT = "intent://details?id=com.mindcrawller.humaeli#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.mindcrawller.humaeli;end";
 const IOS_URL = "https://apps.apple.com/in/app/humaeli/id6796962978";
 
 function isAppleMobile() {
@@ -13,7 +14,7 @@ function isAppleMobile() {
 export default function AppDownload() {
   useEffect(() => {
     if (isAppleMobile()) window.location.replace(IOS_URL);
-    else if (/Android/i.test(navigator.userAgent)) window.location.replace(ANDROID_URL);
+    else if (/Android/i.test(navigator.userAgent)) window.location.replace(ANDROID_PLAY_STORE_INTENT);
   }, []);
 
   return (

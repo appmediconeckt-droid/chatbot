@@ -59,19 +59,17 @@ const PrivacyPolicy = ({ variant = "dashboard", role = "user", aiOnly = false })
     {
       id: "privacy-ai-processing",
       icon: <FaComments />,
-      title: "AI Assistant and OpenAI Data Processing",
+      title: "AI Assistant and AI Provider Data Processing",
       content: (
         <div className="privacy-ai-processing-copy">
-          <h3>Information Shared with OpenAI</h3>
-          <p>Your AI messages, up to 20 prior conversation messages, language, mood and safety context, anonymous handle, age, gender, city/location, surroundings and company may be sent through Humaeli?s backend to OpenAI. Counselor directory details may be included to suggest support. Messages may contain personal or mental-wellness information you choose to share.</p>
-          <h3>Voice and photo features</h3>
-          <p>AI voice calls send microphone audio directly to OpenAI after Humaeli creates the connection. OpenAI transcribes the audio and generates spoken replies. Voice sessions also include your account role and the profile and counselor context described above. Device speech recognition may process dictated text using Apple or Google services. AI photo avatars send your selected photo or avatar, appearance analysis (when enabled) and customization choices to OpenAI. Text selected for AI speech is sent to OpenAI.</p>
-          <h3>Third-Party Provider</h3>
-          <p>Provider: OpenAI. Purpose: AI response generation and processing of the text, audio and images you submit for AI features.</p>
-          <h3>Data Privacy</h3>
-          <p>Humaeli stores AI chat history in its backend database until you delete it; no automatic expiry is configured. Use AI Chat?s Fresh Chat control to clear saved AI history, or contact <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> for deletion requests. Consent records contain timestamps and policy versions, not chat text. OpenAI API data is not used for training by default unless the API customer opts in. OpenAI may retain abuse-monitoring data for up to 30 days, with legal/safety exceptions and endpoint-specific handling. Uploaded images may be retained for safety review when flagged. This is not zero retention.</p>
+          <h3>What is sent and where it goes</h3>
+          <p>When you use an AI feature, your message is sent to Humaeli's backend and then to the AI provider configured for that service so it can generate a response. The text assistant may receive your current message, up to 10 recent conversation turns (up to 20 messages), language, and relevant safety context. For signed-in users, the prompt may also include your account role, anonymous display name, age, gender, and location or situation details that are relevant to the conversation. If you ask for a counsellor recommendation, relevant counsellor profile and availability details may be used. Do not include information you do not want processed by Humaeli and its AI provider.</p>
+          <h3>AI providers</h3>
+          <p>The text AI provider depends on Humaeli's server configuration and may be OpenAI, Google Gemini, or Groq; if a configured provider fails, the service may fall back to OpenAI. AI voice sessions use OpenAI Realtime, including audio transcription and generated audio. These providers process submitted data to deliver the AI feature under their applicable service terms and privacy practices. The AI provider may process data outside your country.</p>
+          <h3>Storage and deletion</h3>
+          <p>Humaeli stores AI chat messages and replies in its application database for signed-in accounts. The current service does not automatically expire AI chat history. You can delete an individual saved AI chat turn using the available delete control, or request account deletion through the account deletion flow or by contacting <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Starting a fresh conversation or refreshing the screen does not itself delete saved history. Deletion from Humaeli does not immediately delete copies already processed by an AI provider, and limited copies may remain in backups or records kept where legally required.</p>
           <h3>Your choice</h3>
-          <p>Declining does not prevent use of unrelated Humaeli features. Withdraw consent in Privacy ? AI Privacy &amp; Data Sharing to stop future AI processing and end active AI calls. Withdrawal does not automatically erase data already processed. Read the Privacy Policy for collection, sharing, retention and deletion details.</p>
+          <p>AI features are used when you choose to send a message or start an AI session. You can avoid AI features and continue to use other available app features. If you do not want location or other personal details included in an AI conversation, do not provide them in your message; you may also manage device location permission in your device settings. Contact Humaeli support to ask questions, request deletion, or raise a privacy concern.</p>
         </div>
       ),
     },
@@ -100,6 +98,20 @@ const PrivacyPolicy = ({ variant = "dashboard", role = "user", aiOnly = false })
               <strong>Technical and safety data:</strong> device information,
               browser type, IP address, approximate location when enabled,
               security logs, and usage events needed to protect your account.
+            </li>
+            <li>
+              <strong>Location, when you allow it:</strong> precise GPS
+              coordinates, derived address/city/state/country, capture time,
+              and the IP address associated with the request. We use this for
+              account/session security and location verification. Coordinates
+              are sent to OpenStreetMap Nominatim to look up a readable place
+              name; Humaeli stores the current location and up to 20 recent
+              location history entries. Location is optional: if you deny or
+              skip the permission request, GPS coordinates are not captured
+              through this feature. On the web signup/login flow, you can skip
+              location and continue; behavior in a mobile release may vary by
+              its permission implementation. Other data such as your IP
+              address may still be processed when you connect to our services.
             </li>
             <li>
               <strong>Payment information:</strong> wallet balance,
@@ -182,7 +194,9 @@ const PrivacyPolicy = ({ variant = "dashboard", role = "user", aiOnly = false })
           </p>
           <ul>
             <li>With counsellors or users where necessary to deliver booked sessions and conversations.</li>
-            <li>With payment, communication, cloud, analytics, security, and support providers working on our behalf.</li>
+            <li>With AI providers (OpenAI, Google Gemini, or Groq, depending on the service configuration) when you use AI features; AI voice sessions use OpenAI.</li>
+            <li>With OpenStreetMap Nominatim when location is enabled, to convert GPS coordinates into a readable address or place name.</li>
+            <li>With payment, communication, cloud hosting, security, and support providers working on our behalf.</li>
             <li>With authorities, regulators, courts, or emergency responders if legally required or needed to prevent harm.</li>
             <li>During a business transfer such as merger, acquisition, financing, or restructuring, subject to privacy protections.</li>
           </ul>
@@ -322,7 +336,7 @@ const PrivacyPolicy = ({ variant = "dashboard", role = "user", aiOnly = false })
                 and counsellors who use the app.
               </p>
               <span className="privacy-policy-public-updated">
-                <FaCheckCircle /> Last Updated: 7 August 2026
+                <FaCheckCircle /> Last Updated: 3 December 2026
               </span>
             </div>
           </header>
@@ -349,7 +363,7 @@ const PrivacyPolicy = ({ variant = "dashboard", role = "user", aiOnly = false })
             </div>
             <div className="privacy-policy-header-meta">
               <span className="privacy-policy-updated">
-                <FaCheckCircle /> Last Updated: 08 August 2026
+                <FaCheckCircle /> Last Updated: 3 December 2026
               </span>
             </div>
           </header>
@@ -391,8 +405,7 @@ const PrivacyPolicy = ({ variant = "dashboard", role = "user", aiOnly = false })
       ))}
 
       <div className="privacy-policy-content">
-        {/* Temporarily hide the two AI privacy sections on the public landing policy. */}
-        {(aiOnly ? sections.slice(0, 2) : isPublic ? sections.slice(2) : sections).map((section, index) => (
+        {(aiOnly ? sections.slice(0, 2) : isPublic ? [sections[1], ...sections.slice(2)] : sections).map((section, index) => (
           <details
             key={section.title}
             id={section.id}
