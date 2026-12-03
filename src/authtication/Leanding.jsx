@@ -20,6 +20,7 @@ import { Link } from 'react-router-dom';
 import { useSiteTranslation } from '../i18n/LanguageContext';
 import { LanguageSelector } from '../Component/common/LanguageSelector';
 import { translationService } from '../i18n/translationService';
+import SmartQRCode from '../pages/SmartQRCode.jsx';
 
 const GUEST_CHAT_LIMIT_MS = 10 * 60 * 1000;
 const browserVoiceCache = new Map();
@@ -391,6 +392,7 @@ const Leanding = () => {
         <TestimonialsSection />
         <FAQSection />
         <CTASection />
+        <SmartQRCode embedded />
       </main>
       <Footer />
       

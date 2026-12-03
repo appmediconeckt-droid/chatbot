@@ -52,6 +52,8 @@ const ChatBox = lazy(
 const Signup = lazy(() => import("./authtication/Signup"));
 const UserSignup = lazy(() => import("./authtication/UserSignup"));
 const StaffDashboard = lazy(() => import("./Component/StaffDashboard/StaffDashboard.jsx"));
+const AppDownload = lazy(() => import("./pages/AppDownload.jsx"));
+const SmartQRCode = lazy(() => import("./pages/SmartQRCode.jsx"));
 
 // Add .jsx extension explicitly
 const ForgotPassword = lazy(() => import("./authtication/ForgotPassword.jsx"));
@@ -151,6 +153,8 @@ function App() {
           <Route path="/privacy-policy" element={<LandingPrivacyPolicy />} />
           <Route path="/terms-of-service" element={<LandingTerms />} />
           <Route path="/support" element={<LandingSupport />} />
+          <Route path="/download" element={<AppDownload />} />
+          <Route path="/smart-qr" element={<SmartQRCode />} />
           <Route path="/login" element={<UserSignup key="login" />} />
           <Route path="/role-selector" element={<Navigate to="/login" replace />} />
           <Route path="/otp-verification" element={<OTPVerification />} />
