@@ -1,5 +1,5 @@
 import axios from "axios";
-import { recordSessionActivity, shareTokenRefresh } from './services/sessionActivity.js';
+import { shareTokenRefresh } from './services/sessionActivity.js';
 import { clearBlockedSession } from './authtication/clearBlockedSession.js';
 
 // const DEFAULT_LOCAL_API_BASE_URL = "https://humaeli-backend-update-production.up.railway.app";
@@ -68,7 +68,6 @@ const processQueue = (error, token = null) => {
 
 axiosInstance.interceptors.response.use(
   (response) => {
-    if (response.config?.headers?.Authorization) recordSessionActivity();
     const token = response.headers?.["x-new-access-token"];
     if (token) {
       localStorage.setItem("accessToken", token);

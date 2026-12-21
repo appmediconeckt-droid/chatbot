@@ -1443,9 +1443,13 @@ const DoctorCalendar = () => {
 
       const info = availabilityDateMap[editingTarget.key] || { ranges: [], blocked: false };
       const range = (info.ranges || [])[index];
-      if (range?.id) {
+      if (range?.id && !String(range.id).startsWith("local-")) {
         try {
-          await axios.delete(`${AVAILABILITY_BASE_URL}/ranges/${range.id}`, { headers: getAuthHeaders() });
+          await axios.delete(`${AVAILABILITY_BASE_URL}/ranges/${range.id}`, {
+            headers: getAuthHeaders(),
+            params: { doctor_id: doctorId, clinic_id: String(selectedClinic.id) },
+            data: { date: range.date || undefined, weekday: editingTarget.key, start_time: range.start, end_time: range.end },
+          });
         } catch (error) {
           return alert(translateUi(error.response?.data?.message || error.response?.data?.error || "Failed to delete range"));
         }
@@ -1454,17 +1458,23 @@ const DoctorCalendar = () => {
       setAvailabilityDateMap((prev) => {
         const info = prev[editingTarget.key] || { ranges: [], blocked: false };
         const arr = (info.ranges || []).filter((_, i) => i !== index);
-        return {
+        const next = {
           ...prev,
           [editingTarget.key]: { ranges: arr, blocked: info.blocked || false },
         };
+        saveLocalAvailability(getAllLocalRanges(next, availabilityWeekdayMap), next);
+        return next;
       });
     } else {
       const w = editingTarget.key;
       const range = (availabilityWeekdayMap[w] || [])[index];
-      if (range?.id) {
+      if (range?.id && !String(range.id).startsWith("local-")) {
         try {
-          await axios.delete(`${AVAILABILITY_BASE_URL}/ranges/${range.id}`, { headers: getAuthHeaders() });
+          await axios.delete(`${AVAILABILITY_BASE_URL}/ranges/${range.id}`, {
+            headers: getAuthHeaders(),
+            params: { doctor_id: doctorId, clinic_id: String(selectedClinic.id) },
+            data: { weekday: editingTarget.key, start_time: range.start, end_time: range.end },
+          });
         } catch (error) {
           return alert(translateUi(error.response?.data?.message || error.response?.data?.error || "Failed to delete range"));
         }

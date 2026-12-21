@@ -168,10 +168,10 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
         {loading ? (
           <div className="p-12 text-center text-slate-500">{t("loading_notifications")}</div>
         ) : notifications.length === 0 ? (
-          <div className="p-14 text-center">
-            <FaBell className="mx-auto mb-3 text-4xl text-slate-300" />
-            <h2 className="font-bold text-slate-700">{t("no_notifications_found")}</h2>
-            <p className="mt-1 text-sm text-slate-500">{t("notification_updates_hint")}</p>
+          <div className="notifications-empty" role="status">
+            <span className="notifications-empty-icon"><FaBell aria-hidden="true" /></span>
+            <h2>{t("no_notifications_found")}</h2>
+            <p><PortalText text="There are no notifications in this category yet." /></p>
           </div>
         ) : notifications.map((notification) => (
           <article key={notification._id} className={`notifications-page-item ${notification.isRead ? "is-read" : "is-unread"}`}>
@@ -197,7 +197,7 @@ const NotificationsPage = ({ role = "user", onOpenNotification }) => {
           </article>
         ))}
       </section>
-      {!loading && !isCounselor && <nav className="notifications-pagination" aria-label="Notifications pagination">
+      {!loading && !isCounselor && total > 0 && <nav className="notifications-pagination" aria-label="Notifications pagination">
         <span><PortalText text="Showing" /> {total ? (page - 1) * pageSize + 1 : 0} <PortalText text="to" /> {Math.min(page * pageSize, total)} <PortalText text="of" /> {total}</span>
         <div><label><PortalText text="Show" /><select aria-label="Items per page" value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); }}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select><PortalText text="entries" /></label>
           <button aria-label="Previous page" type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}><span aria-hidden="true">&#8249;</span></button>

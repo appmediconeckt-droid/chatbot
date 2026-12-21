@@ -1,6 +1,4 @@
 import { phoneCountryLabel } from '../utils/phoneCountries.js';
-import { phoneCountryForLocation } from '../utils/locationApi.js';
-import LocationSelect from '../Component/common/LocationSelect.jsx';
 import { getLocalPhoneLengths, getLocalPhoneMaxLength, limitPhoneDigits } from '../utils/profileCompletion.js';
 import { isProfessionalRole } from "./authSession.js";
 import React, { useState, useEffect } from "react";
@@ -35,6 +33,7 @@ import { PHONE_COUNTRIES } from "../Component/PatientProfile/PatientProfile";
 import StrongPasswordChecklist from "../Component/common/StrongPasswordChecklist";
 import TermsDialog from "./TermsDialog";
 import { isStrongPassword, STRONG_PASSWORD_ERROR } from "../utils/passwordStrength";
+import { EDUCATION_OPTIONS, SPECIALIZATION_OPTIONS } from "../utils/professionalOptions.js";
 
 const calculateAgeFromDateOfBirth = (dateOfBirth) => {
   if (!dateOfBirth) return null;
@@ -80,7 +79,6 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
   const isLogin = false;
   const [slideAnim, setSlideAnim] = useState("");
   const [phoneCountry, setPhoneCountry] = useState("IN");
-  const [signupAddress, setSignupAddress] = useState({ country: "", state: "", city: "" });
   const selectedPhoneDial = (PHONE_COUNTRIES.find(({ code }) => code === phoneCountry) || PHONE_COUNTRIES[0]).dial;
   const [formData, setFormData] = useState({
     email: "",
@@ -1173,15 +1171,16 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
                       <FaGraduationCap className="cs-field-icon" />
                       Qualification <span className="cs-required">*</span>
                     </label>
-                    <input
-                      type="text"
+                    <select
                       name="qualification"
                       value={formData.qualification}
                       onChange={handleChange}
-                      className={`cs-input ${errors.qualification ? "cs-input-error" : ""}`}
-                      placeholder="e.g., M.Sc Psychology"
+                      className={`cs-select ${errors.qualification ? "cs-input-error" : ""}`}
                       disabled={isLoading}
-                    />
+                    >
+                      <option value="">Select qualification</option>
+                      {EDUCATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+                    </select>
                     {errors.qualification && (
                       <span className="cs-error">{errors.qualification}</span>
                     )}
@@ -1192,15 +1191,16 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
                       <FaIdCard className="cs-field-icon" />
                       Specialization <span className="cs-required">*</span>
                     </label>
-                    <input
-                      type="text"
+                    <select
                       name="specialization"
                       value={formData.specialization}
                       onChange={handleChange}
-                      className={`cs-input ${errors.specialization ? "cs-input-error" : ""}`}
-                      placeholder="e.g., Clinical Psychology"
+                      className={`cs-select ${errors.specialization ? "cs-input-error" : ""}`}
                       disabled={isLoading}
-                    />
+                    >
+                      <option value="">Select specialization</option>
+                      {SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+                    </select>
                     {errors.specialization && (
                       <span className="cs-error">{errors.specialization}</span>
                     )}
@@ -1232,27 +1232,16 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
                       <FaMapMarkerAlt className="cs-field-icon" />
                       Location <span className="cs-required">*</span>
                     </label>
-                    {['country', 'state', 'city'].map(field => <LocationSelect
-                      key={field} field={field} address={signupAddress}
-                      onChange={patch => {
-                        const address = { ...signupAddress, ...patch };
-                        setSignupAddress(address);
-                        const phone = phoneCountryForLocation(patch.country);
-                        if (phone) {
-                          setPhoneCountry(phone.iso);
-                          if (phone.iso !== phoneCountry) {
-                            setPhoneVerified(false);
-                            resetPhoneOtpState();
-                          }
-                        }
-                        setFormData(previous => ({ ...previous,
-                          ...(phone ? { phoneNumber: limitPhoneDigits(previous.phoneNumber, phone.dial) } : {}),
-                          location: address.city ? [address.city, address.state, address.country].filter(Boolean).join(', ') : '' }));
-                        setErrors(previous => ({ ...previous, location: '' }));
-                      }}
+                    <input
+                      type="text"
+                      name="location"
+                      value={formData.location}
+                      onChange={handleChange}
                       className={`cs-input ${errors.location ? "cs-input-error" : ""}`}
+                      placeholder="Enter city, state or full address"
+                      autoComplete="address-level2"
                       disabled={isLoading}
-                    />)}
+                    />
                     {errors.location && (
                       <span className="cs-error">{errors.location}</span>
                     )}

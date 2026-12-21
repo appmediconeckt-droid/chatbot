@@ -187,14 +187,18 @@ export default function AppointmentForm({ clinicBooking = null }) {
   };
 
   return (
-    <main className="qr-appointment-page"><PatientLanguageControl />
+    <main className="qr-appointment-page">
       <header className="qr-appointment-header">
         <button type="button" onClick={() => navigate(-1)}><PortalText text={"← Back to Scanner"} /></button>
+        <PatientLanguageControl />
         <div className="qr-appointment-heading-copy">
         <h1><PortalText text={"Book Appointment"} /></h1>
         {doctor && <p><strong>{doctor.full_name}</strong> · {Array.isArray(doctor.specialization) ? doctor.specialization.join(", ") : doctor.specialization}</p>}
-        {clinicBooking && <><p><strong>{clinicBooking.doctor.name}</strong> · {clinicBooking.clinic.name}</p>
-          <p><PortalText text="Your appointment is for today at this clinic." /></p></>}
+        {clinicBooking && <div className="qr-appointment-booking-details">
+          <div><span><PortalText text="Doctor" /></span><strong>{clinicBooking.doctor.name}</strong></div>
+          <div><span><PortalText text="Clinic" /></span><strong>{clinicBooking.clinic.name}</strong></div>
+        </div>}
+        {clinicBooking && <p className="qr-appointment-today"><PortalText text="Your appointment is for today at this clinic." /></p>}
         <p><PortalText text={"Fill in your details to confirm appointment"} /></p>
         </div>
       </header>
@@ -237,7 +241,6 @@ export default function AppointmentForm({ clinicBooking = null }) {
           {apiError && <div className="qr-form-error">{translateUi(apiError)}</div>}
           <div className="qr-form-actions"><button type="button" onClick={resetForm} disabled={isSubmitting}><PortalText text={"Reset Form"} /></button><button type="submit" disabled={isSubmitting || Boolean(appointmentToken) || slotState.loading || Boolean(slotState.error) || !formData.appointmentTime}>{isSubmitting ? <PortalText text={"Processing..."} /> : <PortalText text={"Confirm Appointment"} />}</button></div>
         </form>
-        <aside className="qr-appointment-aside"><h3><PortalText text={"ⓘ What to expect"} /></h3><ul><li><PortalText text={"Fill your details to book your appointment"} /></li><li><PortalText text={"Get an instant appointment token"} /></li><li><PortalText text={"Estimated wait: 15-30 minutes"} /></li><li><PortalText text={"Carry a valid ID and past reports"} /></li></ul></aside>
       </div>
     </main>
   );

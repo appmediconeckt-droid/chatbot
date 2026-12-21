@@ -56,7 +56,7 @@ import useSocketRefresh from "../../../../hooks/useSocketRefresh";
 
 
 // hooks/useAppointments.js
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../../../../axiosConfig";
 import { getAuthToken } from "./counsellorAuth";
@@ -149,6 +149,8 @@ export default function useAppointments(activeTab) {
   const [appointments, setAppointments] = useState([]);
   const [sessionAppointments, setSessionAppointments] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [appointmentsError, setAppointmentsError] = useState(false);
+  const appointmentRequestVersion = useRef(0);
   
   // ✅ Appointments ke liye - empty by default (saare appointments)
   const [selectedDate, setSelectedDate] = useState("");
@@ -203,11 +205,13 @@ export default function useAppointments(activeTab) {
 
   // ✅ Fetch appointments function
   const fetchAppointments = useCallback(async (date) => {
+    const requestVersion = ++appointmentRequestVersion.current;
     try {
       setLoading(true);
       const token = getAuthToken();
       if (!token) {
         console.error("No auth token found");
+        setAppointmentsError(true);
         setLoading(false);
         return;
       }
@@ -218,27 +222,38 @@ export default function useAppointments(activeTab) {
         params: params,
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (requestVersion !== appointmentRequestVersion.current) return;
       
-      const chats = await getCounselorChats(token);
-      const allAppointments = await hydrateAppointmentAvatars(
-        normalizeAppointmentList(res.data),
-        token,
-        chats,
-      );
+      const allAppointments = normalizeAppointmentList(res.data);
       setAppointments(allAppointments);
+      setAppointmentsError(false);
       
       // ✅ Filter confirmed appointments for sessions
       const confirmedAppointments = allAppointments.filter(
         apt => apt.status === "confirmed"
       );
       setSessionAppointments(confirmedAppointments);
+      setLoading(false);
+
+      // Appointment data should not wait for optional chat/profile images.
+      try {
+        const chats = await getCounselorChats(token);
+        const enriched = await hydrateAppointmentAvatars(allAppointments, token, chats);
+        if (requestVersion !== appointmentRequestVersion.current) return;
+        setAppointments(enriched);
+        setSessionAppointments(enriched.filter(apt => apt.status === "confirmed"));
+      } catch (error) {
+        console.warn("Unable to load appointment avatars:", error);
+      }
       
     } catch (err) {
+      if (requestVersion !== appointmentRequestVersion.current) return;
       console.error("Error fetching appointments:", err);
+      setAppointmentsError(true);
       setAppointments([]);
       setSessionAppointments([]);
     } finally {
-      setLoading(false);
+      if (requestVersion === appointmentRequestVersion.current) setLoading(false);
     }
   }, [getCounselorChats, hydrateAppointmentAvatars]);
 
@@ -335,14 +350,15 @@ export default function useAppointments(activeTab) {
 
   useSocketRefresh(() => {
     if (activeTab === "sessions") return fetchSessionAppointments(sessionSelectedDate);
-    return fetchAppointments(selectedDate);
+    return fetchAppointments(activeTab === 'dashboard' ? '' : selectedDate);
   }, ["appointments:updated", "appointmentBooked", "queueUpdated"],
-  activeTab === "appointments" || activeTab === "sessions", {
+  activeTab === "dashboard" || activeTab === "appointments" || activeTab === "sessions", {
     refreshKey: JSON.stringify([activeTab, selectedDate, sessionSelectedDate]),
   });
 
   return {
     appointments,
+    appointmentsError,
     sessionAppointments,
     setAppointments,
     selectedDate,

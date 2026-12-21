@@ -14,7 +14,7 @@
 .doctor-qr-header,
 .doctor-qr-layout { width: 100%; max-width: none; margin-inline: auto; }
 .doctor-qr-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
-.doctor-qr-header h1 { margin: 0 0 8px; font-size: 28px; font-weight: 750; line-height: 1.25; color: var(--doctor-primary, #004ac6); }
+.doctor-qr-page .doctor-qr-header h1 { margin: 0 0 8px; font-size: 28px; font-weight: 750; line-height: 1.25; color: #000000 !important; }
 .doctor-qr-header p { margin: 0; color: #64748b; font-size: 15px; }
 .doctor-qr-clinic-selector { display: flex; align-items: center; gap: 10px; flex: 0 1 340px; min-width: 0; }
 .doctor-qr-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -99,3 +99,11 @@
   .doctor-qr-card { position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; }
   .doctor-qr-management, .doctor-qr-management * { visibility: hidden; }
 }
+.doctor-qr-logo-upload { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 16px 0; text-align: left; }
+.doctor-qr-logo-upload input { max-width: 100%; }
+.doctor-qr-logo-upload small { color: #64748b; }
+.doctor-qr-logo-field { display: flex; align-items: center; gap: 8px; width: 100%; }
+.doctor-qr-logo-field input { flex: 1; min-width: 0; }
+.doctor-qr-logo-field .doctor-qr-logo-remove { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 42px; width: 42px; height: 42px; padding: 0; border: 1px solid #fecaca; border-radius: 8px; color: #c24141; background: #fff; cursor: pointer; }
+.doctor-qr-logo-field .doctor-qr-logo-remove:hover:not(:disabled) { background: #fef2f2; }
+.doctor-qr-logo-field .doctor-qr-logo-remove:disabled { opacity: .5; cursor: not-allowed; }

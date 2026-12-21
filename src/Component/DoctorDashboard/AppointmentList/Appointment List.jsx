@@ -88,6 +88,8 @@ export default function AppointmentList() {
   const translateUi = usePortalTranslator();
   const authUser = useDoctorUser();
   const [appointments, setAppointments] = useState([]);
+  const [clinics, setClinics] = useState([]);
+  const [clinicFilter, setClinicFilter] = useState("all");
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -135,6 +137,27 @@ export default function AppointmentList() {
     const user = authUser || getStoredAuthUser() || {};
     return user.doctor_id || user.doctorId || user.id || user._id || user.user_id || user.userId || "";
   };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const doctorId = getDoctorId();
+    if (!doctorId) return () => controller.abort();
+    axios.get(`${API_BASE_URL}/clinics`, {
+      headers: getAuthHeaders(),
+      params: { doctor_id: doctorId },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      const rows = Array.isArray(data) ? data : data?.clinics || data?.data?.clinics || data?.data || [];
+      setClinics(rows.map((clinic) => ({
+        id: String(clinic.id || clinic._id || clinic.clinic_id || ""),
+        name: clinic.clinic_name || clinic.name || "Clinic",
+      })).filter((clinic) => clinic.id));
+    }).catch((loadError) => {
+      if (!axios.isCancel(loadError)) setClinics([]);
+    });
+    return () => controller.abort();
+  }, [authUser]);
+
 
   const loadPaymentSettings = () => {
     try {
@@ -245,7 +268,7 @@ export default function AppointmentList() {
   };
 
   const getDoctor = (appointment) => appointment.doctor || appointment.doctor_details || {};
-  const getClinic = (appointment) => appointment.clinic || appointment.clinic_details || {};
+  const getClinic = (appointment) => appointment.clinic || appointment.clinic_details || appointment.clinic_id || {};
 
   const normalizeStatus = (value) => {
     const statusValue = String(value || "Pending").toLowerCase();
@@ -296,6 +319,7 @@ export default function AppointmentList() {
         clinic.name ||
         clinic.clinic_name ||
         "N/A",
+      clinicId: String(appointment.clinic_id?._id || appointment.clinic_id?.id || appointment.clinic_id || appointment.clinicId || clinic.id || clinic._id || ""),
       date: formatDate(appointment.appointment_date || appointment.date || appointment.created_at),
       rawDate: formatDateForInput(appointment.appointment_date || appointment.date || appointment.created_at),
       time: formatTime(appointment.appointment_time || appointment.time || appointment.created_at),
@@ -396,7 +420,14 @@ export default function AppointmentList() {
     return bookedTime && bookedTime !== "N/A" ? formatTime(bookedTime) : appointment.time;
   };
 
-  const filteredAppointments = appointments.filter((appointment) => {
+  const clinicAppointments = appointments.filter((appointment) => {
+    if (clinicFilter === "all") return true;
+    if (appointment.clinicId) return appointment.clinicId === clinicFilter;
+    const selectedClinic = clinics.find((clinic) => clinic.id === clinicFilter);
+    return Boolean(selectedClinic && appointment.clinicName !== "N/A" &&
+      appointment.clinicName.trim().toLocaleLowerCase() === selectedClinic.name.trim().toLocaleLowerCase());
+  });
+  const filteredAppointments = clinicAppointments.filter((appointment) => {
     const matchesTab = appointmentTab === "all" || appointment.appointmentType === appointmentTab;
     const matchesStatus = statusFilter === 'Active' ? appointment.active : statusFilter === "All" || appointment.status === statusFilter;
     const matchesDate = matchesAppointmentDate(appointment.rawDate, selectedDate, dateMode === "range" ? endDate : selectedDate);
@@ -409,7 +440,7 @@ export default function AppointmentList() {
         .includes(query);
     return matchesTab && matchesStatus && matchesDate && matchesSearch;
   });
-  const summary = getAppointmentListSummary(appointments, selectedDate, dateMode === "range" ? endDate : selectedDate);
+  const summary = getAppointmentListSummary(clinicAppointments, selectedDate, dateMode === "range" ? endDate : selectedDate);
   const totalPages = Math.max(1, Math.ceil(filteredAppointments.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const firstRowIndex = filteredAppointments.length ? (safeCurrentPage - 1) * pageSize : 0;
@@ -427,7 +458,7 @@ export default function AppointmentList() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [statusFilter, searchText, selectedDate, endDate, dateMode, appointmentTab]);
+  }, [statusFilter, searchText, selectedDate, endDate, dateMode, appointmentTab, clinicFilter]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -584,6 +615,7 @@ export default function AppointmentList() {
   const clearAllFilters = () => {
     setAppointmentTab("all");
     setStatusFilter("All");
+    setClinicFilter("all");
     setSearchText("");
     setSelectedDate("");
     setEndDate("");
@@ -591,6 +623,11 @@ export default function AppointmentList() {
   };
 
   const activeFilterChips = [
+    clinicFilter !== "all" && {
+      key: "clinic",
+      label: `Clinic: ${clinics.find((clinic) => clinic.id === clinicFilter)?.name || "Selected clinic"}`,
+      onClear: () => setClinicFilter("all"),
+    },
     statusFilter !== "All" && {
       key: "status",
       label: `Status: ${statusFilter}`,
@@ -633,6 +670,13 @@ export default function AppointmentList() {
       <PortalElement as="section" className="appointment-toolbar appointment-list-controls" aria-label="Appointment filters">
         <h2>{dateMode === "single" && selectedDate === todayAppointmentDate() ? <PortalText text={"Today's Appointments"} /> : <PortalText text={"Appointments"} />} <span>({filteredAppointments.length})</span></h2>
         <div className="appointment-list-filter-controls">
+          <label className="appointment-status-selector">
+            <i className="fa-solid fa-hospital" aria-hidden="true" />
+            <PortalElement as="select" aria-label="Filter by clinic" value={clinicFilter} onChange={(event) => setClinicFilter(event.target.value)}>
+              <PortalElement as="option" value="all"><PortalText text="All clinics" /></PortalElement>
+              {clinics.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}
+            </PortalElement>
+          </label>
           <div data-search-field className="appointment-search-input">
             <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <PortalElement as="input" type="search" aria-label="Search appointments" placeholder="Search by name, phone, token..." value={searchText} onChange={(event) => setSearchText(event.target.value)} />

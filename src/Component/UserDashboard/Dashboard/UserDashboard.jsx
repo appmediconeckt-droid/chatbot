@@ -39,6 +39,7 @@ import {
   FaFileAlt,
   FaUpload,
   FaChevronRight,
+  FaThLarge,
 } from "react-icons/fa";
 
 import useVibration from "../../../hooks/useVibration";
@@ -71,6 +72,7 @@ const VideoCallModal = lazy(() => import("../Tab/CallModal/VideoCallModal"));
 const WalletDashboard = lazy(() => import("../Tab/Wallet/WalletDashboard"));
 const NotificationsPage = lazy(() => import("../../common/Notifications/NotificationsPage"));
 const Prescriptions = lazy(() => import("../Tab/Prescriptions/Prescriptions"));
+const HealthOverview = lazy(() => import("./HealthOverview"));
 
 const DashboardPanelLoader = () => {
   const { t } = useUserTranslation();
@@ -112,7 +114,7 @@ const normalizeDashboardTab = (tab) => {
     return "Video";
   }
 
-  return value || "Chat";
+  return value || "Dashboard";
 };
 
 export default function UserDashboard() {
@@ -445,7 +447,7 @@ export default function UserDashboard() {
   useSocketRefresh(fetchWaitingCalls, [
     "incoming_call_request", "call_accepted", "call_rejected",
     "call_cancelled", "call_ended", "call_expired", "call_missed",
-  ], !isVideoModalOpen, { allowHidden: true, pollWhileConnected: true, fallbackIntervalMs: 3000 });
+  ], !isVideoModalOpen, { allowHidden: true, fallbackIntervalMs: 15000 });
 
   useEffect(() => {
     if (showCallModal && !isVideoModalOpen) {
@@ -503,7 +505,6 @@ export default function UserDashboard() {
   // hard-coded "Hello! I'm your AI assistant" suppressed the warm onboarding.
   const [chatMessages, setChatMessages] = useState([]);
   const [aiSessionId, setAiSessionId] = useState(null);
-  const [aiChatLimitReached, setAiChatLimitReached] = useState(false);
   const [aiHistoryLoaded, setAiHistoryLoaded] = useState(false);
   // The AI chat always follows the language selected for the user dashboard.
   // It deliberately has no separate language preference or selector.
@@ -534,7 +535,6 @@ export default function UserDashboard() {
         const { data } = await axiosInstance.get("/api/ai-chat/history");
 
         if (data.success) {
-          setAiChatLimitReached(Boolean(data.chatLimitReached));
           setAiHistoryLoaded(true);
         }
         if (data.success && Array.isArray(data.history) && data.history.length > 0) {
@@ -588,7 +588,6 @@ export default function UserDashboard() {
         });
        if (response.data?.success) {
   const aiReply = getAiReplyFromResponse(response.data);
-  setAiChatLimitReached(Boolean(response.data?.data?.chatLimitReached));
   const nextSessionId = getAiSessionIdFromResponse(response.data);
 
   if (nextSessionId) {
@@ -627,7 +626,7 @@ export default function UserDashboard() {
   // re-trigger after the user has already responded.
  const sendChat = async (text) => {
   const trimmed = (text || "").trim();
-  if (!trimmed || isLoading || !aiHistoryLoaded || aiChatLimitReached) return;
+  if (!trimmed || isLoading || !aiHistoryLoaded) return;
 
   const userMessage = {
     id: Date.now(),
@@ -683,17 +682,12 @@ export default function UserDashboard() {
         consultants: response.data?.data?.consultants || [],
       };
 
-      setAiChatLimitReached(Boolean(response.data?.data?.chatLimitReached));
       setChatMessages((prev) => [...prev, aiResponse]);
     } else {
       throw new Error(response.data?.message || "Invalid AI response");
     }
   } catch (error) {
     console.error("AI Chat error:", error?.response?.data || error.message);
-    if (error.response?.data?.code === 'AI_CHAT_LIMIT_REACHED') {
-      setAiChatLimitReached(true);
-      return;
-    }
 
 
     const errorMessage = {
@@ -710,7 +704,7 @@ export default function UserDashboard() {
 };
 
   const sendMessage = async () => {
-    if (!newMessage.trim() || aiChatLimitReached) return;
+    if (!newMessage.trim()) return;
     const text = newMessage;
     setNewMessage("");
     await sendChat(text);
@@ -916,9 +910,10 @@ export default function UserDashboard() {
 
 
   const allMenuItems = [
-    { id: "Chat", icon: <FaCommentDots />, label: t('chat') },
+    { id: "Dashboard", icon: <FaThLarge />, label: "Dashboard" },
     { id: CONSULTANTS_TAB_ID, icon: <FaUserMd />, label: t("consultants") },
     { id: "MyAppointments", icon: <FaCalendarAlt />, label: t('appointments') },
+    { id: "Chat", icon: <FaCommentDots />, label: t('chat') },
     { id: "Prescriptions", icon: <FaFileAlt />, label: t('prescriptions') },
     { id: "Wallet", icon: <FaWallet />, label: t('wallet') },
     { id: "Video", icon: <FaVideo />, label: t('call_history') },
@@ -1556,6 +1551,7 @@ export default function UserDashboard() {
         <div className={`ud-dashboard-content ${active === "Video" ? "ud-call-history-page" : ""} ${isMobile ? "ud-mobile" : ""}`}>
           <div className="ud-content-scrollable">
             <Suspense fallback={<DashboardPanelLoader />}>
+              {active === "Dashboard" && <HealthOverview userData={userData} onNavigate={handleMenuItemClick} onOpenConversation={handleOpenCounselorConversation} />}
               {active === "Chat" && !isDirectChatRoute && (
                 <header className="ud-chat-page-header"><h1>{t("chat")}</h1></header>
               )}
@@ -1643,7 +1639,6 @@ export default function UserDashboard() {
           sendChat={sendChat}
           selectedLang={selectedLang}
           userName={userData?.name}
-          chatLimitReached={aiChatLimitReached}
         />
       )}
 

@@ -2489,6 +2489,7 @@ const formatAppointment = (appointment, forcedStatus, availabilityRanges = []) =
     apiId,
     appointmentSource,
     clinicId: appointment?.clinic_id?._id || appointment?.clinic_id?.id || appointment?.clinic_id || appointment?.clinicId || appointment?.clinic?.id || appointment?.clinic?._id || '',
+    clinicName: pickFirst(appointment?.clinic_name, appointment?.clinicName, appointment?.clinic?.clinic_name, appointment?.clinic?.name, appointment?.clinic_id?.clinic_name, appointment?.clinic_id?.name, ''),
     clinic: appointment?.clinic || (typeof appointment?.clinic_id === 'object' ? appointment.clinic_id : null),
     appointmentType: String(pickFirst(appointment?.priority, "")).toLowerCase() === "emergency" ? "Emergency Request" : (getAppointmentBookingType(appointment) === "walkin" ? "Walk-in" : "Online"),
     isEmergency: String(pickFirst(appointment?.priority, appointment?.is_emergency, "")).toLowerCase() === "emergency" || appointment?.priority === "emergency" || appointment?.is_emergency === true,
@@ -3052,6 +3053,7 @@ const DoctorDashboard = () => {
   };
 
   const [appointments, setAppointments] = useState([]);
+  const [clinicNames, setClinicNames] = useState({});
   const [completed, setCompleted] = useState([]);
   const [cancelledAppointments, setCancelledAppointments] = useState([]);
   const [activeSession, setActiveSession] = useState(null);
@@ -3088,6 +3090,25 @@ const DoctorDashboard = () => {
   const authUser = getStoredAuthUser();
 
   const doctorId = getDoctorIdFromUser(authUser);
+
+  useEffect(() => {
+    if (!doctorId) return;
+    const controller = new AbortController();
+    axios.get(`${API_BASE_URL}/clinics`, {
+      headers: getAuthHeaders(),
+      params: { doctor_id: doctorId },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      const rows = Array.isArray(data) ? data : data?.clinics || data?.data?.clinics || data?.data || [];
+      setClinicNames(Object.fromEntries(rows.map(clinic => [
+        String(clinic.id || clinic._id || clinic.clinic_id || ''),
+        clinic.clinic_name || clinic.name || '',
+      ]).filter(([id, name]) => id && name)));
+    }).catch(error => {
+      if (!axios.isCancel(error)) setClinicNames({});
+    });
+    return () => controller.abort();
+  }, [doctorId]);
   const doctorName = pickFirst(
     authUser?.name,
     authUser?.full_name,
@@ -4012,6 +4033,7 @@ const DoctorDashboard = () => {
                               ? <PortalTemplate text={"{0} ({1}) · Slot {2}"} values={[appt.bookedSchedule.label,appt.bookedSchedule.range,appt.bookedSlotTime]} />
                               : <PortalTemplate text={"Scheduled time: {0}"} values={[appt.bookedSlotTime || "Not available"]} />}
                           </span>
+                          <span className="dd-appointment-clinic"><i className="bi bi-hospital" aria-hidden="true"></i><PortalText text="Clinic:" /> {appt.clinicName || clinicNames[String(appt.clinicId)] || <PortalText text="Clinic not assigned" />}</span>
                           {['pending', 'confirmed'].includes(appt.status) && <span>{appt.checkedInAt || appt.queueStatus === 'waiting' ? <PortalText text={"Checked in ? Waiting"} /> : <PortalText text={"Not checked in"} />}</span>}
                           {appt.availability?.status && <span className={appt.availability.status === 'unavailable' ? 'dd-patient-unavailable' : 'dd-patient-available'}><PortalText text={appt.availability.status === 'unavailable' ? 'Patient unavailable' : appt.availability.returnedAt ? 'Reception: patient returned — priority next' : 'Reception: patient available'} /></span>}
                           {appt.cancellationReason === 'PATIENT_LATE' && <span><PortalText text={"Patient did not arrive before the adjusted appointment deadline."} /></span>}

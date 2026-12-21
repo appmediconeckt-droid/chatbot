@@ -1,5 +1,6 @@
 import { usePortalTranslator, PortalText, PortalElement } from "../../../common/PortalTranslation";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { useDoctorUser } from "../../doctorApi.js";
 import axios from "../../../../axiosConfig.js";
 import { API_BASE_URL, getAuthToken } from "../../doctorApi.js";
@@ -8,6 +9,7 @@ import "../../ClinicQrPages.css";
 import ClinicFeeFields from '../../ClinicFeeFields.jsx';
 import { feeCurrency, validFee } from '../../../../utils/consultationCurrency.js';
 import { localizeQr } from '../../../../utils/localQr.js';
+import { createClinicQrPoster } from '../../../../utils/clinicQrPoster.js';
 
 export default function ClinicSettings() {
   const translateUi = usePortalTranslator();
@@ -20,14 +22,34 @@ export default function ClinicSettings() {
   const [closingTime, setClosingTime] = useState("");
   const [location, setLocation] = useState({ lat: null, lng: null });
   const [photos, setPhotos] = useState([]);
+  const [clinicLogo, setClinicLogo] = useState(null);
+  const [logoPreview, setLogoPreview] = useState('');
+  useEffect(() => {
+    if (!clinicLogo) { setLogoPreview(''); return; }
+    const url = URL.createObjectURL(clinicLogo);
+    setLogoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [clinicLogo]);
   const [previewUrls, setPreviewUrls] = useState([]);
   const [status, setStatus] = useState('idle');
   const [message, setMessage] = useState('');
   const [savedQr, setSavedQr] = useState(null);
+  const [poster, setPoster] = useState('');
+  const [posterError, setPosterError] = useState('');
 
   const authUser = useDoctorUser();
   const storedUser = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('authUser') || 'null') : null;
   const user = authUser || storedUser;
+  useEffect(() => {
+    let active = true;
+    setPoster(''); setPosterError('');
+    if (savedQr?.walkinQrCode) {
+      createClinicQrPoster({ qrDataUrl: savedQr.walkinQrCode, clinicName: savedQr.name, doctorName: savedQr.doctorName, logoUrl: savedQr.clinic?.clinic_logo ? new URL(savedQr.clinic.clinic_logo, API_BASE_URL.replace(/\/api\/?$/, '') + '/').href : undefined })
+        .then(data => { if (active) setPoster(data); })
+        .catch(err => { if (active) setPosterError(err.message); });
+    }
+    return () => { active = false; };
+  }, [savedQr]);
   
   const extractDoctorId = (userObj) => {
     if (!userObj) return '';
@@ -114,6 +136,7 @@ export default function ClinicSettings() {
     formData.append('closing_time', closingTime);
 
     if (photos[0]) formData.append('clinic_photo', photos[0]);
+    if (clinicLogo) formData.append('clinic_logo', clinicLogo);
 
     try {
       setStatus('loading');
@@ -135,7 +158,10 @@ export default function ClinicSettings() {
       setSavedQr(await localizeQr({ ...response.data, name: clinicName }));
     } catch (error) {
       setStatus('failed');
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to create clinic';
+      const serverMessage = error.response?.data?.message;
+      const errorMessage = clinicLogo && serverMessage === 'Upload one image using clinic_photo'
+        ? 'The connected backend does not yet support clinic logo uploads. Please update the backend before adding a clinic with a logo.'
+        : serverMessage || error.message || 'Failed to create clinic';
       setMessage(errorMessage);
       console.error('Clinic creation error:', error);
     }
@@ -151,6 +177,7 @@ export default function ClinicSettings() {
     setClosingTime("");
     setLocation({ lat: null, lng: null });
     setPhotos([]);
+    setClinicLogo(null);
     setPreviewUrls([]);
     setStatus('idle');
     setMessage('');
@@ -239,6 +266,27 @@ export default function ClinicSettings() {
             )}
           </div>
 
+          <div className="form-section clinic-logo-section">
+            <div className="section-header">
+              <h3><PortalText text="Clinic logo" /></h3>
+              <span className="optional-badge"><PortalText text="Optional" /></span>
+            </div>
+            <p className="clinic-logo-description"><PortalText text="This logo will appear on your clinic QR poster. If you do not upload one, the Humaeli logo will be used." /></p>
+            <label className="clinic-logo-picker" htmlFor="new-clinic-logo">
+            <input id="new-clinic-logo" className="clinic-logo-input" type="file" accept="image/jpeg,image/png,image/webp" disabled={['loading', 'succeeded', 'partial'].includes(status)} onChange={event => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                setMessage('Choose a JPG, PNG or WebP logo of 5 MB or smaller.'); setStatus('failed'); event.target.value = ''; return;
+              }
+              setClinicLogo(file); setMessage(''); setStatus('idle'); event.target.value = '';
+            }} />
+            <span className="clinic-logo-picker-icon"><ImagePlus size={23} aria-hidden="true" /></span>
+            <span className="clinic-logo-picker-copy"><strong><PortalText text={clinicLogo ? "Change clinic logo" : "Upload clinic logo"} /></strong><small><PortalText text="JPG, PNG or WebP, up to 5 MB." /></small></span>
+            </label>
+            {logoPreview && <div className="clinic-logo-preview"><img src={logoPreview} alt="Clinic logo preview" /><div><strong><PortalText text="Logo preview" /></strong><span>{clinicLogo?.name}</span></div><button type="button" disabled={['loading', 'succeeded', 'partial'].includes(status)} onClick={() => setClinicLogo(null)}><Trash2 size={16} aria-hidden="true" /><PortalText text="Remove" /></button></div>}
+          </div>
+
           {/* Upload Photos */}
           <div className="form-section">
             <div className="section-header">
@@ -306,7 +354,7 @@ export default function ClinicSettings() {
             <h3>{savedQr.name}<PortalText text={" — Walk-in QR"} /></h3>
             <p><PortalText text={"Print this QR at this clinic. Patients will join this doctor's queue here."} /></p>
             <img src={savedQr.walkinQrCode} width="220" height="220" alt={`Walk-in QR for ${savedQr.name}`} />
-            <p><a href={savedQr.walkinQrCode} download={`clinic-${savedQr.doctorClinicId}-qr.png`}><PortalText text={"Download QR"} /></a> · <a href={savedQr.walkinQrUrl} target="_blank" rel="noreferrer"><PortalText text={"Open walk-in page"} /></a></p>
+            <p>{poster ? <a href={poster} download={`clinic-${savedQr.doctorClinicId}-qr.png`}><PortalText text={"Download QR"} /></a> : <span role="status">{posterError || 'Preparing QR image...'}</span>} · <a href={savedQr.walkinQrUrl} target="_blank" rel="noreferrer"><PortalText text={"Open walk-in page"} /></a></p>
           </section>}
           <div className="action-buttons">
             <button className="btn-cancel" disabled={status === 'loading'} onClick={handleCancel}>

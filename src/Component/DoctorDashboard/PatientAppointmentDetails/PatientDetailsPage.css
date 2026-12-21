@@ -1461,7 +1461,7 @@
 .pd-container .pd-filter-row {align-items:center}
 .pd-container .pd-filter-select,.pd-container .pd-sort-control select,.pd-container .pd-clear-filters-btn {height:38px;min-height:38px;margin:0;line-height:normal;box-sizing:border-box}
 .pd-container .pd-directory-header { margin-bottom: 18px; }
-.pd-container .pd-section-title { font-size: 24px; line-height: 1.25; }
+.pd-container .pd-section-title { font-size: 24px; line-height: 1.25; margin-bottom: 15px; }
 .pd-container .pd-directory-search input { height: 40px; max-width: 100%; }
 .pd-container .pd-directory-tools { padding-bottom: 16px; margin-bottom: 22px; }
 .pd-container .pd-visit-date-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -1520,3 +1520,4 @@
 .pd-directory-name:focus-visible,.pd-directory-view:focus-visible,.pd-directory-table-scroll:focus-visible { outline:3px solid #93b8f7; outline-offset:2px; }
 
 .pd-visit-date-filter { display:flex; align-items:center; gap:8px; font-size:13px; color:#52627a; flex-wrap:wrap; }
+.pd-records-table .pd-time-cell { margin-top: 6px; color: #64748b; font-size: 12px; }

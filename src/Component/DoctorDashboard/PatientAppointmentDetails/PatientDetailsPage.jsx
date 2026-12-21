@@ -16,6 +16,7 @@ import { patientCardDetails, appointmentDoctorName, appointmentVitals, isPatient
 import { VitalsSummary } from '../../Receptionist/PatientVitals.jsx';
 import { generatePrescriptionPDF } from "./pdfGenerator";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
+import { getAppointmentBookingType } from "../appointmentFeed.js";
 
 export default function PatientDetailsPage() {
   const portalLocale = usePortalLocale();
@@ -27,6 +28,8 @@ export default function PatientDetailsPage() {
   const [showPatientList, setShowPatientList] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
   const [patients, setPatients] = useState([]);
+  const [clinics, setClinics] = useState([]);
+  const [clinicFilter, setClinicFilter] = useState("All");
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [patientPage, setPatientPage] = useState(1);
@@ -57,6 +60,17 @@ export default function PatientDetailsPage() {
 
   const storedDoctor = authUser || getStoredAuthUser();
   const doctorId = extractDoctorId(storedDoctor?.user || storedDoctor?.data?.user || storedDoctor);
+
+  useEffect(() => {
+    if (!doctorId) return;
+    const controller = new AbortController();
+    axios.get(`${API_BASE_URL}/clinics`, { headers: getAuthHeaders(), params: { doctor_id: doctorId }, signal: controller.signal })
+      .then(({ data }) => {
+        const rows = Array.isArray(data) ? data : data?.clinics || data?.data?.clinics || data?.data || [];
+        setClinics(rows.map((clinic) => ({ id: String(clinic.id || clinic._id || clinic.clinic_id || ""), name: clinic.clinic_name || clinic.name || "Clinic" })).filter(clinic => clinic.id));
+      }).catch((error) => { if (!axios.isCancel(error)) setClinics([]); });
+    return () => controller.abort();
+  }, [doctorId]);
 
   const unwrapApiArray = (payload) => {
     if (Array.isArray(payload)) return payload;
@@ -121,11 +135,14 @@ export default function PatientDetailsPage() {
     const appointmentTime = appointment.appointment_time || appointment.time || createdAt;
     return {
       id: appointment.id || appointment._id,
+      clinicId: String(appointment.clinic_id?._id || appointment.clinic_id?.id || appointment.clinic_id || appointment.clinicId || appointment.clinic?.id || appointment.clinic?._id || ""),
+      clinicName: appointment.clinic_name || appointment.clinic?.clinic_name || appointment.clinic?.name || appointment.clinic_details?.clinic_name || appointment.clinic_details?.name || "",
       prescriptionRecord: { ...appointment, doctorProfile: authUser || getStoredAuthUser() },
       timestamp: Date.parse(createdAt) || 0,
       dateKey: dateKey(createdAt),
       date: formatDate(createdAt),
       time: formatTime(appointmentTime),
+      appointmentType: getAppointmentBookingType(appointment),
       ...appointmentVitals(appointment),
       vitals: appointment.vitals,
       ...appointmentVisitDetails(appointment),
@@ -195,7 +212,7 @@ export default function PatientDetailsPage() {
         if (controller.signal.aborted) return;
         if (responses.every(result => result.status === 'rejected')) throw responses[0].reason;
         if (responses.some(result => result.status === 'rejected')) setError('Some visit records could not load. Refresh to try again.');
-        const appointments = responses.flatMap((result, index) => result.status === 'fulfilled' ? unwrapApiArray(result.value.data).map(record => ({ ...record, appointment_type: record.appointment_type || (index === 0 ? 'online' : 'walkin') })) : []).filter((appointment) => {
+        const appointments = responses.flatMap((result, index) => result.status === 'fulfilled' ? unwrapApiArray(result.value.data).map(record => ({ ...record, ...(index === 1 ? { __appointmentSource: 'walkin' } : {}), appointment_type: record.appointment_type || (index === 0 ? 'online' : 'walkin') })) : []).filter((appointment) => {
           const appointmentDoctorId = appointment.doctor_id || appointment.doctorId || appointment.doctor?.id || appointment.doctor?._id || appointment.counselor?._id || appointment.counselor?.id;
           return !appointmentDoctorId || String(typeof appointmentDoctorId === "object" ? appointmentDoctorId._id || appointmentDoctorId.id : appointmentDoctorId) === String(doctorId);
         });
@@ -223,7 +240,19 @@ export default function PatientDetailsPage() {
     setSelectedRecord(previous => previous ? updated.records.find(record => record.id === previous.id) || null : null);
   }, [patients, selectedPatient]);
 
-  const filteredPatients = filterPatients(patients, { search, genderFilter, bloodGroupFilter, visitDateFilter, sortBy });
+  const selectedClinic = clinics.find(clinic => clinic.id === clinicFilter);
+  const matchesClinicRecord = (record) => {
+    if (clinicFilter === "All") return true;
+    if (record.clinicId) return String(record.clinicId) === String(clinicFilter);
+    return Boolean(record.clinicName && selectedClinic &&
+      record.clinicName.trim().toLocaleLowerCase() === selectedClinic.name.trim().toLocaleLowerCase());
+  };
+  const filteredPatients = filterPatients(patients, { search, genderFilter, bloodGroupFilter, visitDateFilter, sortBy })
+    .map(patient => clinicFilter === "All" ? patient : ({
+      ...patient,
+      records: patient.records.filter(matchesClinicRecord),
+    }))
+    .filter(patient => clinicFilter === "All" || patient.records.length > 0);
   const handleExportPatients = () => {
     if (status !== 'succeeded' || refreshing || !filteredPatients.length) return;
     try {
@@ -238,7 +267,7 @@ export default function PatientDetailsPage() {
   const patientFirstIndex = filteredPatients.length ? (safePatientPage - 1) * patientPageSize : 0;
   const paginatedPatients = filteredPatients.slice(patientFirstIndex, patientFirstIndex + patientPageSize);
   const patientLastIndex = Math.min(patientFirstIndex + patientPageSize, filteredPatients.length);
-  const selectedRecords = selectedPatient?.records || [];
+  const selectedRecords = selectedPatient?.records.filter(matchesClinicRecord) || [];
   const recordTotalPages = Math.max(1, Math.ceil(selectedRecords.length / recordPageSize));
   const safeRecordPage = Math.min(recordPage, recordTotalPages);
   const recordFirstIndex = selectedRecords.length ? (safeRecordPage - 1) * recordPageSize : 0;
@@ -248,7 +277,7 @@ export default function PatientDetailsPage() {
   // Reset pagination when search OR any filter changes
   useEffect(() => {
     setPatientPage(1);
-  }, [search, genderFilter, bloodGroupFilter, visitDateFilter, sortBy]);
+  }, [search, genderFilter, bloodGroupFilter, visitDateFilter, sortBy, clinicFilter]);
 
   useEffect(() => {
     if (patientPage > patientTotalPages) setPatientPage(patientTotalPages);
@@ -305,6 +334,7 @@ export default function PatientDetailsPage() {
     setBloodGroupFilter("All");
     setVisitDateFilter("");
     setSortBy("Newest First");
+    setClinicFilter("All");
   };
 
   const hasActiveFilters =
@@ -312,7 +342,8 @@ export default function PatientDetailsPage() {
     genderFilter !== "All" ||
     bloodGroupFilter !== "All" ||
     visitDateFilter !== "" ||
-    sortBy !== "Newest First";
+    sortBy !== "Newest First" ||
+    clinicFilter !== "All";
 
   return (
     <div className="pd-container">
@@ -330,7 +361,7 @@ export default function PatientDetailsPage() {
             <div className="pd-stat-tile">
               <div className="pd-stat-icon teal"><Users size={22} /></div>
               <small><PortalText text={"Total Patients"} /></small>
-              <strong>{patients.length || 0}</strong>
+              <strong>{filteredPatients.length || 0}</strong>
             </div>
             <div className="pd-stat-tile">
               <div className="pd-stat-icon blue"><UserPlus size={22} /></div>
@@ -371,6 +402,10 @@ export default function PatientDetailsPage() {
             {/* ===== Working Filter Row ===== */}
             <div className="pd-directory-tools">
               <div className="pd-filter-row">
+                <PortalElement as="select" className="pd-filter-select" value={clinicFilter} onChange={(e) => setClinicFilter(e.target.value)} aria-label="Filter by clinic">
+                  <PortalElement as="option" value="All"><PortalText text="Clinic: All" /></PortalElement>
+                  {clinics.map(clinic => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}
+                </PortalElement>
                 <PortalElement as="select"
                   className="pd-filter-select"
                   value={genderFilter}
@@ -438,7 +473,7 @@ export default function PatientDetailsPage() {
             {hasActiveFilters && status === "succeeded" && (
               <div className="pd-filter-summary">
                 <span><PortalText text={"Showing "} /><strong>{filteredPatients.length}</strong><PortalText text={" of"} />{" "}
-                  <strong>{patients.length}</strong><PortalText text={" patients"} /></span>
+                  <strong>{patients.length}</strong><PortalText text={" patients"} />{clinicFilter !== "All" && <> — {clinics.find(clinic => clinic.id === clinicFilter)?.name}: <strong>{filteredPatients.length}</strong> <PortalText text={"patients"} /></>}</span>
               </div>
             )}
 
@@ -476,7 +511,7 @@ export default function PatientDetailsPage() {
                   <table className="pd-directory-table">
                     <thead>
                       <tr>
-                        {["Patient", "Age", "Gender", "Blood Group", "Last visit", "Doctor", "Visits", "Action"].map(label => (
+                        {["Patient", "Clinic / Hospital", "Age", "Gender", "Blood Group", "Last visit", "Doctor", "Visits", "Action"].map(label => (
                           <th scope="col" key={label}><PortalText text={label} /></th>
                         ))}
                       </tr>
@@ -493,6 +528,7 @@ export default function PatientDetailsPage() {
                               </div>
                             </div>
                           </td>
+                          <td>{[...new Set(patient.records.map(record => record.clinicName || clinics.find(clinic => clinic.id === record.clinicId)?.name).filter(Boolean))].join(", ") || "N/A"}</td>
                           <td>{patient.age === "N/A" ? <PortalText text="Age not provided" /> : <PortalTemplate text="{0} years" values={[patient.age]} />}</td>
                           <td>{patient.gender === "N/A" ? <PortalText text="Gender not provided" /> : <PortalText text={patient.gender} />}</td>
                           <td>{patient.bloodGroup || "N/A"}</td>
@@ -546,7 +582,8 @@ export default function PatientDetailsPage() {
                   <thead>
                     <tr>
                       <th><PortalText text={"Date"} /></th>
-                      <th><PortalText text={"Time"} /></th>
+                      <th><PortalText text={"Clinic / Hospital"} /></th>
+                      <th><PortalText text="Appointment type" /></th>
                       <th><PortalText text={"Problem"} /></th>
                       <th><PortalText text={"Doctor"} /></th>
                       <th><PortalText text={"Follow-up"} /></th>
@@ -561,13 +598,13 @@ export default function PatientDetailsPage() {
                             <Calendar size={14} />
                             {record.date}
                           </div>
-                        </td>
-                        <td>
                           <div className="pd-time-cell">
                             <Clock size={14} />
                             {record.time}
                           </div>
                         </td>
+                        <td>{record.clinicName || clinics.find(clinic => clinic.id === record.clinicId)?.name || "N/A"}</td>
+                        <td><PortalText text={record.appointmentType === "walkin" ? "Walk-in" : "Online"} /></td>
                         <td className="pd-problem-cell">
                           {record.isEmergency && <span className="pd-emergency-visit"><PortalText text="Emergency appointment" /></span>}
                           <div className="pd-problem-tag">{record.problem}</div>
@@ -632,6 +669,10 @@ export default function PatientDetailsPage() {
                     <span className="pd-detail-value">
                       <Clock size={14} /> {selectedRecord.time}
                     </span>
+                  </div>
+                  <div className="pd-detail-item">
+                    <span className="pd-detail-label"><PortalText text="Appointment type" /></span>
+                    <span className="pd-detail-value"><PortalText text={selectedRecord.appointmentType === "walkin" ? "Walk-in" : "Online"} /></span>
                   </div>
                   <div className="pd-detail-item">
                     <span className="pd-detail-label"><PortalText text={"Consulting Doctor"} /></span>

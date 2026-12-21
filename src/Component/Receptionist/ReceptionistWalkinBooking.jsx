@@ -2,7 +2,7 @@
 import axios from '../../axiosConfig.js';
 import { indiaToday } from './receptionistView.js';
 
-export default function ReceptionistWalkinBooking({ onBooked }) {
+export default function ReceptionistWalkinBooking({ onBooked, buttonLabel = 'Book walk-in' }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', symptoms: '', date: indiaToday(), time: '', followUpId: '' });
   const [slots, setSlots] = useState([]);
@@ -43,7 +43,7 @@ export default function ReceptionistWalkinBooking({ onBooked }) {
     } catch (err) { setError(err.response?.data?.message || 'Booking failed. Please try again.'); }
     finally { setBusy(false); }
   };
-  return <div className="rec-booking-wrap"><button className="rec-button rec-booking-primary" onClick={() => { setSuccess(''); setOpen(true); }}>Book walk-in</button>
+  return <div className="rec-booking-wrap"><button className="rec-button rec-booking-primary" onClick={() => { setSuccess(''); setOpen(true); }}>{buttonLabel}</button>
     {success && <p role="status">{success}</p>}
     {open && <div className="rec-booking-backdrop"><section className="rec-booking-dialog" role="dialog" aria-modal="true" aria-labelledby="rec-booking-title">
       <div className="rec-card-heading"><h2 id="rec-booking-title">Book walk-in appointment</h2><button type="button" className="rec-button" onClick={() => setOpen(false)} disabled={busy} aria-label="Close">×</button></div>

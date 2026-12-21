@@ -185,8 +185,28 @@
 .patient-followups { margin: 20px 0; padding: 20px; border: 1px solid #dce8e3; border-radius: 12px; background: #fff; }
 .patient-followups h2 { margin: 0 0 12px; font-size: 18px; }
 .patient-followups__table-wrap { overflow-x: auto; }
-.patient-followups__table { width: 100%; min-width: 740px; border-collapse: collapse; text-align: left; }
+.uap-review-overlay { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: rgba(15, 33, 27, .48); }
+.uap-review-dialog { width: min(100%, 460px); max-height: min(85vh, 600px); overflow-y: auto; padding: 24px; border-radius: 18px; background: #fff; box-shadow: 0 20px 55px rgba(15, 38, 28, .2); }
+.uap-review-dialog header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.uap-review-dialog header h2 { margin: 0; color: #173a2a; font-size: 20px; }
+.uap-review-dialog header p { margin: 5px 0 0; color: #718279; font-size: 13px; }
+.uap-review-dialog header > button { border: 0; background: transparent; color: #62736a; font-size: 26px; line-height: 1; cursor: pointer; }
+.uap-review-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border: 1px solid #e1eee6; border-radius: 12px; background: #f9fcfa; }
+.uap-review-group + .uap-review-group { margin-top: 10px; }
+.uap-review-group > div:first-child { display: grid; gap: 4px; color: #1c3f2e; }
+.uap-review-group span, .uap-review-group small { color: #728579; font-size: 13px; }
+.uap-review-buttons { display: flex; gap: 8px; }
+.uap-review-group button { padding: 8px 12px; border: 1px solid #b9dec8; border-radius: 8px; background: #fff; color: #087b3b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.uap-review-dialog button:focus-visible { outline: 2px solid #008c3c; outline-offset: 2px; }
+.patient-followups__table { width: 100%; min-width: 900px; table-layout: fixed; border-collapse: collapse; text-align: left; }
 .patient-followups__table th, .patient-followups__table td { padding: 14px 12px; border-bottom: 1px solid #e1ebe6; vertical-align: middle; overflow-wrap: anywhere; }
+.patient-followups__table th:nth-child(1), .patient-followups__table td:nth-child(1) { width: 12%; }
+.patient-followups__table th:nth-child(2), .patient-followups__table td:nth-child(2) { width: 12%; }
+.patient-followups__table th:nth-child(3), .patient-followups__table td:nth-child(3) { width: 10%; }
+.patient-followups__table th:nth-child(4), .patient-followups__table td:nth-child(4) { width: 34%; }
+.patient-followups__table th:nth-child(5), .patient-followups__table td:nth-child(5) { width: 10%; }
+.patient-followups__table th:nth-child(6), .patient-followups__table td:nth-child(6) { width: 22%; }
+.patient-followups__table thead th:first-child, .patient-followups__table tbody th[scope="row"] { min-width: 120px; overflow-wrap: normal; word-break: normal; }
 .patient-followups__table thead th { background: #f5f9f7; color: #64748b; font-size: 12px; font-weight: 600; }
 .patient-followups__table tbody th { font-weight: 600; }
 .patient-followups__table tbody tr:last-child th, .patient-followups__table tbody tr:last-child td { border-bottom: 0; }

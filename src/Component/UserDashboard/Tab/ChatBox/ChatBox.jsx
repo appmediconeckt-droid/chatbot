@@ -1,4 +1,5 @@
 import { subscribeSocketRefresh } from "../../../../hooks/useSocketRefresh";
+import useSocketRefresh from "../../../../hooks/useSocketRefresh";
 import ParticipantPhoto from "../../../common/ParticipantPhoto";
 import { resolveProfileImage } from "../../../../utils/profileImage";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -701,9 +702,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
   }, [messages, callHistory, shouldScrollToBottom]);
 
   // ─── Incoming Calls Polling ────────────────────────────────────────────
-  useEffect(() => {
-    if (!manageIncomingCalls) return;
-    const fetchIncomingCalls = async () => {
+  useSocketRefresh(async () => {
       try {
         const token = localStorage.getItem("token") || localStorage.getItem("accessToken");
         const userId = resolveCurrentUserId();
@@ -788,16 +787,8 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
       } catch (error) {
         console.error("Error polling for calls:", error);
       }
-    };
-    const interval = setInterval(fetchIncomingCalls, 5000);
-    return () => clearInterval(interval);
-  }, [
-    manageIncomingCalls,
-    showIncomingModal,
-    currentUser,
-    isVideoModalOpen,
-    incomingCallData?.callId,
-  ]);
+  }, ["incoming_call_request", "call_accepted", "call_rejected", "call_cancelled", "call_ended", "call_expired", "call_missed"],
+  manageIncomingCalls && !isVideoModalOpen, { allowHidden: true, fallbackIntervalMs: 15000 });
 
   useEffect(() => {
     if (showIncomingModal && !isVideoModalOpen) {
@@ -858,6 +849,14 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
         }));
         setOriginalMessages(transformedMessages);
         setMessages(transformedMessages);
+        try {
+          const savedChats = JSON.parse(localStorage.getItem("activeChats") || "[]");
+          localStorage.setItem("activeChats", JSON.stringify(savedChats.map(chat =>
+            chat.chatId === apiChatId ? { ...chat, messages: transformedMessages } : chat
+          )));
+        } catch (cacheError) {
+          console.warn("Could not save offline messages:", cacheError);
+        }
         if (currentChat) {
           setCurrentChat((prev) => ({ ...prev, messages: transformedMessages, chatStatus: response.data.chatStatus }));
         }
@@ -872,7 +871,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
       
     } catch (error) {
       console.error("Error fetching messages from API:", error);
-      if (!forceRefresh && generation === messageGenerationRef.current) loadMessagesFromLocalStorage();
+      if (generation === messageGenerationRef.current && !error.response) loadMessagesFromLocalStorage();
       Promise.resolve(fetchCallHistory()).catch((callHistoryError) => {
         console.warn("Call history refresh failed:", callHistoryError);
       });
@@ -886,7 +885,10 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
     try {
       const savedChats = JSON.parse(localStorage.getItem("activeChats") || "[]");
       const chat = savedChats.find((c) => c.id === currentChat?.id || c.chatId === getChatIdForAPI());
-      if (chat && chat.messages) setMessages(chat.messages);
+      if (Array.isArray(chat?.messages)) {
+        setOriginalMessages(chat.messages);
+        setMessages(chat.messages);
+      }
     } catch (error) {
       console.error("Error loading messages from localStorage:", error);
     }
@@ -1252,6 +1254,9 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
           const mergedCounselor = mergeCounselorProfiles(chat.counselor, initialCounselor);
           chat = { ...chat, counselor: mergedCounselor };
           setCurrentChat(chat);
+          const cachedMessages = Array.isArray(chat.messages) ? chat.messages : [];
+          setOriginalMessages(cachedMessages);
+          setMessages(cachedMessages);
           if (mergedCounselor) setCurrentCounselor(mergedCounselor);
           if (chat.unread) {
             const updatedChats = savedChats.map((c) => { if (c.id === chat.id) return { ...chat, unread: false }; return c; });
@@ -1289,7 +1294,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
         const savedChats = JSON.parse(localStorage.getItem("activeChats") || "[]");
         const updatedChats = savedChats.map((chat) => {
           if (chat.id === currentChat.id) {
-            return { ...chat, messages: messages, lastMessage: messages[messages.length - 1]?.text, lastMessageTime: messages[messages.length - 1]?.time, unread: false, chatStatus: chatStatus };
+            return { ...chat, messages: messages.filter(message => !message.isTemporary && message.status !== 'sending' && message.status !== 'failed'), unread: false, chatStatus: chatStatus };
           }
           return chat;
         });
@@ -1299,6 +1304,12 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
       }
     }
   }, [messages, currentChat, chatStatus]);
+
+  useEffect(() => {
+    const refreshOnReconnect = () => { void fetchMessagesFromAPI(); };
+    window.addEventListener("online", refreshOnReconnect);
+    return () => window.removeEventListener("online", refreshOnReconnect);
+  }, [chatId, currentChat]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {

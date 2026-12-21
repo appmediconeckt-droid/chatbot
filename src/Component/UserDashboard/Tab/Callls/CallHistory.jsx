@@ -517,8 +517,15 @@ const CallHistory = ({ currentUser, showHeader = true, translationRole = "user" 
                 {!isCounselorView && <span className="pch-compact-action" aria-hidden="true">{getCallIcon(call.type)}</span>}
               </button>
             ))}
-            {!isLoadingCalls && !filteredCalls.length && <p className="pch-empty">{t("no_calls")}</p>}
-          {!isLoadingCalls && <nav className="pch-pagination" aria-label="Call history pagination">
+            {!isLoadingCalls && !callError && !filteredCalls.length && (
+              <div className="pch-empty-state" role="status">
+                <span className="pch-empty-state-icon"><FaPhoneAlt aria-hidden="true" /></span>
+                <h2><PortalText text={searchTerm || activeFilter !== "all" || fromDate || toDate ? "No matching calls" : "No calls yet"} /></h2>
+                <p><PortalText text={searchTerm || activeFilter !== "all" || fromDate || toDate ? "Try changing your search or filters to find a call." : "Your incoming and outgoing calls will appear here."} /></p>
+                {(searchTerm || activeFilter !== "all" || fromDate || toDate) && <button type="button" onClick={() => { setSearchTerm(""); setActiveFilter("all"); setFromDate(""); setToDate(""); }}><PortalText text="Clear filters" /></button>}
+              </div>
+            )}
+          {!isLoadingCalls && filteredCalls.length > 0 && <nav className="pch-pagination" aria-label="Call history pagination">
             <span><PortalText text="Showing" /> {filteredCalls.length ? historyStart + 1 : 0} <PortalText text="to" /> {Math.min(historyStart + historyPageSize, filteredCalls.length)} <PortalText text="of" /> {filteredCalls.length}</span>
             <div><label><PortalText text="Show" /><select aria-label="Items per page" value={historyPageSize} onChange={event => setHistoryPageSize(Number(event.target.value))}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select><PortalText text="entries" /></label>
               <button aria-label="Previous page" type="button" disabled={safeHistoryPage <= 1} onClick={() => setHistoryPage(safeHistoryPage - 1)}><span aria-hidden="true">&#8249;</span></button>

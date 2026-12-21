@@ -542,6 +542,10 @@ const PatientProfile = () => {
   };
 
   const handleSaveProfile = async () => {
+    if (!editFormData.emergencyContact.name.trim() || !editFormData.emergencyContact.relation.trim() || !editFormData.emergencyContact.phone.trim()) {
+      showNotificationMessage('Emergency contact name, relation and phone number are required.', 'error');
+      return;
+    }
     const emergencyDial = (PHONE_COUNTRIES.find(({ code }) => code === editFormData.emergencyPhoneCountry) || PHONE_COUNTRIES.find(({ code }) => code === 'IN')).dial;
     const emergencyPhone = String(editFormData.emergencyContact.phone || '').replace(/\D/g, '');
     if (emergencyPhone && !getLocalPhoneLengths(emergencyDial).includes(emergencyPhone.length)) {
@@ -1162,26 +1166,32 @@ const PatientProfile = () => {
                 <h4>{t('emergency_contact')}</h4>
                 <div className="form-row">
                   <div className="form-group">
-                    <label>{t('name')}</label>
+                    <label htmlFor="emergency-contact-name">Contact person's name *</label>
                     <input
+                      id="emergency-contact-name"
                       type="text"
+                      placeholder="Enter their full name"
                       name="emergencyContact.name"
+                      required
                       value={editFormData.emergencyContact.name}
                       onChange={handleEditFormChange}
                     />
                   </div>
                   <div className="form-group">
-                    <label>{t('relation')}</label>
+                    <label htmlFor="emergency-contact-relation">Relationship to you *</label>
                     <input
+                      id="emergency-contact-relation"
                       type="text"
+                      placeholder="e.g. Father, mother, friend"
                       name="emergencyContact.relation"
+                      required
                       value={editFormData.emergencyContact.relation}
                       onChange={handleEditFormChange}
                     />
                   </div>
                 </div>
                 <div className="form-group">
-                  <label>{t('phone')}</label>
+                  <label htmlFor="emergency-contact-phone">Contact person's phone number *</label>
                   <div className="phone-country-field phone-country-field--emergency">
                     <select className="phone-country-select" name="emergencyPhoneCountry"
                       value={editFormData.emergencyPhoneCountry} onChange={handleEditFormChange}
@@ -1189,13 +1199,16 @@ const PatientProfile = () => {
                       {PHONE_COUNTRIES.map(country => <option key={country.code} value={country.code}>{phoneCountryLabel(country, editFormData.emergencyPhoneCountry)}</option>)}
                     </select>
                   <input
+                    id="emergency-contact-phone"
                     className="phone-local-input"
                     type="tel"
+                    placeholder="Enter their phone number"
                     inputMode="numeric"
                     autoComplete="tel-national"
                     aria-label="Emergency contact phone number"
                     maxLength={getLocalPhoneMaxLength(PHONE_COUNTRIES.find(({ code }) => code === editFormData.emergencyPhoneCountry)?.dial || '+91')}
                     name="emergencyContact.phone"
+                    required
                     value={editFormData.emergencyContact.phone}
                     onChange={handleEditFormChange}
                   />

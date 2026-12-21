@@ -42,6 +42,7 @@ import {
   FaVolumeUp,
 } from "react-icons/fa";
 import { API_BASE_URL } from "../../../../axiosConfig";
+import socketService from "../../../../services/socketService";
 import {
   cleanCallId,
   getStreamToken,
@@ -963,6 +964,41 @@ const VideoCallModal = ({
     clearReconnectTimer();
     onCloseRef.current?.(details);
   }, [clearReconnectTimer]);
+
+  // The server ends the shared call for both participants. Stream's own
+  // `call.ended` event is not guaranteed when the other participant ends it
+  // through the backend API, so also close this modal from the authenticated
+  // participant socket event.
+  useEffect(() => {
+    if (!isOpen || !callId) return undefined;
+
+    let disposed = false;
+    let subscribedSocket = null;
+    const onCallEnded = (payload = {}) => {
+      const endedCallId = String(payload.callId || payload.id || "");
+      if (endedCallId && endedCallId === String(callId)) {
+        closeModalOnce({ status: normalizeCallStatus(payload.status) || "ended" });
+      }
+    };
+    const attach = (socket) => {
+      if (disposed || !socket || subscribedSocket === socket) return;
+      subscribedSocket = socket;
+      socket.on("call_ended", onCallEnded);
+      socket.on("call-ended", onCallEnded);
+    };
+
+    void socketService.connect().then(attach).catch(() => {
+      // The Stream call lifecycle still handles disconnects if Socket.IO is
+      // temporarily unavailable.
+      attach(socketService.getSocket?.());
+    });
+
+    return () => {
+      disposed = true;
+      subscribedSocket?.off("call_ended", onCallEnded);
+      subscribedSocket?.off("call-ended", onCallEnded);
+    };
+  }, [callId, closeModalOnce, isOpen]);
 
   useEffect(() => {
     if (isOpen && isTerminalCall) closeModalOnce({ status: callStatus });

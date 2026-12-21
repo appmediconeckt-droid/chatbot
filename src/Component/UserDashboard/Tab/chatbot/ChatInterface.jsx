@@ -230,7 +230,12 @@ const ChatInterface = ({ setActiveTab, onOpenConversation, selectedChatId }) => 
 
                     // Also save to localStorage for offline access
                     try {
-                        localStorage.setItem('activeChats', JSON.stringify(chatsArray));
+                        const savedChats = JSON.parse(localStorage.getItem('activeChats') || '[]');
+                        const mergedChats = chatsArray.map(chat => {
+                            const saved = savedChats.find(item => item.chatId === chat.chatId && chat.chatId);
+                            return { ...chat, messages: Array.isArray(saved?.messages) ? saved.messages : [] };
+                        });
+                        localStorage.setItem('activeChats', JSON.stringify(mergedChats));
                     } catch (error) {
                         console.error('Error saving chats to localStorage:', error);
                     }
@@ -245,6 +250,7 @@ const ChatInterface = ({ setActiveTab, onOpenConversation, selectedChatId }) => 
 
             // Try to load from localStorage as fallback
             try {
+                if (error.response) return;
                 const savedChats = localStorage.getItem('activeChats');
                 if (savedChats) {
                     const chats = JSON.parse(savedChats);
@@ -299,6 +305,7 @@ const ChatInterface = ({ setActiveTab, onOpenConversation, selectedChatId }) => 
 
                         setOriginalCounselors(counselorList);
                         setCounselors(counselorList);
+                        setError(null);
                     }
                 }
             } catch (localError) {
@@ -309,6 +316,12 @@ const ChatInterface = ({ setActiveTab, onOpenConversation, selectedChatId }) => 
             setInitialLoading(false);
         }
     }, []);
+
+    useEffect(() => {
+        const refreshOnReconnect = () => fetchChats(false);
+        window.addEventListener('online', refreshOnReconnect);
+        return () => window.removeEventListener('online', refreshOnReconnect);
+    }, [fetchChats]);
 
     // Mark chat as read
     const markChatAsRead = useCallback(async (chatId) => {

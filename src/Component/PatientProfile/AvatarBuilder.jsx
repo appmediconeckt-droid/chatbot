@@ -561,6 +561,7 @@ const AvatarBuilder = ({ userName, onSelect, onClose }) => {
   const [profileImage, setProfileImage] = useState(null);
   const [isApplyingCustomization, setIsApplyingCustomization] = useState(false);
   const [previewLoadFailed, setPreviewLoadFailed] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(true);
 
   const videoRef  = useRef(null);
   const canvasRef = useRef(null);
@@ -574,6 +575,7 @@ const AvatarBuilder = ({ userName, onSelect, onClose }) => {
 
   useEffect(() => {
     setPreviewLoadFailed(false);
+    setPreviewLoading(true);
   }, [previewUrl]);
 
   // ── Camera ──────────────────────────────────────────────────
@@ -1039,6 +1041,7 @@ const AvatarBuilder = ({ userName, onSelect, onClose }) => {
         {/* ── Phase 2: Result + Editor ── */}
         {phase === "result" && (
           <>
+            <div className="ab-result-body">
             <div className="ab-result-top">
               {(capturedSrc || avatarUrl) ? (
                 <div className="ab-photo-thumb-wrap">
@@ -1078,10 +1081,12 @@ const AvatarBuilder = ({ userName, onSelect, onClose }) => {
                     className="ab-preview-img"
                     style={{ display: "block" }}
                     onError={() => {
+                      setPreviewLoading(false);
                       setPreviewLoadFailed(true);
                       console.error("❌ avatar failed to load - showing cartoon fallback");
                     }}
                     onLoad={() => {
+                      setPreviewLoading(false);
                       console.log("✅  avatar loaded successfully");
                     }}
                   />
@@ -1093,10 +1098,12 @@ const AvatarBuilder = ({ userName, onSelect, onClose }) => {
                     className="ab-preview-img"
                     style={{ display: "block" }}
                     onError={() => {
+                      setPreviewLoading(false);
                       console.error("❌ Cartoon avatar failed to load");
                       setPreviewLoadFailed(true);
                     }}
                     onLoad={() => {
+                      setPreviewLoading(false);
                       console.log("✅ Cartoon avatar loaded");
                     }}
                   />
@@ -1130,9 +1137,11 @@ const AvatarBuilder = ({ userName, onSelect, onClose }) => {
               <p className="ab-result-hint">
                 {isAiAvatar
                   ? "🤖 Generated Avatar - Your face analyzed by OpenAI. Perfect match!"
-                  : selectedAvatarPayload?.avatarUrl
-                    ? "✨ Avatar generated! Customize features below ↓"
-                    : "⏳ Avatar generating..."}
+                  : previewLoadFailed
+                    ? "Avatar preview could not load. Check your connection and try again."
+                    : previewLoading
+                      ? "Loading avatar preview..."
+                      : "Avatar ready! Customize features below ↓"}
               </p>
             )}
 
@@ -1296,6 +1305,7 @@ const AvatarBuilder = ({ userName, onSelect, onClose }) => {
 
             </div>
 
+            </div>
             {/* Footer */}
             <div className="ab-footer">
               {isAiAvatar && (

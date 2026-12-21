@@ -1,12 +1,13 @@
 import { usePortalTranslator, PortalText, PortalElement } from "../../common/PortalTranslation";
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, RefreshCw } from 'lucide-react';
+import { ChevronDown, RefreshCw, Trash2 } from 'lucide-react';
 import axios from '../../../axiosConfig.js';
 import { API_BASE_URL, getAuthHeaders, getDoctorUser } from '../doctorApi.js';
 import './QRcode.css';
 import DisplayAudioControl from '../../Receptionist/DisplayAudioControl.jsx';
 import { localizeQr, resolveQrOrigin } from '../../../utils/localQr.js';
 import { shareQrImage } from '../../../utils/qrShare.js';
+import { createClinicQrPoster } from '../../../utils/clinicQrPoster.js';
 
 export default function QRcode() {
   const translateUi = usePortalTranslator();
@@ -28,6 +29,9 @@ export default function QRcode() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [sharingQr, setSharingQr] = useState(false);
+  const [poster, setPoster] = useState('');
+  const [posterError, setPosterError] = useState('');
+  const [logoBusy, setLogoBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [room, setRoom] = useState('');
   const [savingRoom, setSavingRoom] = useState(false);
@@ -50,6 +54,16 @@ export default function QRcode() {
     return () => controller.abort();
   }, [doctorId, refresh]);
   const selected = clinics.find(c => c.doctorClinicId === selectedId);
+  useEffect(() => {
+    let active = true;
+    setPoster(''); setPosterError('');
+    if (selected?.walkinQrCode) {
+      createClinicQrPoster({ qrDataUrl: selected.walkinQrCode, clinicName: selected.clinic?.name, doctorName: selected.doctor?.name, logoUrl: selected.clinic?.logo ? new URL(selected.clinic.logo, API_BASE_URL.replace(/\/api\/?$/, '') + '/').href : undefined })
+        .then(data => { if (active) setPoster(data); })
+        .catch(err => { if (active) setPosterError(err.message); });
+    }
+    return () => { active = false; };
+  }, [selected?.walkinQrCode, selected?.clinic?.name, selected?.doctor?.name, selected?.clinic?.logo]);
   useEffect(() => { setRoom(selected?.clinic.room || ''); setRoomNotice(''); }, [selectedId, selected?.clinic.room]);
   const displayOrigin = (import.meta.env.DEV ? localLedOrigin : API_BASE_URL).replace(/\/api\/?$/, '').replace(/\/+$/, '');
   const ledUrl = selected ? `${displayOrigin}${selected.ledPath}` : '';
@@ -66,11 +80,46 @@ export default function QRcode() {
     } catch (err) { setRoomNotice(err.response?.data?.message || 'Unable to save room. Please retry.'); }
     finally { setSavingRoom(false); }
   };
+  const updateLogo = async (file, remove = false) => {
+    if (!selected?.clinicId || logoBusy) return;
+    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) { setNotice('Choose a JPG, PNG or WebP logo of 5 MB or smaller.'); return; }
+    setLogoBusy(true); setNotice('');
+    try {
+      const form = new FormData(); if (file) form.append('clinic_logo', file); if (remove) form.append('remove_clinic_logo', 'true');
+      const response = await axios.patch(`${API_BASE_URL}/clinics/${encodeURIComponent(selected.clinicId)}`, form, { headers: getAuthHeaders() });
+      setClinics(items => items.map(c => c.doctorClinicId === selected.doctorClinicId ? { ...c, clinic: { ...c.clinic, logo: response.data.clinic.clinic_logo || null } } : c));
+      setNotice(remove ? 'Clinic logo removed.' : 'Clinic logo saved.');
+    } catch (err) { setNotice(err.response?.data?.message || 'Unable to save clinic logo. Please retry.'); }
+    finally { setLogoBusy(false); }
+  };
+  const printQr = () => {
+    if (!poster) return;
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;';
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    if (!doc || !frame.contentWindow) { frame.remove(); setNotice('Unable to print. Please download the QR image.'); return; }
+    doc.open();
+    doc.write('<!doctype html><html><head><title>Clinic QR</title><style>@page{margin:0}html,body{margin:0;height:100%}body{display:flex;align-items:center;justify-content:center}img{display:block;max-width:100%;max-height:100%;object-fit:contain}</style></head><body></body></html>');
+    doc.close();
+    const image = doc.createElement('img');
+    image.alt = 'Clinic walk-in QR poster';
+    image.onload = () => {
+      try {
+        frame.contentWindow.onafterprint = () => frame.remove();
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch { frame.remove(); setNotice('Unable to print. Please download the QR image.'); }
+    };
+    image.onerror = () => { frame.remove(); setNotice('Unable to prepare the QR image for printing.'); };
+    doc.body.appendChild(image);
+    image.src = poster;
+  };
   const shareQr = async () => {
-    if (!selected || sharingQr) return;
+    if (!selected || !poster || sharingQr) return;
     setSharingQr(true); setNotice('');
     try {
-      const result = await shareQrImage({ dataUrl: selected.walkinQrCode,
+      const result = await shareQrImage({ dataUrl: poster,
         filename: `clinic-${selected.doctorClinicId}-qr.png`, title: selected.clinic.name });
       if (result === 'downloaded') setNotice('QR image downloaded. Attach this PNG image when sharing.');
     } catch (err) { setNotice(err.message || 'Unable to share. Please download the QR image.'); }
@@ -105,10 +154,15 @@ export default function QRcode() {
         <div className="doctor-qr-frame"><img src={selected.walkinQrCode} alt={`Appointment QR for ${selected.clinic.name}`} /></div>
         <p><PortalText text={"Scan to join today's queue at "} />{selected.clinic.name}.</p>
         <p className="doctor-qr-scan-help"><PortalText text="Scan with your phone camera or QR scanner, then tap the detected website link." /></p>
-        <div className="doctor-qr-management"><h3><PortalText text={"QR Management"} /></h3>
-          <p><a href={selected.walkinQrCode} download={`clinic-${selected.doctorClinicId}-qr.png`}><PortalText text={"Download QR"} /></a></p>
-          <div className="doctor-qr-actions"><button type="button" onClick={shareQr} disabled={sharingQr}><PortalText text={sharingQr ? "Sharing..." : "Share QR"} /></button>
-            <button type="button" onClick={() => window.print()}><PortalText text={"Print QR"} /></button></div>
+        <div className="doctor-qr-management">{selected.clinicId && <div className="doctor-qr-logo-upload">
+          <label htmlFor="clinic-qr-logo"><PortalText text="Clinic logo (optional)" /></label>
+          <div className="doctor-qr-logo-field"><input id="clinic-qr-logo" type="file" accept="image/jpeg,image/png,image/webp" disabled={logoBusy} onChange={event => { const file = event.target.files?.[0]; if (file) updateLogo(file); event.target.value = ''; }} />
+          {selected.clinic.logo && <button className="doctor-qr-logo-remove" type="button" disabled={logoBusy} onClick={() => updateLogo(null, true)} aria-label={translateUi('Remove clinic logo')} title={translateUi('Remove clinic logo')}><Trash2 size={19} aria-hidden="true" /></button>}</div>
+          <small><PortalText text="JPG, PNG or WebP, up to 5 MB. Humaeli logo is used when no clinic logo is uploaded." /></small>
+          </div>}<h3><PortalText text={"QR Management"} /></h3>
+          {poster ? <p><a href={poster} download={`clinic-${selected.doctorClinicId}-qr.png`}><PortalText text={"Download QR"} /></a></p> : <p role="status">{posterError || 'Preparing QR image...'}</p>}
+          <div className="doctor-qr-actions"><button type="button" onClick={shareQr} disabled={sharingQr || !poster}><PortalText text={sharingQr ? "Sharing..." : "Share QR"} /></button>
+            <button type="button" onClick={printQr} disabled={!poster}><PortalText text={"Print QR"} /></button></div>
         </div>
       </section>
       <aside className="doctor-qr-side">

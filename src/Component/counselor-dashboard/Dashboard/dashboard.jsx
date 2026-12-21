@@ -370,6 +370,7 @@ import {
   FaHistory,
   FaUserMd,
   FaFilePrescription,
+  FaThLarge,
 } from "react-icons/fa";
 import useVibration from "../../../hooks/useVibration";
 import useRingtone from "../../../hooks/useRingtone";
@@ -421,7 +422,8 @@ const TabLoading = () => (
 
 export default function CounselorDashboard() {
   const { t } = useCounselorTranslation();
-  const [activeTab, setActiveTab] = useState("messages"); // ✅ Default appointments
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [dashboardConversation, setDashboardConversation] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -436,6 +438,7 @@ export default function CounselorDashboard() {
   // ✅ UseAppointments hook - ab sahi kaam karega
   const {
   appointments,
+  appointmentsError,
   setAppointments,
   selectedDate,
   setSelectedDate,
@@ -480,6 +483,7 @@ export default function CounselorDashboard() {
     setPendingRequests,
     fetchPendingRequests,
     loadingRequests,
+    requestsError,
     showRequestModal,
     currentRequest,
     modalCountdown,
@@ -592,6 +596,7 @@ export default function CounselorDashboard() {
   const canReviewPrescriptions = isPsychiatrist;
 
   const navItems = [
+    { id: "dashboard", icon: <FaThLarge />, label: "Dashboard" },
     { id: "messages", icon: <FaComments />, label: t('chats'), badge: pendingRequests.length },
     ...(canReviewPrescriptions ? [{ id: "prescriptions", icon: <FaFilePrescription />, label: t('prescriptions'), badge: 0 }] : []),
     { id: "appointments", icon: <FaCalendarAlt />, label: t('appointments') },
@@ -712,13 +717,8 @@ export default function CounselorDashboard() {
       },
     };
 
-    navigate("/sms-input", {
-      state: {
-        selectedUser,
-        chatId,
-        chatData: selectedUser,
-      },
-    });
+    setDashboardConversation(selectedUser);
+    handleTabChange("messages");
   };
 
   return (
@@ -802,7 +802,7 @@ export default function CounselorDashboard() {
         {activeTab === "dashboard" && (
           <div hidden={activeTab !== "dashboard"} className="couns-tab-content">
             <div className="couns-tab-header">
-              <Dashboard />
+              <Dashboard counselorData={counselorData} appointments={appointments} appointmentsLoading={appointmentsLoading} appointmentsError={appointmentsError} pendingRequests={pendingRequests} requestsLoading={loadingRequests} requestsError={requestsError} incomingCall={showIncomingCallModal && !isVideoModalOpen ? incomingCallData : null} onAcceptCall={handleAcceptIncomingCall} onRejectCall={handleRejectIncomingCall} onCloseIncomingCall={handleCloseIncomingModal} onNavigate={handleTabChange} onOpenChat={handleOpenAppointmentChat} />
             </div>
           </div>
         )}
@@ -887,7 +887,7 @@ export default function CounselorDashboard() {
         {activeTab === "messages" && (
           <div hidden={activeTab !== "messages"} className="couns-tab-content">
             <div className="couns-tab-header">
-              <Messagesou pendingRequests={pendingRequests} setPendingRequests={setPendingRequests} fetchPendingRequests={fetchPendingRequests} />
+              <Messagesou pendingRequests={pendingRequests} setPendingRequests={setPendingRequests} fetchPendingRequests={fetchPendingRequests} initialConversation={dashboardConversation} />
             </div>
           </div>
         )}

@@ -1,4 +1,5 @@
 import EntriesSelect from "../EntriesSelect.jsx";
+import { getAppointmentBookingType } from "../appointmentFeed.js";
 import { filterFollowUps } from "./followUpFilters.js";
 import { buildFollowUpPatients, followUpPatient, followUpDemographics, recordId } from "./followUpPatients.js";
 import { usePortalLocale, usePortalTranslator, PortalText, PortalElement } from "../../common/PortalTranslation";
@@ -27,6 +28,7 @@ function FollowUp() {
   const authUser = useDoctorUser();
   const [followUps, setFollowUps] = useState([]);
   const [appointmentPatients, setAppointmentPatients] = useState([]);
+  const [clinics, setClinics] = useState([]);
   const [filteredPatients, setFilteredPatients] = useState([]);
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterType, setFilterType] = useState("all");
@@ -34,10 +36,10 @@ function FollowUp() {
   const [showFilters, setShowFilters] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [filterDoctor, setFilterDoctor] = useState("all");
+  const [filterClinic, setFilterClinic] = useState("all");
   const invalidDateRange = Boolean(dateFrom && dateTo && dateFrom > dateTo);
   const clearFilters = () => {
-    setDateFrom(""); setDateTo(""); setFilterDoctor("all");
+    setDateFrom(""); setDateTo(""); setFilterClinic("all");
     setFilterStatus("all"); setFilterType("all"); setSearchTerm("");
   };
   const [currentPage, setCurrentPage] = useState(1);
@@ -131,10 +133,20 @@ function FollowUp() {
 
   const buildAppointmentPatients = buildFollowUpPatients;
 
-  const normalizeFollowUp = (followUp, index, patients) => {
+  const normalizeFollowUp = (followUp, index, patients, visits = []) => {
     const patient = getPatient(followUp);
     const doctor = getDoctor(followUp);
     const patientId = getPatientId(followUp);
+    const appointmentId = recordId(followUp.appointment_id || followUp.appointmentId || followUp.appointment);
+    const walkinId = recordId(followUp.walkin_id || followUp.walkinId);
+    const linkedVisit = visits.find((visit) => {
+      const visitId = recordId(visit.id || visit._id || visit.appointment_id || visit.appointmentId);
+      return (appointmentId && appointmentId === visitId && visit.__appointmentSource !== 'walkin') || (walkinId && walkinId === visitId && visit.__appointmentSource === 'walkin');
+    });
+    const followUpClinic = followUp.clinic || followUp.clinic_details || followUp.clinic_id || {};
+    const visitClinic = linkedVisit?.clinic || linkedVisit?.clinic_details || linkedVisit?.clinic_id || {};
+    const clinic = followUpClinic && typeof followUpClinic === "object" ? followUpClinic : {};
+    const linkedClinic = visitClinic && typeof visitClinic === "object" ? visitClinic : {};
     const matchedPatient = patients.find((item) =>
       (patientId && String(item.patientId) === String(patientId)) ||
       (recordId(followUp.walkin_id) && String(item.walkinId) === String(recordId(followUp.walkin_id)))
@@ -143,8 +155,11 @@ function FollowUp() {
     return {
       id: followUp.id || followUp.followup_id || followUp.follow_up_id || followUp._id || index,
       doctorId: recordId(followUp.doctor_id || followUp.doctorId || doctor),
+      clinicId: String(followUp.clinic_id?._id || followUp.clinic_id?.id || followUp.clinic_id || followUp.clinicId || clinic.id || clinic._id || linkedVisit?.clinic_id?._id || linkedVisit?.clinic_id?.id || linkedVisit?.clinic_id || linkedVisit?.clinicId || linkedClinic.id || linkedClinic._id || ""),
+      clinicName: followUp.clinic_name || followUp.clinicName || clinic.clinic_name || clinic.name || linkedVisit?.clinic_name || linkedClinic.clinic_name || linkedClinic.name || "",
       patientId,
       walkinId: recordId(followUp.walkin_id),
+      appointmentType: linkedVisit ? getAppointmentBookingType(linkedVisit) : walkinId ? 'walkin' : null,
       appointmentId: followUp.appointment_id || followUp.appointmentId || "",
       name:
         followUp.patient_name ||
@@ -195,14 +210,14 @@ function FollowUp() {
       return !appointmentDoctorId || String(appointmentDoctorId) === String(doctorId);
     });
 
-    const patients = buildAppointmentPatients([...appointments,
-      ...unwrapApiArray(walkins.data).map((row) => ({ ...row, __appointmentSource: 'walkin' })),
-    ]);
+    const walkinAppointments = unwrapApiArray(walkins.data).map((row) => ({ ...row, __appointmentSource: 'walkin' }));
+    const visits = [...appointments, ...walkinAppointments];
+    const patients = buildAppointmentPatients(visits);
     setAppointmentPatients(patients);
-    return patients;
+    return { patients, visits };
   };
 
-  const loadFollowUps = async (doctorId, signal, patients) => {
+  const loadFollowUps = async (doctorId, signal, patients, visits) => {
     const response = await axios.get(FOLLOWUP_BASE_URL, {
       headers: getAuthHeaders(),
       params: { doctor_id: doctorId },
@@ -210,7 +225,7 @@ function FollowUp() {
     });
 
     const rows = unwrapApiArray(response.data)
-      .map((row, index) => normalizeFollowUp(row, index, patients))
+      .map((row, index) => normalizeFollowUp(row, index, patients, visits))
       .filter((followUp) => !followUp.doctorId || String(followUp.doctorId) === String(doctorId));
 
     setFollowUps(rows);
@@ -227,8 +242,16 @@ function FollowUp() {
     try {
       setStatus("loading");
       setApiError("");
-      const patients = await loadAppointmentPatients(doctorId, signal);
-      await loadFollowUps(doctorId, signal, patients);
+      const clinicResponse = await axios.get(`${API_BASE_URL}/clinics`, {
+        headers: getAuthHeaders(), params: { doctor_id: doctorId }, signal,
+      }).catch((clinicError) => {
+        if (axios.isCancel(clinicError)) throw clinicError;
+        return { data: [] };
+      });
+      const clinicRows = Array.isArray(clinicResponse.data) ? clinicResponse.data : clinicResponse.data?.clinics || clinicResponse.data?.data?.clinics || clinicResponse.data?.data || [];
+      setClinics(clinicRows.map((clinic) => ({ id: String(clinic.id || clinic._id || clinic.clinic_id || ""), name: clinic.clinic_name || clinic.name || "Clinic" })).filter((clinic) => clinic.id));
+      const { patients, visits } = await loadAppointmentPatients(doctorId, signal);
+      await loadFollowUps(doctorId, signal, patients, visits);
       setStatus("succeeded");
     } catch (error) {
       if (axios.isCancel(error)) return;
@@ -244,13 +267,22 @@ function FollowUp() {
   }, [authUser]);
   useSocketRefresh(() => loadData(), ['followups:updated'], Boolean(authUser), { initial: false, fallbackIntervalMs: 30000 });
 
+  const clinicScopedFollowUps = useMemo(() => {
+    if (filterClinic === "all") return followUps;
+    const selectedClinic = clinics.find((clinic) => clinic.id === filterClinic);
+    return followUps.filter((followUp) => {
+      if (followUp.clinicId) return followUp.clinicId === filterClinic;
+      return Boolean(selectedClinic && followUp.clinicName && followUp.clinicName.trim().toLocaleLowerCase() === selectedClinic.name.trim().toLocaleLowerCase());
+    });
+  }, [followUps, filterClinic, clinics]);
+
   useEffect(() => {
-    setFilteredPatients(filterFollowUps(followUps, { filterStatus, filterType, searchTerm, dateFrom, dateTo, filterDoctor }));
-  }, [followUps, filterStatus, filterType, searchTerm, dateFrom, dateTo, filterDoctor]);
+    setFilteredPatients(filterFollowUps(clinicScopedFollowUps, { filterStatus, filterType, searchTerm, dateFrom, dateTo }));
+  }, [clinicScopedFollowUps, filterStatus, filterType, searchTerm, dateFrom, dateTo]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterStatus, filterType, searchTerm, dateFrom, dateTo, filterDoctor]);
+  }, [filterStatus, filterType, searchTerm, dateFrom, dateTo, filterClinic]);
 
   const selectedPatient = useMemo(
     () => appointmentPatients.find((patient) => String(patient.id) === String(newPatient.patientId)),
@@ -453,7 +485,7 @@ function FollowUp() {
     const nextWeek = new Date();
     nextWeek.setDate(today.getDate() + 7);
 
-    return followUps.filter((p) => {
+    return clinicScopedFollowUps.filter((p) => {
       const followUpDate = new Date(p.followUpDate);
       return followUpDate >= today && followUpDate <= nextWeek && p.followUpStatus !== "completed";
     }).length;
@@ -469,7 +501,7 @@ function FollowUp() {
 
   const getDueTodayCount = () => {
     const today = new Date().toDateString();
-    return followUps.filter((patient) => {
+    return clinicScopedFollowUps.filter((patient) => {
       const date = new Date(patient.followUpDate);
       return !Number.isNaN(date.getTime()) && date.toDateString() === today;
     }).length;
@@ -507,9 +539,9 @@ function FollowUp() {
     return Array.from({ length: end - start + 1 }, (_, index) => start + index);
   };
   const totalCount = displayRows.length;
-  const pendingCount = followUps.filter((p) => ['pending', 'upcoming'].includes(p.followUpStatus)).length;
-  const todayCount = followUps.filter((p) => p.followUpStatus === 'due_today').length;
-  const completedCount = followUps.filter((p) => p.followUpStatus === "completed").length;
+  const pendingCount = clinicScopedFollowUps.filter((p) => ['pending', 'upcoming'].includes(p.followUpStatus)).length;
+  const todayCount = clinicScopedFollowUps.filter((p) => p.followUpStatus === 'due_today').length;
+  const completedCount = clinicScopedFollowUps.filter((p) => p.followUpStatus === "completed").length;
   const getPriorityLabel = (type) => (type === "consultation" ? "Medium" : type.charAt(0).toUpperCase() + type.slice(1));
 
   return (
@@ -616,18 +648,18 @@ function FollowUp() {
           <section id="followup-filter-panel" className="fup-filter-panel" aria-label={translateUi("Follow-up filters")}>
             <label><PortalText text="From date" /><input type="date" value={dateFrom} max={dateTo || undefined} onChange={event => setDateFrom(event.target.value)} aria-invalid={invalidDateRange} /></label>
             <label><PortalText text="To date" /><input type="date" value={dateTo} min={dateFrom || undefined} onChange={event => setDateTo(event.target.value)} aria-invalid={invalidDateRange} /></label>
-            <label><PortalText text="Doctor" /><select value={filterDoctor} onChange={event => setFilterDoctor(event.target.value)}>
-              <option value="all">{translateUi("All doctors")}</option>
-              {[...new Set(followUps.map(row => row.doctor).filter(Boolean))].sort().map(doctor => <option key={doctor} value={doctor}>{doctor}</option>)}
+            <label><PortalText text="Clinic" /><select value={filterClinic} onChange={event => setFilterClinic(event.target.value)}>
+              <option value="all">{translateUi("All clinics")}</option>
+              {clinics.map(clinic => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}
             </select></label>
             <button type="button" onClick={clearFilters}><PortalText text="Clear filters" /></button>
             {invalidDateRange && <p role="alert"><PortalText text="From date must be on or before To date." /></p>}
           </section>
         )}
-        {(dateFrom || dateTo || filterDoctor !== "all") && <div className="fup-applied-filters" role="status">
+        {(dateFrom || dateTo || filterClinic !== "all") && <div className="fup-applied-filters" role="status">
           {dateFrom && <span><PortalText text="From date" />: {formatDate(dateFrom)}</span>}
           {dateTo && <span><PortalText text="To date" />: {formatDate(dateTo)}</span>}
-          {filterDoctor !== "all" && <span>{filterDoctor}</span>}
+          {filterClinic !== "all" && <span>{clinics.find(clinic => clinic.id === filterClinic)?.name}</span>}
           <button type="button" onClick={clearFilters}><PortalText text="Clear filters" /></button>
         </div>}
 
@@ -638,6 +670,8 @@ function FollowUp() {
                 <th><PortalText text={"Patient"} /></th>
                 <th><PortalText text={"Age/Gen"} /></th>
                 <th><PortalText text={"Next Follow-up"} /></th>
+                <th><PortalText text={"Clinic"} /></th>
+                <th><PortalText text="Appointment type" /></th>
                 <th><PortalText text={"Doctor"} /></th>
                 <th><PortalText text={"Priority"} /></th>
                 <th><PortalText text={"Status"} /></th>
@@ -647,7 +681,7 @@ function FollowUp() {
             <tbody>
               {status === "loading" ? (
                 <tr>
-                  <td colSpan="7" className="fup-empty-cell"><PortalText text={"Loading follow-ups..."} /></td>
+                  <td colSpan="9" className="fup-empty-cell"><PortalText text={"Loading follow-ups..."} /></td>
                 </tr>
               ) : paginatedRows.length ? (
                 paginatedRows.map((patient) => (
@@ -664,6 +698,8 @@ function FollowUp() {
                         <CalendarDays size={14} /> {formatFollowUpDateTime(patient)}
                       </span>
                     </td>
+                    <td>{patient.clinicName || clinics.find((clinic) => clinic.id === patient.clinicId)?.name || <PortalText text={"N/A"} />}</td>
+                    <td>{patient.appointmentType ? <PortalText text={patient.appointmentType === "walkin" ? "Walk-in" : "Online"} /> : <PortalText text="N/A" />}</td>
                     <td>{patient.doctor}</td>
                     <td>
                       <span className={`fup-type-badge ${getTypeClass(patient.followUpType)}`}>
@@ -703,7 +739,7 @@ function FollowUp() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="7" className="fup-empty-cell"><PortalText text={"No follow-ups found"} /></td>
+                  <td colSpan="9" className="fup-empty-cell"><PortalText text={"No follow-ups found"} /></td>
                 </tr>
               )}
             </tbody>
@@ -854,6 +890,7 @@ function FollowUp() {
               <div><span><PortalText text="Actual visit" /></span><strong>{viewFollowUp.actualVisit ? formatDate(viewFollowUp.actualVisit) : '—'}</strong></div>
               <div><span><PortalText text={"Age / Gender"} /></span><strong>{viewFollowUp.age ?? <PortalText text={"N/A"} />} / {viewFollowUp.gender || <PortalText text={"N/A"} />}</strong></div>
               <div><span><PortalText text={"Next Follow-up"} /></span><strong>{formatFollowUpDateTime(viewFollowUp)}</strong></div>
+              <div><span><PortalText text="Appointment type" /></span><strong>{viewFollowUp.appointmentType ? <PortalText text={viewFollowUp.appointmentType === "walkin" ? "Walk-in" : "Online"} /> : <PortalText text="N/A" />}</strong></div>
               <div><span><PortalText text={"Doctor"} /></span><strong>{viewFollowUp.doctor}</strong></div>
               <div><span><PortalText text={"Priority"} /></span><strong>{getPriorityLabel(viewFollowUp.followUpType)}</strong></div>
               <div><span><PortalText text={"Status"} /></span><strong>{viewFollowUp.followUpStatus}</strong></div>

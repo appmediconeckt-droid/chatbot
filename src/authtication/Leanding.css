@@ -3764,18 +3764,21 @@ html {
 .humaeli footer.footer {
   position: relative;
   padding: 0;
-  border-top: 5px solid #20b98c;
+  border-top: 0;
   background: #062631;
   color: #81999d;
+}
+.humaeli footer.footer::before {
+  display: none;
 }
 .humaeli footer.footer > .container {
   width: min(1120px, calc(100% - 44px));
   max-width: none;
-  padding: 38px 0 34px;
+  padding: 16px 0 34px;
 }
 .humaeli footer.footer .footer-content {
   display: grid;
-  padding: 0 0 74px;
+  padding: 0 0 3px;
   grid-template-columns: 1.65fr 3.35fr;
   gap: 58px;
   border-bottom: 1px solid rgba(255,255,255,.07);
@@ -3786,12 +3789,19 @@ html {
 .humaeli footer.footer .footer-logo {
   display: flex;
   height: auto;
-  margin: 0 0 22px;
+  margin: 0 0 4px;
   align-items: center;
   gap: 10px;
+  line-height: 0;
   color: #4ed99a;
   font-size: 1.35rem;
   font-weight: 650;
+}
+.humaeli footer.footer .footer-logo img {
+  display: block;
+  width: 190px;
+  max-width: 100%;
+  height: auto;
 }
 .humaeli footer.footer .footer-logo i {
   font-size: 1.45rem;
@@ -3847,7 +3857,7 @@ html {
 }
 .humaeli footer.footer .footer-bottom {
   display: block;
-  padding: 31px 0 0;
+  padding: 2px 0 0;
 }
 .humaeli footer.footer .footer-copyright > p:first-child {
   margin: 0 0 23px;

@@ -16,6 +16,7 @@ import { API_BASE_URL } from '../../../../axiosConfig';
 import { captureAndSendLocation } from '../../../../authtication/locationHelper';
 import { useCounselorTranslation } from '../../../../i18n/LanguageContext';
 import { PHONE_COUNTRIES, splitPhoneNumber } from '../../../PatientProfile/PatientProfile';
+import { EDUCATION_OPTIONS, SPECIALIZATION_OPTIONS } from '../../../../utils/professionalOptions.js';
 import {
     FaBriefcase,
     FaCalendarAlt,
@@ -638,15 +639,29 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
         }
     };
 
-    const handleRemoveProfilePhoto = () => {
-        setEditedData(prev => ({
-            ...prev,
-            profilePhoto: null,
-            profilePhotoUrl: 'https://via.placeholder.com/150x150?text=Profile'
-        }));
-        setSuccessMessage('Profile photo removed');
-        setTimeout(() => setSuccessMessage(''), 3000);
-        closePhotoModal();
+    const handleRemoveProfilePhoto = async () => {
+        try {
+            setLoading(true);
+            setError('');
+            setSuccessMessage('');
+            const formData = new FormData();
+            formData.append('removeProfilePhoto', 'true');
+            const response = await updateCounselorProfile(formData);
+            if (!response.data?.success) {
+                throw new Error(response.data?.message || 'Failed to remove profile photo');
+            }
+            const profilePhotoUrl = 'https://via.placeholder.com/150x150?text=Profile';
+            setCounselor(prev => ({ ...prev, profilePhoto: null, profilePhotoUrl }));
+            setEditedData(prev => ({ ...prev, profilePhoto: null, profilePhotoUrl }));
+            setSuccessMessage('Profile photo removed');
+            window.dispatchEvent(new CustomEvent('profile-updated', { detail: { role: 'counselor' } }));
+            setTimeout(() => setSuccessMessage(''), 3000);
+            closePhotoModal();
+        } catch (removeError) {
+            setError(removeError.response?.data?.message || removeError.message || 'Failed to remove profile photo. Please try again.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     // Language handlers
@@ -1459,17 +1474,23 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                                     ))}
                                 </div>
                                 <div className={`${COUNSELOR_PROFILE_CLASS}__add-spec-section`}>
-                                    <input
-                                        type="text"
+                                    <select
                                         value={newSpecialization}
                                         onChange={(e) => setNewSpecialization(e.target.value)}
-                                        placeholder="Add new specialization..."
                                         className={`${COUNSELOR_PROFILE_CLASS}__input`}
-                                        onKeyPress={(e) => e.key === 'Enter' && handleAddSpecialization()}
-                                    />
+                                    >
+                                        <option value="">Select specialization</option>
+                                        {SPECIALIZATION_OPTIONS
+                                            .filter((option) => !editedData.specialization.includes(option))
+                                            .map((option) => (
+                                                <option key={option} value={option}>{option}</option>
+                                            ))}
+                                    </select>
                                     <button
+                                        type="button"
                                         onClick={handleAddSpecialization}
                                         className={`${COUNSELOR_PROFILE_CLASS}__add-btn`}
+                                        disabled={!newSpecialization}
                                     >
                                         + {t('add')}
                                     </button>
@@ -1795,13 +1816,19 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     <div className={`${COUNSELOR_PROFILE_CLASS}__card`}>
                         <h3 className={`${COUNSELOR_PROFILE_CLASS}__card-title`}>{t('education')}</h3>
                         {isEditing ? (
-                            <textarea
+                            <select
                                 value={editedData.education || ''}
                                 onChange={(e) => handleInputChange('education', e.target.value)}
-                                className={`${COUNSELOR_PROFILE_CLASS}__textarea`}
-                                rows="3"
-                                placeholder="Enter your educational qualifications"
-                            />
+                                className={`${COUNSELOR_PROFILE_CLASS}__input`}
+                            >
+                                <option value="">Select education</option>
+                                {editedData.education && !EDUCATION_OPTIONS.includes(editedData.education) && (
+                                    <option value={editedData.education}>{editedData.education}</option>
+                                )}
+                                {EDUCATION_OPTIONS.map((option) => (
+                                    <option key={option} value={option}>{option}</option>
+                                ))}
+                            </select>
                         ) : (
                             <p>{counselor?.education || counselor?.qualification || 'Not specified'}</p>
                         )}

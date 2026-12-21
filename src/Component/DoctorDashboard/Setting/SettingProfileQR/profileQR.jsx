@@ -48,7 +48,7 @@ export default function ProfileCard() {
     return () => { active = false; };
   }, [attempt]);
 
-  if (loading) return <p role="status"><PortalText text={"Loading doctor profile QR..."} /></p>;
+  if (loading) return <div className="doctor-profile-qr-loading" role="status"><PortalText text={"Loading doctor profile QR..."} /></div>;
   if (error) return <div role="alert"><p>{translateUi(error)}</p><button type="button" onClick={() => setAttempt((value) => value + 1)}><PortalText text={"Retry"} /></button></div>;
 
   return (

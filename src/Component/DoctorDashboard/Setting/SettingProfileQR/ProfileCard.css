@@ -116,7 +116,7 @@
 .doctor-profile-qr { box-sizing: border-box; width: 100%; max-width: 920px; margin: 0 auto; padding: 12px 8px 24px; color: #24344b; }
 .doctor-profile-qr-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
 .doctor-profile-qr-header-icon { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border: 1px solid #deebf7; border-radius: 12px; background: #f0f6ff; color: #2563a6; font-size: 22px; }
-.doctor-profile-qr-header h1 { margin: 0; font-size: 21px; line-height: 1.4; font-weight: 600; letter-spacing: -.3px; }
+.doctor-profile-qr .doctor-profile-qr-header h1 { margin: 0; color: #000000 !important; font-size: 21px; line-height: 1.4; font-weight: 600; letter-spacing: -.3px; }
 .doctor-profile-qr-header p { margin: 4px 0 0; color: #748094; font-size: 13px; line-height: 1.6; }
 .doctor-profile-qr-card { display: grid; grid-template-columns: minmax(0, 1fr) 290px; overflow: hidden; border: 1px solid #e1e8f0; border-radius: 16px; background: #fff; box-shadow: 0 4px 20px #24344b06; }
 .doctor-profile-qr-info { min-width: 0; padding: 30px; overflow-wrap: anywhere; }
@@ -154,3 +154,12 @@
 .doctor-public-profile dl > div { padding: 14px 0; border-bottom: 1px solid #e5eaf1; overflow-wrap: anywhere; }
 .doctor-public-profile dd { margin: 5px 0 0; white-space: pre-wrap; }
 @media (max-width: 640px) { .doctor-public-profile { margin: 0; padding: 16px; } }
+
+.doctor-profile-qr-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  width: 100%;
+  text-align: center;
+}

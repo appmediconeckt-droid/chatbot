@@ -14,3 +14,15 @@ export function ownAppointments(rows, userId) {
     return ids.length > 0 && ids.every(id => id === owner);
   });
 }
+
+// Only show a measurement when its source visit is verifiably owned by this account.
+export function ownedVitals(snapshot, rows, userId) {
+  const appointmentId = recordId(snapshot?.appointmentId);
+  if (!appointmentId || !['online', 'walkin'].includes(snapshot?.source)) return null;
+  const match = ownAppointments(rows, userId).find(row => {
+    const id = recordId(row._id || row.id);
+    const source = row.appointment_type === 'walkin' || row.visitSource === 'walkin' ? 'walkin' : 'online';
+    return id === appointmentId && source === snapshot.source;
+  });
+  return match ? snapshot : null;
+}

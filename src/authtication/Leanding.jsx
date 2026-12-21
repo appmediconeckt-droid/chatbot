@@ -10,6 +10,7 @@ import './LandingTestimonialCarousel.css';
 import './LandingTypography.css';
 import { logoHorizontal, logoIcon } from '../assets/brandAssets';
 import logoHorizontalDarkText from '../assets/humaeli-logo-horizontal-tagline.png';
+import footerHorizontalLogo from '../assets/humaeli-logo-horizontal-cropped.png';
 import mobileHeroVideo from '../assets/mobile-hero-section.mp4';
 import mobileHeroPortraitVideo from '../assets/mobile-hero-portrait.mp4';
 import whyChooseHumaeli from '../assets/why-choose-humaeli.png';
@@ -1352,7 +1353,7 @@ const Footer = () => {
       <div className="footer-content">
         <div className="footer-about">
           <div className="footer-logo">
-            <img src={logoHorizontal} alt="Humaeli" />
+            <img src={footerHorizontalLogo} alt="Humaeli" />
           </div>
           <p className="footer-description">
             {t('landing_footer_description')}

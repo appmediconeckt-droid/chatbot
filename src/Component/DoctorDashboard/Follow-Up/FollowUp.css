@@ -669,7 +669,7 @@ body {
 
 .fup-page-header h1 {
   margin: 0 0 6px;
-  color: var(--doctor-primary, #004ac6);
+  color: #000000;
   font-size: 30px;
   line-height: 1.15;
   font-weight: 750;

@@ -423,3 +423,16 @@
     transform: rotate(360deg);
   }
 }
+.clinic-settings .clinic-logo-description { margin: 0 0 16px; color: #64748b; font-size: 14px; line-height: 1.55; }
+.clinic-settings .clinic-logo-picker { position: relative; display: flex; align-items: center; gap: 14px; padding: 18px; border: 1.5px dashed #a8c8cc; border-radius: 12px; background: #fff; cursor: pointer; transition: border-color .2s, background .2s; }
+.clinic-settings .clinic-logo-picker:hover, .clinic-settings .clinic-logo-picker:focus-within { border-color: #16877f; background: #f1fbfa; }
+.clinic-settings .clinic-logo-picker:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.clinic-settings .clinic-logo-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.clinic-settings .clinic-logo-picker-icon { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 10px; color: #12857c; background: #e2f5f2; }
+.clinic-settings .clinic-logo-picker-copy { display: flex; flex-direction: column; gap: 4px; color: #176e68; font-size: 14px; }
+.clinic-settings .clinic-logo-picker-copy small { color: #718096; font-size: 12px; }
+.clinic-settings .clinic-logo-preview { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.clinic-settings .clinic-logo-preview img { width: 54px; height: 54px; object-fit: contain; border-radius: 8px; background: #f8fafc; }
+.clinic-settings .clinic-logo-preview div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #334155; }
+.clinic-settings .clinic-logo-preview div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #718096; }
+.clinic-settings .clinic-logo-preview button { display: inline-flex; align-items: center; gap: 5px; padding: 8px; border: 0; background: transparent; color: #c24141; cursor: pointer; }

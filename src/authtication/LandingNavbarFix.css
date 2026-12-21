@@ -1245,3 +1245,48 @@
     line-height: 1.55 !important;
   }
 }
+
+/* Keep the landing page language label fully visible on narrow screens. */
+@media (max-width: 768px) {
+  .humaeli .header .header-language .lang-selector-trigger,
+  .humaeli .header.header-scrolled .header-language .lang-selector-trigger {
+    display: inline-flex !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 32px) !important;
+    height: 42px !important;
+    padding: 0 12px !important;
+    gap: 8px !important;
+    border-radius: 22px !important;
+    font-size: 14px !important;
+  }
+
+  .humaeli .header .header-language .lang-trigger-label,
+  .humaeli .header.header-scrolled .header-language .lang-trigger-label {
+    display: inline-block !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+  }
+
+  .humaeli .header .header-language .lang-trigger-globe,
+  .humaeli .header.header-scrolled .header-language .lang-trigger-globe {
+    display: block !important;
+    flex: 0 0 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  .humaeli .header .header-language .lang-trigger-chevron,
+  .humaeli .header.header-scrolled .header-language .lang-trigger-chevron {
+    display: block !important;
+    flex: 0 0 10px !important;
+    width: 10px !important;
+  }
+}

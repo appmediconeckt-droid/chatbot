@@ -37,9 +37,12 @@ const RatingModal = ({
   onClose,
   professionalType = "consultant",
   error = "",
+  initialRating = 0,
+  initialReview = "",
+  editing = false,
 }) => {
-  const [rating, setRating] = useState(0);
-  const [review, setReview] = useState("");
+  const [rating, setRating] = useState(initialRating);
+  const [review, setReview] = useState(initialReview);
   const [photoFailed, setPhotoFailed] = useState(false);
 
   const counselorPhotoUrl = useMemo(() => {
@@ -75,7 +78,7 @@ const RatingModal = ({
 
   return (
     <div className={styles.overlay} onClick={() => !busy && onClose?.()}>
-      <div className={styles.card} role="dialog" aria-modal="true" aria-label={`Rate your ${professionalType}`} onClick={(e) => e.stopPropagation()}>
+      <div className={styles.card} role="dialog" aria-modal="true" aria-label={`${editing ? "Edit review for" : "Rate your"} ${professionalType}`} onClick={(e) => e.stopPropagation()}>
         {!success && (
           <button
             type="button"
@@ -92,7 +95,7 @@ const RatingModal = ({
           <div className={styles.successWrap}>
             <span className={styles.successIcon}>🎉</span>
             <h2 className={styles.title}>Thank you!</h2>
-            <p className={styles.subtitle}>Your rating has been submitted.</p>
+            <p className={styles.subtitle}>{editing ? "Your rating and review have been updated." : "Your rating has been submitted."}</p>
             {["doctor", "clinic"].includes(professionalType) && <button type="button" className={styles.submitBtn} onClick={onClose}>Done</button>}
           </div>
         ) : (
@@ -110,7 +113,7 @@ const RatingModal = ({
               )}
             </div>
 
-            <h2 className={styles.title}>Rate your {professionalType}</h2>
+            <h2 className={styles.title}>{editing ? "Edit your review" : `Rate your ${professionalType}`}</h2>
             <p className={styles.subtitle}>
               How was your experience with{" "}
               <span className={styles.counselorName}>{counselorName}</span>?
@@ -144,7 +147,7 @@ const RatingModal = ({
               onClick={handleSubmit}
               disabled={rating < 1 || busy}
             >
-              {busy ? <span className={styles.spinner} /> : "Submit rating"}
+              {busy ? <span className={styles.spinner} /> : editing ? "Save changes" : "Submit rating"}
             </button>
 
             {onRemindLater && <button

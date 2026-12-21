@@ -6,7 +6,7 @@ import "../setupAxios";
 import ProtectedRoute from "./Component/common/ProtectedRoute";
 import { staffRoles } from "./authtication/staffRoles.js";
 import axiosInstance from "./axiosConfig";
-import { createSessionHeartbeat, hasRecentSessionActivity } from "./services/sessionActivity.js";
+import { createSessionHeartbeat, hasRecentSessionActivity, recordSessionActivity } from "./services/sessionActivity.js";
 import { socketService } from './services/socketService.js';
 
 import { isDoctorRoute } from "./Component/DoctorDashboard/doctorRoutes";
@@ -126,11 +126,13 @@ function App() {
   useEffect(() => {
     if (!isProtectedPage) { socketService.disconnect(); return; }
     const heartbeat = createSessionHeartbeat({
-      send: signal => axiosInstance.post("/api/auth/session-heartbeat", undefined, { signal, timeout: 15000 }),
-      eligible: () => Boolean(localStorage.getItem("accessToken") || localStorage.getItem("token")) && document.visibilityState === "visible" && navigator.onLine !== false,
-      recentActivity: hasRecentSessionActivity,
+      send: signal => axiosInstance.post("/api/auth/session-heartbeat", undefined, { signal, timeout: 15000, headers: { "X-User-Activity": "1" } }),
+      eligible: () => Boolean(localStorage.getItem("accessToken") || localStorage.getItem("token")) && document.visibilityState === "visible" && navigator.onLine !== false && hasRecentSessionActivity(),
+      recentActivity: () => false,
       onError: error => { if (error.response?.status !== 401) console.debug("Session heartbeat delayed:", error.message); },
     });
+    const noteActivity = () => recordSessionActivity();
+    for (const event of ["pointerdown", "keydown", "touchstart", "scroll"]) window.addEventListener(event, noteActivity, { passive: true });
     heartbeat.start();
     const wake = () => heartbeat.run();
     window.addEventListener("focus", wake);
@@ -138,6 +140,7 @@ function App() {
     document.addEventListener("visibilitychange", wake);
     return () => {
       heartbeat.stop();
+      for (const event of ["pointerdown", "keydown", "touchstart", "scroll"]) window.removeEventListener(event, noteActivity);
       window.removeEventListener("focus", wake);
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);

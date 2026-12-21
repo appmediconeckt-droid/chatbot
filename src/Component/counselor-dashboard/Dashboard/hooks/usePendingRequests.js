@@ -7,6 +7,7 @@ import { getAuthToken } from "./counsellorAuth";
 export default function usePendingRequests({ vibrate, onSessionExpired }) {
   const [pendingRequests, setPendingRequests] = useState([]);
   const [loadingRequests, setLoadingRequests] = useState(false);
+  const [requestsError, setRequestsError] = useState(false);
   const [showNotificationPopup, setShowNotificationPopup] = useState(false);
   const [latestRequest, setLatestRequest] = useState(null);
   const [showNotesModal, setShowNotesModal] = useState(false);
@@ -69,6 +70,7 @@ export default function usePendingRequests({ vibrate, onSessionExpired }) {
       );
 
       const data = response.data;
+      setRequestsError(false);
       const requests = data.requests || [];
 
       if (requests.length > 0 && pendingRequests.length !== requests.length) {
@@ -83,6 +85,7 @@ export default function usePendingRequests({ vibrate, onSessionExpired }) {
 
       return data;
     } catch (error) {
+      setRequestsError(true);
       if (axios.isAxiosError(error)) {
         if (error.response?.status === 401) {
           onSessionExpired();
@@ -98,14 +101,14 @@ export default function usePendingRequests({ vibrate, onSessionExpired }) {
     }
   };
 
-  const handleAcceptRequest = async () => {
-    if (!currentRequest) return;
+  const handleAcceptRequest = async (request = currentRequest) => {
+    if (!request) return;
 
     vibrate([50, 30, 50]);
 
     try {
       const token = getAuthToken();
-      const chatId = currentRequest.chatId;
+      const chatId = request.chatId;
 
       if (!chatId) {
         showToastMessage("Unable to accept request: missing chat ID", "error");
@@ -141,14 +144,14 @@ export default function usePendingRequests({ vibrate, onSessionExpired }) {
     }
   };
 
-  const handleRejectRequest = async () => {
-    if (!currentRequest) return;
+  const handleRejectRequest = async (request = currentRequest) => {
+    if (!request) return;
 
     vibrate([50]);
 
     try {
       const token = getAuthToken();
-      const chatId = currentRequest.chatId;
+      const chatId = request.chatId;
 
       if (!chatId) {
         showToastMessage("Unable to reject request: missing chat ID", "error");
@@ -210,11 +213,13 @@ export default function usePendingRequests({ vibrate, onSessionExpired }) {
     fetchPendingRequests,
     pendingRequests,
     loadingRequests,
+    requestsError,
     showNotificationPopup,
     latestRequest,
     showNotesModal,
     showRequestModal,
     currentRequest,
+    openRequest: showRequestModalWithTimer,
     modalCountdown,
     handleAcceptRequest,
     handleRejectRequest,

@@ -379,7 +379,14 @@ export default function Prescriptions() {
         {getApprovedPrescriptionSignature(prescription, API_BASE_URL) && (
           <div className="rx-detail-block rx-consultant-signature">
             <h4><PortalText text={"Consultant signature"} /></h4>
-            <img src={getApprovedPrescriptionSignature(prescription, API_BASE_URL)} alt="Consultant signature" />
+            <img
+              src={getApprovedPrescriptionSignature(prescription, API_BASE_URL)}
+              alt="Consultant signature"
+              onError={(event) => {
+                const signatureSection = event.currentTarget.closest('.rx-consultant-signature');
+                if (signatureSection) signatureSection.style.display = 'none';
+              }}
+            />
             <p>{getDoctorName(prescription)}</p>
           </div>
         )}

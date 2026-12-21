@@ -389,20 +389,28 @@ export default function ClinicPage() {
 
       setResourceStatus("loading");
       setClinicDoctors([]);
-      const params = { clinic_id: clinic.id, doctor_id: clinic.doctorId || doctorId };
+      // Load this doctor's records across clinics, then scope them below. This
+      // also keeps older appointments without clinic_id available for name matching.
+      const params = { doctor_id: clinic.doctorId || doctorId };
       const requestConfig = { headers: getAuthHeaders(), params, signal: controller.signal };
-      const [doctorResult, appointmentResult] = await Promise.allSettled([
+      const [doctorResult, appointmentResult, walkinResult] = await Promise.allSettled([
         axios.get(`${API_BASE_URL}/auth/me`, requestConfig),
         axios.get(`${API_BASE_URL}/appointments`, requestConfig),
+        axios.get(`${API_BASE_URL}/walkin-appointments`, requestConfig),
       ]);
 
       if (controller.signal.aborted) return;
 
       const matchesClinic = (item) => {
-        const itemClinicId =
-          item.clinic_id || item.clinicId || item.clinic?.id || item.clinic?._id ||
-          item.hospital_id || item.hospitalId;
-        return !itemClinicId || String(itemClinicId) === String(clinic.id);
+        const itemClinic = item.clinic_id || item.clinicId || item.clinic || item.hospital_id || item.hospitalId;
+        const itemClinicId = typeof itemClinic === "object"
+          ? itemClinic?._id || itemClinic?.id || itemClinic?.clinic_id
+          : itemClinic;
+        if (itemClinicId) return String(itemClinicId) === String(clinic.id);
+        const itemClinicName = item.clinic_name || item.clinicName || itemClinic?.clinic_name || itemClinic?.name ||
+          item.clinic_details?.clinic_name || item.clinic_details?.name;
+        return Boolean(itemClinicName && clinic.name &&
+          String(itemClinicName).trim().toLocaleLowerCase() === String(clinic.name).trim().toLocaleLowerCase());
       };
 
       const doctorRows = doctorResult.status === "fulfilled"
@@ -411,12 +419,15 @@ export default function ClinicPage() {
       const appointmentRows = appointmentResult.status === "fulfilled"
         ? unwrapApiArray(appointmentResult.value.data).filter(matchesClinic)
         : [];
+      const walkinRows = walkinResult.status === "fulfilled"
+        ? unwrapApiArray(walkinResult.value.data).filter(matchesClinic)
+        : [];
       const departmentRows = Array.isArray(clinic.raw?.departments) ? clinic.raw.departments : [];
 
       setClinicDoctors(doctorRows);
-      setClinicAppointments(appointmentRows);
+      setClinicAppointments([...appointmentRows, ...walkinRows]);
       setClinicDepartments(departmentRows);
-      setResourceStatus(doctorResult.status === "rejected" || appointmentResult.status === "rejected" ? "failed" : "succeeded");
+      setResourceStatus(appointmentResult.status === "rejected" || walkinResult.status === "rejected" ? "failed" : "succeeded");
     };
 
     loadClinicResources().catch((resourceError) => {
@@ -451,10 +462,18 @@ export default function ClinicPage() {
   const patientCount = useMemo(() => {
     const ids = new Set();
     clinicAppointments.forEach((appointment, index) => {
-      const patient = appointment.patient || appointment.patient_details || {};
-      const id = appointment.patient_id || appointment.patientId || patient.id || patient._id ||
-        appointment.patient_phone || appointment.phone_number || patient.phone || `appointment-${index}`;
-      ids.add(String(id));
+      const patient = appointment.patient && typeof appointment.patient === "object" ? appointment.patient : {};
+      const patientDetails = appointment.patient_details && typeof appointment.patient_details === "object" ? appointment.patient_details : {};
+      const patientIdValue = appointment.patient_id ?? appointment.patientId ?? patient.id ?? patient._id ??
+        patientDetails.id ?? patientDetails._id ?? (typeof appointment.patient === "string" ? appointment.patient : "") ??
+        appointment.id ?? appointment._id;
+      const id = typeof patientIdValue === "object"
+        ? patientIdValue?._id || patientIdValue?.id || patientIdValue?.user_id
+        : patientIdValue;
+      // Patient Details identifies patients by their record ID. Phone based
+      // merging can undercount distinct patient records that share a number.
+      const key = id || `visit:${appointment.id || appointment._id || index}`;
+      ids.add(String(key));
     });
     return ids.size;
   }, [clinicAppointments]);
@@ -468,7 +487,7 @@ export default function ClinicPage() {
   const stats = [
     { label: "Doctors", value: normalizedDoctors.length, icon: Stethoscope, tone: "blue" },
     { label: "Departments", value: departmentNames.length, icon: Building2, tone: "indigo" },
-    { label: "Patients", value: patientCount, icon: UsersRound, tone: "gold" },
+    { label: "Patients", value: resourceStatus === "loading" ? "…" : resourceStatus === "failed" ? "—" : patientCount, icon: UsersRound, tone: "gold" },
     { label: "Beds", value: clinic.stats.beds, icon: BedDouble, tone: "green" },
     { label: "Emergency", value: clinic.stats.emergency, icon: Hospital, tone: "red" },
   ];
@@ -679,6 +698,7 @@ export default function ClinicPage() {
             );
           })}
         </PortalElement>}
+        {activeTab === "Overview" && resourceStatus === "failed" && <p className="doctor-clinic-profile-error" role="status"><PortalText text="Patient count could not be loaded from appointments and walk-in records." /></p>}
 
         {(activeTab === "Overview" || activeTab === "Contact") && <section className="doctor-clinic-info-grid">
           {activeTab === "Overview" && (

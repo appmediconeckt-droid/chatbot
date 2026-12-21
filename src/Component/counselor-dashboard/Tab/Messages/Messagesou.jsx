@@ -712,7 +712,7 @@ const LAST_OPEN_COUNSELOR_CHAT_KEY = "humaeli:last-open-chat:counselor";
  * SMSList Component - Fetches and displays users/patients list from API
  * Displays anonymous name and gender-based avatar icons (no photos)
  */
-const SMSList = ({ pendingRequests, setPendingRequests, fetchPendingRequests }) => {
+const SMSList = ({ pendingRequests, setPendingRequests, fetchPendingRequests, initialConversation }) => {
   const { t, lang } = useCounselorTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [users, setUsers] = useState([]);
@@ -1156,13 +1156,14 @@ const SMSList = ({ pendingRequests, setPendingRequests, fetchPendingRequests }) 
   // Restore the last open patient after the API list is ready. If that chat is
   // no longer present, open the most recently active conversation instead.
   useEffect(() => {
-    if (initialConversationOpened.current || loading || users.length === 0) {
+    if (initialConversationOpened.current || loading || (!users.length && !initialConversation?.chatId)) {
       return;
     }
 
     const lastChatId = localStorage.getItem(LAST_OPEN_COUNSELOR_CHAT_KEY);
-    const conversationToOpen =
-      users.find((user) => String(user.chatId) === String(lastChatId)) || users[0];
+    const conversationToOpen = initialConversation?.chatId
+      ? users.find(user => String(user.chatId) === String(initialConversation.chatId)) || initialConversation
+      : users.find((user) => String(user.chatId) === String(lastChatId)) || users[0];
 
     if (!conversationToOpen) return;
     initialConversationOpened.current = true;
@@ -1172,7 +1173,7 @@ const SMSList = ({ pendingRequests, setPendingRequests, fetchPendingRequests }) 
       LAST_OPEN_COUNSELOR_CHAT_KEY,
       conversationToOpen.chatId,
     );
-  }, [loading, users]);
+  }, [loading, users, initialConversation]);
 
   const handleDeleteChat = async (event, user) => {
     event.stopPropagation();

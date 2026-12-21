@@ -337,6 +337,9 @@ export default function useCallManagement({ vibrate, startRinging, stopRinging }
             name: anonymousCaller.name,
             image: anonymousCaller.avatarUrl || anonymousCaller.avatar,
             callType: waitingCall.callType || "video",
+            expiresAt: waitingCall.expiresAt,
+            requestedAt: waitingCall.requestedAt || waitingCall.createdAt,
+            remainingSeconds: waitingCall.remainingSeconds,
             from: fromData,
             initiator: waitingCall.initiator,
           });
@@ -391,6 +394,9 @@ export default function useCallManagement({ vibrate, startRinging, stopRinging }
           anonymousCaller.avatarUrl ||
           anonymousCaller.avatar,
         callType: payload.callType || payload.type || "video",
+        expiresAt: payload.expiresAt,
+        requestedAt: payload.requestedAt || payload.timestamp,
+        remainingSeconds: payload.remainingSeconds,
         from: {
           ...fromData,
           profilePhoto:

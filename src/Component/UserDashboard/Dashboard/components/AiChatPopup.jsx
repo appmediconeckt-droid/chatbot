@@ -43,7 +43,6 @@ export default function AiChatPopup({
   selectedLang,
   onLangChange,
   userName,
-  chatLimitReached = false,
 }) {
   const [isRecording, setIsRecording] = React.useState(false);
   const [speakingId, setSpeakingId] = React.useState(null);
@@ -597,7 +596,7 @@ export default function AiChatPopup({
                           key={qr}
                           type="button"
                           className="ud-chat-quick-reply-btn"
-                          disabled={isLoading || chatLimitReached}
+                          disabled={isLoading}
                           onClick={() => sendQuickReply && sendQuickReply(qr)}
                         >
                           {qr}
@@ -766,13 +765,12 @@ export default function AiChatPopup({
           <div className="ud-chat-input-wrap" style={{ flex: 1 }}>
             <input
               type="text"
-              placeholder={chatLimitReached ? "5 messages complete — choose a Humaeli consultant" : isRecording ? "Listening…" : "Type your question"}
+              placeholder={isRecording ? "Listening…" : "Type your question"}
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               onKeyDown={handleKeyPress}
               className="ud-chat-input"
-              readOnly={isRecording || chatLimitReached}
-              disabled={chatLimitReached}
+              readOnly={isRecording}
             />
             <button
               type="button"
@@ -787,8 +785,8 @@ export default function AiChatPopup({
           <button
             className="ud-send-btn"
             onClick={sendMessage}
-            disabled={isLoading || chatLimitReached || !newMessage.trim()}
-            aria-label={chatLimitReached ? "AI chat limit reached" : "Send message"}
+            disabled={isLoading || !newMessage.trim()}
+            aria-label="Send message"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
               <path d="M3.4 20.4 21.85 12 3.4 3.6l-.02 6.53L16.55 12 3.38 13.87z" />

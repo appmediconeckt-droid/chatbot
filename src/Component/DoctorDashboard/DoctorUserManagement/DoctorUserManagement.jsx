@@ -27,6 +27,22 @@ import "./DoctorUserManagement.css";
 import { buildStaffCsv } from './staffExport.js';
 import { staffPhoneCountries } from '../../../utils/staffPhoneCountries.js';
 const staffPhoneCountry = iso => staffPhoneCountries.find(country => country.iso === iso) || staffPhoneCountries.find(country => country.iso === 'IN');
+const staffDepartmentOptions = [
+  "Administration", "Anesthesiology", "Billing & Finance", "Cardiology", "Dermatology",
+  "Emergency Medicine", "Endocrinology", "ENT", "Facility Operations", "Gastroenterology",
+  "General Medicine", "Gynecology & Obstetrics", "Housekeeping", "Laboratory", "Neurology",
+  "Nursing", "Oncology", "Ophthalmology", "Orthopedics", "Pathology", "Pediatrics",
+  "Psychiatry", "Radiology", "Surgery", "Urology",
+];
+const normalizeDepartmentName = (value) => {
+  const department = toTitleCase(value || "General");
+  return ({
+    Admin: "Administration",
+    Finance: "Billing & Finance",
+    Emergency: "Emergency Medicine",
+    Operations: "Facility Operations",
+  })[department] || department;
+};
 
 const docStaffScreenRows = [
   {
@@ -138,7 +154,7 @@ const docStaffRoleCards = [
   {
     id: "receptionist", title: "Receptionist",
     description: "Views the assigned doctor's details, appointments, live tokens and ongoing checkups.",
-    count: 0, code: "REC-###", department: "Admin", category: "Administration", icon: CalendarClock,
+    count: 0, code: "REC-###", department: "Administration", category: "Administration", icon: CalendarClock,
   },
   // Temporarily disabled: remove this block comment to enable the other Add Staff roles.
   /*
@@ -328,12 +344,12 @@ const normalizeStaffRow = (staff, index = 0) => {
   return {
     raw: staff,
     rawId,
-    clinicId: String(staff.clinic_id || ""),
-    clinicName: staff.clinic_name || "Unassigned",
+    clinicId: String(staff.clinic_id?._id || staff.clinic_id?.id || staff.clinic_id || staff.clinicId || staff.clinic?.id || staff.clinic?._id || ""),
+    clinicName: staff.clinic_name || staff.clinicName || staff.clinic?.clinic_name || staff.clinic?.name || "Unassigned",
     id: staff.employee_id || staff.employeeId || staff.staff_code || staff.code || staffIdentity(staff),
     name: fullName,
     email: staff.email || staff.email_address || "No email",
-    department: toTitleCase(department),
+    department: normalizeDepartmentName(department),
     role,
     shift: normalizeShift(staff.shift || staff.shift_preference),
     verification: normalizeVerification(staff.verification || staff.emailVerified || staff.is_verified || staff.verified),
@@ -468,9 +484,15 @@ const DoctorUserManagement = () => {
     return () => controller.abort();
   }, [doctorId]);
 
-  const clinicStaffRows = useMemo(() => staffRows.filter((staff) =>
+  const clinicNames = useMemo(() => new Map(clinics.map((clinic) => [clinic.id, clinic.name])), [clinics]);
+  const clinicStaffRows = useMemo(() => staffRows.map((staff) => ({
+    ...staff,
+    clinicName: staff.clinicName === "Unassigned"
+      ? (clinicNames.get(staff.clinicId) || staff.clinicName)
+      : staff.clinicName,
+  })).filter((staff) =>
     clinicFilter === "all" || staff.clinicId === clinicFilter
-  ), [staffRows, clinicFilter]);
+  ), [staffRows, clinicFilter, clinicNames]);
 
   useEffect(() => {
     const closeActionMenu = (event) => {
@@ -560,7 +582,7 @@ const DoctorUserManagement = () => {
   );
 
   const departmentFilterOptions = useMemo(
-    () => ["All", ...new Set(["Emergency", "Pathology", "Finance", "Admin", ...staffRows.map((staff) => staff.department)].filter(Boolean))],
+    () => ["All", ...new Set([...staffDepartmentOptions, ...staffRows.map((staff) => staff.department)].filter(Boolean))],
     [staffRows]
   );
 
@@ -781,6 +803,9 @@ const DoctorUserManagement = () => {
       if (!newStaffForm.lastName.trim()) missingFields.push("last name");
       if (!newStaffForm.email.trim()) missingFields.push("email");
       if (!newStaffForm.phone.trim()) missingFields.push("contact number");
+      if (!newStaffForm.dateOfBirth) missingFields.push("date of birth");
+      if (!newStaffForm.gender) missingFields.push("gender");
+      if (!newStaffForm.hireDate) missingFields.push("hire date");
       if (!newStaffForm.shiftStartTime || !newStaffForm.shiftEndTime) missingFields.push("shift start and end timings");
 
       if (missingFields.length) {
@@ -1001,6 +1026,7 @@ const DoctorUserManagement = () => {
               <thead>
                 <tr>
                   <th><PortalText text={"Staff"} /></th>
+                  <th><PortalText text={"Clinic / Hospital"} /></th>
                   <th><PortalText text={"Dept & Role"} /></th>
                   <th><PortalText text={"Shift"} /></th>
                   <th><PortalText text={"Verification"} /></th>
@@ -1012,12 +1038,12 @@ const DoctorUserManagement = () => {
               <tbody>
                 {isLoadingStaff && (
                   <tr>
-                    <td className="docstaff-screen-empty" colSpan="7"><PortalText text={"Loading staff from API..."} /></td>
+                    <td className="docstaff-screen-empty" colSpan="8"><PortalText text={"Loading staff from API..."} /></td>
                   </tr>
                 )}
                 {!isLoadingStaff && staffError && (
                   <tr>
-                    <td className="docstaff-screen-empty" colSpan="7">
+                    <td className="docstaff-screen-empty" colSpan="8">
                       {translateUi(staffError)}
                     </td>
                   </tr>
@@ -1030,10 +1056,10 @@ const DoctorUserManagement = () => {
                         <div>
                           <strong>{staff.name}</strong>
                           <span>{staff.email}</span>
-                          <span className="docstaff-clinic-name">{staff.clinicName}</span>
                         </div>
                       </button>
                     </td>
+                    <td className="docstaff-clinic-name">{staff.clinicName}</td>
                     <td>
                       <div className="docstaff-screen-role-stack">
                         <span>{staff.department}</span>
@@ -1102,7 +1128,7 @@ const DoctorUserManagement = () => {
                 ))}
                 {!isLoadingStaff && !staffError && filteredRows.length === 0 && (
                   <tr>
-                    <td className="docstaff-screen-empty" colSpan="7"><PortalText text={"No staff members match these filters."} /></td>
+                    <td className="docstaff-screen-empty" colSpan="8"><PortalText text={"No staff members match these filters."} /></td>
                   </tr>
                 )}
               </tbody>
@@ -1351,7 +1377,7 @@ const DoctorUserManagement = () => {
                 <section className="docstaff-screen-details-section">
                   <h3><PortalText text={"Professional Details"} /></h3>
                   <div className="docstaff-screen-details-grid">
-                    <label><PortalText text={"Date of Birth"} /><input
+                    <label><PortalText text={"Date of Birth *"} /><input required
                         type="date"
                         max={new Date().toISOString().split("T")[0]}
                         value={newStaffForm.dateOfBirth}
@@ -1359,7 +1385,7 @@ const DoctorUserManagement = () => {
                         onChange={(event) => handleNewStaffFormChange("dateOfBirth", event.target.value)}
                       />
                     </label>
-                    <label><PortalText text={"Gender"} /><select value={newStaffForm.gender} onChange={(event) => handleNewStaffFormChange("gender", event.target.value)}>
+                    <label><PortalText text={"Gender *"} /><select required value={newStaffForm.gender} onChange={(event) => handleNewStaffFormChange("gender", event.target.value)}>
                         <PortalElement as="option" value=""><PortalText text={"Select gender"} /></PortalElement>
                         <PortalElement as="option" value={"Female"}><PortalText text={"Female"} /></PortalElement>
                         <PortalElement as="option" value={"Male"}><PortalText text={"Male"} /></PortalElement>
@@ -1370,15 +1396,10 @@ const DoctorUserManagement = () => {
                         value={newStaffForm.department}
                         onChange={(event) => handleNewStaffFormChange("department", event.target.value)}
                       >
-                        <PortalElement as="option" value={"Nursing"}><PortalText text={"Nursing"} /></PortalElement>
-                        <PortalElement as="option" value={"Emergency"}><PortalText text={"Emergency"} /></PortalElement>
-                        <PortalElement as="option" value={"Pathology"}><PortalText text={"Pathology"} /></PortalElement>
-                        <PortalElement as="option" value={"Finance"}><PortalText text={"Finance"} /></PortalElement>
-                        <PortalElement as="option" value={"Operations"}><PortalText text={"Operations"} /></PortalElement>
-                        <PortalElement as="option" value={"Admin"}><PortalText text={"Admin"} /></PortalElement>
+                        {staffDepartmentOptions.map((department) => <option key={department} value={department}>{department}</option>)}
                       </select>
                     </label>
-                    <label><PortalText text={"Hire Date"} /><input
+                    <label><PortalText text={"Hire Date *"} /><input required
                         type="date"
                         value={newStaffForm.hireDate}
                         onClick={(event) => event.currentTarget.showPicker?.()}
@@ -1573,10 +1594,7 @@ const DoctorUserManagement = () => {
                   value={editForm.department}
                   onChange={(event) => handleEditFormChange("department", event.target.value)}
                 >
-                  <PortalElement as="option" value={"Emergency"}><PortalText text={"Emergency"} /></PortalElement>
-                  <PortalElement as="option" value={"Pathology"}><PortalText text={"Pathology"} /></PortalElement>
-                  <PortalElement as="option" value={"Finance"}><PortalText text={"Finance"} /></PortalElement>
-                  <PortalElement as="option" value={"Admin"}><PortalText text={"Admin"} /></PortalElement>
+                  {[...new Set([editForm.department, ...staffDepartmentOptions].filter(Boolean))].map((department) => <option key={department} value={department}>{department}</option>)}
                 </select>
               </label>
               <label><PortalText text={"Role"} /><select value={editForm.role} onChange={(event) => handleEditFormChange("role", event.target.value)}>

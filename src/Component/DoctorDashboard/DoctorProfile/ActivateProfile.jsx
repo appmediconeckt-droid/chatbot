@@ -11,6 +11,7 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import "./ActivateProfile.css";
 import DoctorPrescriptionSignature from "./DoctorPrescriptionSignature.jsx";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
+import { EDUCATION_OPTIONS, SPECIALIZATION_OPTIONS } from "../../../utils/professionalOptions.js";
 
 const PERSONAL_REQUIRED_FIELDS = [
   "name",
@@ -688,13 +689,16 @@ export default function DoctorProfileFlow() {
           <div className="row mt-3">
             <div className="col-md-6 mb-3">
               <label className="form-label" htmlFor="doctor-qualification"><PortalText text={"Qualification"} /></label>
-              <PortalElement as="input"
+              <PortalElement as="select"
                 className="form-input form-control"
                 id="doctor-qualification"
                 value={profile.qualification}
                 onChange={(e) => setProfile({ ...profile, qualification: e.target.value })}
-                placeholder="MD, Internal Medicine"
-              />
+              >
+                <option value=""><PortalText text="Select qualification" /></option>
+                {profile.qualification && !EDUCATION_OPTIONS.includes(profile.qualification) && <option value={profile.qualification}>{profile.qualification}</option>}
+                {EDUCATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+              </PortalElement>
             </div>
             <div className="col-md-6 mb-3">
               <label className="form-label" htmlFor="doctor-experience"><PortalText text={"Experience (Years)"} /></label>
@@ -725,12 +729,15 @@ export default function DoctorProfileFlow() {
             </div>
             <div className="col-md-6 mb-3">
               <label className="form-label"><PortalText text={"Specialization/Expertise"} /></label>
-              <PortalElement as="input"
+              <PortalElement as="select"
                 className="form-input form-control"
                 value={profile.expertise}
                 onChange={(e) => setProfile({ ...profile, expertise: e.target.value })}
-                placeholder="Diabetes Management, Hypertension"
-              />
+              >
+                <option value=""><PortalText text="Select specialization" /></option>
+                {profile.expertise && !SPECIALIZATION_OPTIONS.includes(profile.expertise) && <option value={profile.expertise}>{profile.expertise}</option>}
+                {SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+              </PortalElement>
             </div>
           </div>
 

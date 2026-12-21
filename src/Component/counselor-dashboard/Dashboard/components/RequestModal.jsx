@@ -81,7 +81,7 @@ export default function RequestModal({
         <div className="couns-request-modal-footer">
           <button
             className="couns-request-btn couns-request-reject"
-            onClick={handleRejectRequest}
+            onClick={() => handleRejectRequest()}
             disabled={loadingRequests}
           >
             <FaClose />
@@ -89,7 +89,7 @@ export default function RequestModal({
           </button>
           <button
             className="couns-request-btn couns-request-accept"
-            onClick={handleAcceptRequest}
+            onClick={() => handleAcceptRequest()}
             disabled={loadingRequests}
           >
             <FaCheck />

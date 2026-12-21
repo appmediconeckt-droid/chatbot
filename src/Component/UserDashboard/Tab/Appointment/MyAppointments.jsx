@@ -84,6 +84,8 @@ const MyAppointments = () => {
   const [emergencyAppointment, setEmergencyAppointment] = useState(null);
 
   const [ratingType, setRatingType] = useState("doctor");
+  const [editingRating, setEditingRating] = useState(false);
+  const [reviewActionsAppointment, setReviewActionsAppointment] = useState(null);
   const [clinicRatingLoading, setClinicRatingLoading] = useState(null);
   const [clinicRatingLoadError, setClinicRatingLoadError] = useState(null);
   const openClinicRating = async (appointment) => {
@@ -101,7 +103,7 @@ const MyAppointments = () => {
       if (!name?.trim()) throw new Error("Clinic name could not be loaded. Please try again.");
       const updated = { ...appointment, clinic_name: name.trim() };
       setAppointments(rows => rows.map(row => row._id === appointment._id ? updated : row));
-      setRatingType("clinic"); setRatingAppointment(updated); setRatingError(""); setRatingSuccess(false);
+      setRatingType("clinic"); setEditingRating(false); setRatingAppointment(updated); setRatingError(""); setRatingSuccess(false);
     } catch (error) {
       setClinicRatingLoadError({ id: appointment._id, message: error.response?.data?.message || error.message || "Clinic details could not be loaded. Please try again." });
     } finally { setClinicRatingLoading(null); }
@@ -111,7 +113,10 @@ const MyAppointments = () => {
     setRatingBusy(true);
     setRatingError("");
     try {
-      const { data } = await axios.post(`${API_BASE_URL}/api/appointments/${ratingAppointment._id}/${ratingType}-rating`,
+      const url = editingRating
+        ? `${API_BASE_URL}/api/appointments/${ratingAppointment._id}/reviews/${ratingType}`
+        : `${API_BASE_URL}/api/appointments/${ratingAppointment._id}/${ratingType}-rating`;
+      const { data } = await axios[editingRating ? 'patch' : 'post'](url,
         { rating, review }, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
       setAppointments((rows) => rows.map((row) => row._id === ratingAppointment._id
         ? { ...row, [`${ratingType}Rating`]: data[`${ratingType}Rating`] } : row));
@@ -127,6 +132,24 @@ const MyAppointments = () => {
 
   const token =
     localStorage.getItem("token") || localStorage.getItem("accessToken");
+
+  const changeReview = async (apt, type, remove = false) => {
+    const current = apt[`${type}Rating`];
+    if (!current || actionLoading) return;
+    if (!remove) {
+      setRatingType(type); setEditingRating(true); setRatingAppointment(apt); setRatingError(''); setRatingSuccess(false);
+      return;
+    }
+    if (!window.confirm('Delete this review?')) return;
+    setActionLoading(`review-${apt._id}`);
+    try {
+      const url = `${API_BASE_URL}/api/appointments/${apt._id}/reviews/${type}`;
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      await axios.delete(url, config);
+      await fetchAppointments();
+    } catch (error) { alert(error.response?.data?.error || 'Review could not be updated.'); }
+    finally { setActionLoading(null); }
+  };
 
   const cancelAppointment = async apt => {
     if (actionLoading || !canCancelAppointment(apt)) return;
@@ -341,6 +364,7 @@ const MyAppointments = () => {
   const providerGroups = groupAppointmentsByProvider(displayApts);
   const selectedProvider = selectedProviderKey
     ? groupAppointmentsByProvider(appointments).find(group => group.key === selectedProviderKey) : null;
+  const showDoctorColumns = Boolean(selectedProvider && getProfessionalRole(selectedProvider.latest).isDoctor);
   const selectedProviderAppointments = providerGroups.find(group => group.key === selectedProviderKey)?.appointments || [];
   const historyAppointments = filterAppointmentHistory(selectedProviderAppointments, {
     search: historySearch, startDate: historyStartDate, endDate: historyEndDate,
@@ -740,7 +764,7 @@ const MyAppointments = () => {
           </div>}
           {!selectedProviderKey && <div className="user-provider-list-heading"><FaUsers aria-hidden="true" /><div><h2><PortalText text="Doctors & Consultants" /></h2><p><PortalText text="Select a doctor or consultant to view your appointment history." /></p></div></div>}
           {selectedProviderKey && <div className="uap-history-filters">
-            <label className="uap-history-search"><span><PortalText text="Search appointments" /></span><PortalElement as="input" type="search" placeholder="Search token, clinic, mode..." value={historySearch} onChange={event => setHistorySearch(event.target.value)} /></label>
+            <label className="uap-history-search"><span><PortalText text="Search appointments" /></span><PortalElement as="input" type="search" placeholder={showDoctorColumns ? "Search token, clinic, mode..." : "Search appointments..."} value={historySearch} onChange={event => setHistorySearch(event.target.value)} /></label>
             <label><span><PortalText text="From date" /></span><PortalElement as="input" type="date" value={historyStartDate} onChange={event => { setHistoryStartDate(event.target.value); if (historyEndDate && event.target.value > historyEndDate) setHistoryEndDate(event.target.value); }} /></label>
             <label><span><PortalText text="To date" /></span><PortalElement as="input" type="date" min={historyStartDate || undefined} value={historyEndDate} onChange={event => setHistoryEndDate(event.target.value)} /></label>
             <button type="button" onClick={() => { resetHistoryFilters(); setStatusFilter("All"); setActiveTab("All"); }}><PortalText text="Clear filters" /></button>
@@ -762,7 +786,7 @@ const MyAppointments = () => {
               <div className="uap-history-results"><div className="uap-history-table-wrap" role="region" aria-label="Appointment history" tabIndex={0}>
                 <table className="uap-history-table">
                   <caption className="uap-visually-hidden"><PortalText text="Appointment history for the selected doctor or consultant" /></caption>
-                  <thead><tr>{['Date & Time', 'Token', 'Clinic', 'Mode', 'Status', 'Actions'].map(label => <th scope="col" key={label}><PortalText text={label} /></th>)}</tr></thead>
+                  <thead><tr>{['Date & Time', ...(showDoctorColumns ? ['Token', 'Clinic'] : []), 'Mode', 'Status', 'Actions'].map(label => <th scope="col" key={label}><PortalText text={label} /></th>)}</tr></thead>
                   <tbody>{historyRows.map((apt) => {
                 const paymentId = appointmentPaymentId(apt);
                 const paymentComplete = apt.payment_status === 'paid';
@@ -773,8 +797,8 @@ const MyAppointments = () => {
                 return (
                   <tr key={apt._id || apt.id}>
                     <td><strong>{appointmentSchedule.date}</strong><span className="uap-table-subtext">{appointmentSchedule.time || tr("unavailable", "Unavailable")}</span>{apt.priority === 'emergency' && <span className="user-emergency-badge"><PortalText text="Emergency" /></span>}</td>
-                    <td><span className="uap-table-token">{appointmentToken != null ? appointmentToken : '--'}</span></td>
-                    <td><strong>{apt.clinic_name || apt.clinic_id?.clinic_name || apt.clinic_id?.name || <PortalText text="Not provided" />}</strong></td>
+                    {showDoctorColumns && <><td><span className="uap-table-token">{appointmentToken != null ? appointmentToken : '--'}</span></td>
+                    <td><strong>{apt.clinic_name || apt.clinic_id?.clinic_name || apt.clinic_id?.name || <PortalText text="Not provided" />}</strong></td></>}
                     <td><PortalText text={apt.appointment_type === 'walkin' ? 'Walk-in' : 'Online booking'} /></td>
                     <td><span className={`user-appointment-status ${apt.status || "pending"}`}><i></i>{t(apt.status || "pending")}</span></td>
                     <td>
@@ -798,20 +822,8 @@ const MyAppointments = () => {
                           <PortalText text={apt.priority === 'emergency' ? 'Emergency sent' : 'Emergency'} />
                         </button>
                       )}
-                      {apt.appointment_type !== 'walkin' && getProfessionalRole(apt).isDoctor && apt.status === 'completed' && (
-                        <button type="button" className="user-appointment-action secondary"
-                          disabled={Boolean(ratedDoctor(apt))}
-                          onClick={() => { setRatingType("doctor"); setRatingAppointment(apt); setRatingError(""); setRatingSuccess(false); }}>
-                          {ratedDoctor(apt)
-                            ? <><FaCheckCircle aria-hidden="true" /><PortalText text={"Rated"} /> ({ratedDoctor(apt).stars}/5)</>
-                            : <><span aria-hidden="true">★</span><PortalText text={"Rate Doctor"} /></>}
-                        </button>
-                      )}
-                      {apt.appointment_type !== 'walkin' && apt.status === 'completed' && apt.clinic_id && (
-                        <button type="button" className="user-appointment-action secondary" disabled={Boolean(ratedClinic(apt)) || Boolean(clinicRatingLoading)}
-                          onClick={() => openClinicRating(apt)}>
-                          <PortalText text={clinicRatingLoading === apt._id ? "Loading Clinic..." : ratedClinic(apt) ? "Clinic Rated" : "Rate Clinic"} />{ratedClinic(apt) ? ` (${ratedClinic(apt).stars}/5)` : ""}
-                        </button>
+                      {apt.appointment_type !== 'walkin' && apt.status === 'completed' && (getProfessionalRole(apt).isDoctor || apt.clinic_id) && (
+                        <button type="button" className="user-appointment-action secondary" onClick={() => setReviewActionsAppointment(apt)}><PortalText text="Ratings & reviews" /></button>
                       )}
                       <button
                         className="user-appointment-action secondary uap-details-action"
@@ -882,13 +894,32 @@ const MyAppointments = () => {
         <MyFollowUps />
 
         {renderAppointmentDetailsModal()}
+        {reviewActionsAppointment && createPortal(
+          <div className="uap-review-overlay" onClick={() => setReviewActionsAppointment(null)}>
+            <section className="uap-review-dialog" role="dialog" aria-modal="true" aria-labelledby="uap-review-title" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setReviewActionsAppointment(null); }}>
+              <header><div><h2 id="uap-review-title"><PortalText text="Ratings & reviews" /></h2><p><PortalText text="Manage your appointment feedback" /></p></div><button type="button" aria-label="Close" onClick={() => setReviewActionsAppointment(null)}>×</button></header>
+              {['doctor', 'clinic'].filter(type => type === 'doctor' ? getProfessionalRole(reviewActionsAppointment).isDoctor : Boolean(reviewActionsAppointment.clinic_id)).map(type => {
+                const apt = reviewActionsAppointment;
+                const rating = type === 'doctor' ? ratedDoctor(apt) : ratedClinic(apt);
+                const own = apt[`${type}Rating`];
+                return <div className="uap-review-group" key={type}>
+                  <div><strong><PortalText text={type === 'doctor' ? 'Doctor' : 'Clinic'} /></strong><span>{rating ? `${rating.stars}/5` : <PortalText text="Not rated yet" />}</span></div>
+                  {!rating && <button type="button" disabled={Boolean(clinicRatingLoading)} onClick={() => { setReviewActionsAppointment(null); if (type === 'clinic') void openClinicRating(apt); else { setRatingType('doctor'); setEditingRating(false); setRatingAppointment(apt); setRatingError(''); setRatingSuccess(false); } }}><PortalText text={type === 'doctor' ? 'Rate doctor' : 'Rate clinic'} /></button>}
+                  {own && !own.hidden && <div className="uap-review-buttons"><button type="button" disabled={Boolean(actionLoading)} onClick={() => { setReviewActionsAppointment(null); void changeReview(apt, type); }}><PortalText text="Edit" /></button><button type="button" disabled={Boolean(actionLoading)} onClick={() => { setReviewActionsAppointment(null); void changeReview(apt, type, true); }}><PortalText text="Delete" /></button></div>}
+                  {own?.hidden && <small><PortalText text="This review is hidden pending review." /></small>}
+                </div>;
+              })}
+            </section>
+          </div>, document.body)}
         {emergencyAppointment && createPortal(<PatientEmergencyModal appointment={emergencyAppointment} token={token}
           onClose={() => setEmergencyAppointment(null)} onSent={(id, reason) => {
             setAppointments((rows) => rows.map((row) => row._id === id ? { ...row, priority: 'emergency', emergency_reason: reason } : row));
             void fetchAppointments();
           }} />, document.body)}
         {ratingAppointment && createPortal(<>
-          <RatingModal visible key={ratingAppointment._id} professionalType={ratingType}
+          <RatingModal visible key={`${ratingAppointment._id}-${ratingType}-${editingRating}`} professionalType={ratingType}
+            editing={editingRating} initialRating={editingRating ? ratingAppointment[`${ratingType}Rating`]?.stars : 0}
+            initialReview={editingRating ? ratingAppointment[`${ratingType}Rating`]?.review || '' : ''}
             counselorName={ratingType === "clinic" ? (ratingAppointment.clinic_name || ratingAppointment.clinic_id?.clinic_name || ratingAppointment.clinic_id?.name || "Clinic") : ratingAppointment.counselor?.fullName || ratingAppointment.counselor?.name || "your doctor"}
             counselorPhoto={ratingType === "clinic" ? null : ratingAppointment.counselor?.profilePhoto}
             submitting={ratingBusy} success={ratingSuccess} error={ratingError}
