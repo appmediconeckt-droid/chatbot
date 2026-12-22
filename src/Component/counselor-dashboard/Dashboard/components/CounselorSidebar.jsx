@@ -4,6 +4,7 @@ import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import { LanguageSelector } from "../../../common/LanguageSelector";
 
 export default function CounselorSidebar({
+  festivalLogo,
   counselorData,
   navItems,
   activeTab,
@@ -17,6 +18,7 @@ export default function CounselorSidebar({
       <div className="couns-sidebar-content">
         {/* Header with Profile - Centered Layout */}
         <div className="couns-sidebar-header">
+          {festivalLogo && <img key={festivalLogo} className="festival-header-logo" src={festivalLogo} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}
           <div className="couns-profile-section">
             {/* Profile Image */}
             <div className="couns-profile-avatar-wrap">

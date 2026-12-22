@@ -8,6 +8,7 @@ import "./UserMenuTabs.css";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import axiosInstance, { API_BASE_URL } from "../../../axiosConfig";
 import { logoIcon } from "../../../assets/brandAssets";
+import { useFestivalTheme, useFestivalBackground, FestivalGreeting, festivalAssetUrl } from '../../common/FestivalTheme';
 import {
   FaCommentDots,
   FaUserMd,
@@ -118,6 +119,11 @@ const normalizeDashboardTab = (tab) => {
 };
 
 export default function UserDashboard() {
+  const festivalTheme = useFestivalTheme('user');
+  const publicFestivalTheme = useFestivalTheme('public');
+  const aiIcon = festivalTheme?.assets?.icon || publicFestivalTheme?.assets?.icon;
+  const aiIconUrl = aiIcon ? festivalAssetUrl(aiIcon) : undefined;
+  const festivalSurface = useFestivalBackground(festivalTheme);
   const location = useLocation();
   const { id: routeCounselorId } = useParams();
   const isDirectChatRoute = location.pathname === "/chat" || location.pathname.startsWith("/chat/");
@@ -1191,7 +1197,7 @@ export default function UserDashboard() {
               [<FaCommentDots />, t("support.liveChat"), t("support.chatDescription"), t("support.twoMinutes"), () => setChatOpen(true)],
               [<FaPhone />, t("support.callSupport"), t("support.talkDirectly"), t("support.callHours"), () => { window.location.href = "tel:+18005550199"; }],
               [<FaEnvelope />, t("support.emailSupport"), t("support.sendQuestions"), t("support.within24Hours"), () => { window.location.href = "mailto:support@humaeli.com"; }],
-              [<img src={logoIcon} alt="" aria-hidden="true" />, t("support.aiAssistant"), t("support.instantAnswers"), t("support.available247"), () => setChatOpen(true)],
+              [<img key={aiIconUrl || 'default'} src={aiIconUrl || logoIcon} alt="" aria-hidden="true" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoIcon; }} />, t("support.aiAssistant"), t("support.instantAnswers"), t("support.available247"), () => setChatOpen(true)],
             ].map(([icon, title, text, availability, onClick]) => (
               <button type="button" key={title} onClick={onClick}>
                 <span>{icon}</span><strong>{title}</strong><p>{text}</p><small>{availability}</small>
@@ -1549,9 +1555,9 @@ export default function UserDashboard() {
         )}
 
         <div className={`ud-dashboard-content ${active === "Video" ? "ud-call-history-page" : ""} ${isMobile ? "ud-mobile" : ""}`}>
-          <div className="ud-content-scrollable">
+          <div className="ud-content-scrollable" style={{ backgroundColor: active === "Dashboard" ? festivalSurface : undefined }}>
             <Suspense fallback={<DashboardPanelLoader />}>
-              {active === "Dashboard" && <HealthOverview userData={userData} onNavigate={handleMenuItemClick} onOpenConversation={handleOpenCounselorConversation} />}
+              {active === "Dashboard" && <div className={festivalSurface ? 'festival-dashboard-surface' : undefined}><FestivalGreeting theme={festivalTheme} /><HealthOverview userData={userData} onNavigate={handleMenuItemClick} onOpenConversation={handleOpenCounselorConversation} /></div>}
               {active === "Chat" && !isDirectChatRoute && (
                 <header className="ud-chat-page-header"><h1>{t("chat")}</h1></header>
               )}
@@ -1609,12 +1615,14 @@ export default function UserDashboard() {
 
       {!chatOpen && (
         <ChatButton
+          iconUrl={aiIconUrl}
           onClick={() => setChatOpen(true)}
           unreadCount={unreadCount}
         />
       )}
       {chatOpen && (
         <AiChatPopup
+          iconUrl={aiIconUrl}
           messages={chatMessages}
           newMessage={newMessage}
           setNewMessage={setNewMessage}

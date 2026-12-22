@@ -3,7 +3,6 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, ChevronRight, Clock3, Stethoscope, UserCheck, Users } from 'lucide-react';
 import ProfileAvatar from '../common/ProfileAvatar.jsx';
 import { PortalText } from '../common/PortalTranslation';
-import ReceptionistWalkinBooking from './ReceptionistWalkinBooking.jsx';
 import { Badge, PatientDialog } from './AppointmentViews.jsx';
 import { indiaToday, patientKey } from './receptionistView.js';
 import './ReceptionistOverview.css';
@@ -16,7 +15,7 @@ const formatDate = (date, options = { weekday: 'long', day: 'numeric', month: 'l
 const token = row => row?.token != null ? `#${row.token}` : '—';
 
 export default function ReceptionistOverview() {
-  const { data, liveData, clinics = [], profile, date, setDate, error, refreshQueue } = useOutletContext();
+  const { data, liveData, clinics = [], profile, date, setDate, error } = useOutletContext();
   const [selected, setSelected] = useState(null);
   if (!data || !liveData) return <div className="rec-card rec-loading" role="status"><PortalText text={error ? 'Data is unavailable. Use Refresh to try again.' : 'Loading appointments for your doctor...'} /></div>;
   const today = indiaToday();
@@ -28,8 +27,6 @@ export default function ReceptionistOverview() {
   const patient = allRows.find(row => patientKey(row) === selected);
   const current = liveData.currentPatients?.[0];
   const next = liveData.waiting?.[0];
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const stats = [
     ['Appointments', data.summary?.total ?? 0, CalendarDays],
     ['Checked in', appointments.filter(row => row.patientArrivalTime).length, UserCheck],
@@ -37,7 +34,7 @@ export default function ReceptionistOverview() {
     ['Completed', data.summary?.completed ?? 0, CheckCircle2],
   ];
   return <div className="rec-overview-screen">
-    <div className="rec-overview-welcome"><div><h1>{greeting}, {profile?.fullName?.split(' ')[0] || 'Receptionist'}</h1><p>{formatDate(today)}</p></div><ReceptionistWalkinBooking buttonLabel="+ New appointment" onBooked={() => refreshQueue?.()} /></div>
+    <div className="rec-overview-welcome"><div><h1>{profile?.fullName || 'Receptionist'}</h1><p>{formatDate(today)}</p></div></div>
     <div className="rec-overview-primary">
       <section className="rec-overview-appointments rec-overview-panel">
         <div className="rec-overview-panel-title"><h2><PortalText text="Appointment overview" /></h2><label className="rec-overview-date"><CalendarDays size={16} /><span className="rec-overview-sr-only">Select appointment date</span><input type="date" value={date} onChange={event => event.target.value && setDate(event.target.value)} /></label></div>

@@ -703,7 +703,6 @@ import {
 import NotificationBell from "./NotificationBell";
 import PendingRequestsModal from "./PendingRequestsModal";
 import { translateMessage } from "../../../../services/messageTranslationService";
-import { getTimeGreetingKey } from "../../../../utils/timeGreeting";
 import SMSInput from "../SMSInput/SMSInput";
 
 const LAST_OPEN_COUNSELOR_CHAT_KEY = "humaeli:last-open-chat:counselor";
@@ -1333,7 +1332,7 @@ const SMSList = ({ pendingRequests, setPendingRequests, fetchPendingRequests, in
       {/* Header with Welcome */}
       <div className="smslist-header">
         <div className="smslist-welcome">
-          <h1>{t(getTimeGreetingKey())}</h1>
+          <h1>{t("messages")}</h1>
         </div>
         <div className="smslist-header-actions">
           <NotificationBell

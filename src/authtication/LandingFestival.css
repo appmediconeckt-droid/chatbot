@@ -1,0 +1,14 @@
+.landing-festival { padding: 96px 20px 0; }
+.landing-festival-content { position: relative; overflow: hidden; min-height: 150px; max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 22px; padding: 18px 24px; background: #eef8f4; border: 1px solid #c8e4d8; border-left-width: 5px; border-radius: 16px; color: #183d35; }
+.landing-festival-content strong { display: block; font-size: clamp(1.2rem, 2vw, 1.6rem); color: #075e4c; }
+.landing-festival-content p { margin: 6px 0 0; color: #274c43; }
+.landing-festival-image { position: absolute; inset: 0; }
+.landing-festival-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.landing-festival-image img.landing-festival-image-portrait { object-fit: contain; object-position: right center; }
+.landing-festival-copy { position: relative; max-width: 600px; padding: 12px 16px; border-radius: 10px; background: rgba(255, 255, 255, .94); }
+@media (max-width: 600px) { .landing-festival { padding: 85px 16px 0; } .landing-festival-content { min-height: 120px; padding: 15px; } }
+/* Festival artwork must fit the existing navbar slot, regardless of source dimensions. */
+.humaeli .header .landing-logo-brand img.landing-festival-logo,
+.humaeli .header.header-scrolled .landing-logo-brand img.landing-festival-logo { width: 180px !important; max-width: 180px !important; height: 64px !important; max-height: 64px !important; object-fit: contain !important; object-position: center !important; }
+@media (max-width: 768px) { .humaeli .header .landing-logo-brand img.landing-festival-logo, .humaeli .header.header-scrolled .landing-logo-brand img.landing-festival-logo { width: 145px !important; max-width: 145px !important; height: 52px !important; max-height: 52px !important; } }
+.humaeli footer.footer .footer-logo img.footer-festival-logo { width: 190px; max-width: 100%; height: 76px; object-fit: contain; object-position: left center; }

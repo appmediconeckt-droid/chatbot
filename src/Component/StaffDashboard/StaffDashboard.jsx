@@ -9,6 +9,7 @@ import { persistAuthSession } from '../../authtication/authSession.js';
 import { isStaffRole, staffRoleLabels } from '../../authtication/staffRoles.js';
 import './StaffDashboard.css';
 import StaffPatientHistory from './StaffPatientHistory.jsx';
+import { useFestivalTheme, useFestivalBackground, FestivalGreeting } from '../common/FestivalTheme';
 
 const roleFields = {
   nurse: [ ['nursingLicense', 'Nursing license'], ['assignedWard', 'Assigned ward']],
@@ -26,6 +27,8 @@ const clearSession = () => {
 };
 
 export default function StaffDashboard({ initialSection = 'profile', embedded = false } = {}) {
+  const festivalTheme = useFestivalTheme('staff');
+  const festivalSurface = useFestivalBackground(festivalTheme);
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   useProfilePhotoRefresh(profile, setProfile);
@@ -98,7 +101,7 @@ export default function StaffDashboard({ initialSection = 'profile', embedded = 
     ...(roleFields[profile.role] || []),
   ] : [];
 
-  return <div className="staff-dashboard">
+  return <div className="staff-dashboard" style={{ backgroundColor: !embedded && section === 'profile' ? festivalSurface : undefined }}>
     {!embedded && <header className="staff-dashboard-header">
       <div><span>Humaeli</span><h1>{roleLabel} Dashboard</h1></div>
       <div className="staff-dashboard-account">
@@ -107,6 +110,7 @@ export default function StaffDashboard({ initialSection = 'profile', embedded = 
       </div>
     </header>}
     <main>
+      {!embedded && section === 'profile' && <FestivalGreeting theme={festivalTheme} />}
       {!embedded && <nav aria-label="Staff account">
         <button type="button" aria-current={section === 'profile' ? 'page' : undefined} onClick={() => { setSection('profile'); setError(''); }}>My Profile</button>
         <button type="button" aria-current={section === 'appointments' ? 'page' : undefined} onClick={() => setSection('appointments')}>Appointments</button>

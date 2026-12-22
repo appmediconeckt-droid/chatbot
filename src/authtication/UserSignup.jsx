@@ -16,7 +16,9 @@ import { useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import axios from "axios";
 import "./UserSignup.css";
+import "./FestivalAuth.css";
 import { logoHorizontal } from "../assets/brandAssets";
+import { useFestivalTheme, useFestivalAuthStyle, festivalAssetUrl } from '../Component/common/FestivalTheme';
 import logoHorizontalDarkText from "../assets/humaeli-logo-horizontal-tagline.png";
 import { API_BASE_URL } from "../axiosConfig";
 import GoogleAuthButton from "./GoogleAuthButton";
@@ -57,10 +59,12 @@ const getLatestBirthDate = (minimumAge) => {
 };
 
 const UserSignup = ({ initialSignup = false, roleSelector }) => {
+  const { theme: festivalTheme, loading: festivalLoading } = useFestivalTheme('public', true);
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 968);
   const [showTerms, setShowTerms] = useState(false);
   const isLogin = !initialSignup;
+  const festivalAuthStyle = useFestivalAuthStyle(festivalTheme, isLogin ? 'login' : 'registration');
   const isAnimating = false;
   const [phoneCountry, setPhoneCountry] = useState("IN");
   const selectedPhoneDial = (PHONE_COUNTRIES.find(({ code }) => code === phoneCountry) || PHONE_COUNTRIES[0]).dial;
@@ -872,8 +876,10 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
     </div>
   );
 
+  if (festivalLoading) return <div className="festival-auth-loading" role="status">Loading…</div>;
+
   return (
-    <div className="us-wrapper">
+    <div className={`us-wrapper ${festivalAuthStyle ? 'festival-auth' : ''}`} style={festivalAuthStyle}>
       {notification.show && (
         <div className={`us-notification us-notification-${notification.type}`}>
           <div className="us-notification-content">
@@ -898,9 +904,11 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
           <div className="us-brand-content">
             <div className="us-logo">
               <img
-                src={logoHorizontal}
+                key={festivalTheme?.assets?.logo || 'default'}
+                src={festivalTheme?.assets?.logo ? festivalAssetUrl(festivalTheme.assets.logo) : logoHorizontal}
                 alt="Humaeli Logo"
-                className="us-logo-img"
+                className={`us-logo-img ${festivalTheme?.assets?.logo ? 'festival-auth-brand-logo' : ''}`}
+                onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontal; }}
               />
             </div>
             {!isLogin && (
@@ -932,13 +940,13 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
             </button>
           )}
           <div className="us-form-header">
-            <picture>
+            {festivalTheme?.assets?.logo ? <img key={festivalTheme.assets.logo} src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli" className="us-form-logo festival-auth-form-logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontalDarkText; }} /> : <picture>
               <source
                 media="(max-width: 968px) and (prefers-color-scheme: light)"
                 srcSet={logoHorizontalDarkText}
               />
               <img src={logoHorizontal} alt="Humaeli" className="us-form-logo" />
-            </picture>
+            </picture>}
             <h2>{isLogin ? "Login to Account" : "Create Account"}</h2>
             <p>
               {isLogin

@@ -22,7 +22,9 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import "./CounselorSignup.css";
+import "./FestivalAuth.css";
 import { logoHorizontal } from "../assets/brandAssets";
+import { useFestivalTheme, useFestivalAuthStyle, festivalAssetUrl } from '../Component/common/FestivalTheme';
 import logoHorizontalDarkText from "../assets/humaeli-logo-horizontal-tagline.png";
 import axios from "axios";
 import { API_BASE_URL } from "../axiosConfig";
@@ -72,6 +74,8 @@ const displayRoleName = (role) =>
   role === "doctor" ? "Doctor" : role === "user" ? "User" : "Consultant";
 
 const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
+  const { theme: festivalTheme, loading: festivalLoading } = useFestivalTheme('public', true);
+  const festivalAuthStyle = useFestivalAuthStyle(festivalTheme, 'registration');
   const navigate = useNavigate();
   const signupAccountRole = normalizeSignupRole(accountRole);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 968);
@@ -851,8 +855,10 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
     </div>
   );
 
+  if (festivalLoading) return <div className="festival-auth-loading" role="status">Loading…</div>;
+
   return (
-    <div className="cs-wrapper">
+    <div className={`cs-wrapper ${festivalAuthStyle ? 'festival-auth' : ''}`} style={festivalAuthStyle}>
       {notification.show && (
         <div className={`cs-notification cs-notification-${notification.type}`}>
           <div className="cs-notification-content">
@@ -874,7 +880,7 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
         <div className="cs-brand">
           <div className="cs-brand-content">
             <div className="cs-logo">
-              <img src={logoHorizontal} alt="Humaeli" className="cs-logo-img" />
+              <img key={festivalTheme?.assets?.logo || 'default'} src={festivalTheme?.assets?.logo ? festivalAssetUrl(festivalTheme.assets.logo) : logoHorizontal} alt="Humaeli" className={`cs-logo-img ${festivalTheme?.assets?.logo ? 'festival-auth-brand-logo' : ''}`} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontal; }} />
             </div>
             {!isLogin && (
               <h1 className="cs-brand-title">Join Our Community</h1>
@@ -903,13 +909,13 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
             </button>
           )}
           <div className="cs-form-header">
-            <picture>
+            {festivalTheme?.assets?.logo ? <img key={festivalTheme.assets.logo} src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli" className="cs-form-logo festival-auth-form-logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontalDarkText; }} /> : <picture>
               <source
                 media="(max-width: 968px) and (prefers-color-scheme: light)"
                 srcSet={logoHorizontalDarkText}
               />
               <img src={logoHorizontal} alt="Humaeli" className="cs-form-logo" />
-            </picture>
+            </picture>}
             <h2>{isLogin ? "Login to Account" : "Create Account"}</h2>
             <p>
               {isLogin

@@ -8,6 +8,7 @@ import './LandingNavbarFix.css';
 import './LandingDoctorCarousel.css';
 import './LandingTestimonialCarousel.css';
 import './LandingTypography.css';
+import './LandingFestival.css';
 import { logoHorizontal, logoIcon } from '../assets/brandAssets';
 import logoHorizontalDarkText from '../assets/humaeli-logo-horizontal-tagline.png';
 import footerHorizontalLogo from '../assets/humaeli-logo-horizontal-cropped.png';
@@ -22,6 +23,7 @@ import { useSiteTranslation } from '../i18n/LanguageContext';
 import { LanguageSelector } from '../Component/common/LanguageSelector';
 import { translationService } from '../i18n/translationService';
 import SmartQRCode from '../pages/SmartQRCode.jsx';
+import { useFestivalTheme, festivalAssetUrl } from '../Component/common/FestivalTheme';
 
 const GUEST_CHAT_LIMIT_MS = 10 * 60 * 1000;
 const browserVoiceCache = new Map();
@@ -146,6 +148,7 @@ const translateTypedMessage = async (text, targetLanguage) => {
 
 const Leanding = () => {
   const { t, lang } = useSiteTranslation();
+  const festivalTheme = useFestivalTheme('public');
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
@@ -383,7 +386,7 @@ const Leanding = () => {
 
   return (
     <div className="humaeli">
-      <Header onLoginClick={() => navigate('/login')} />
+      <Header onLoginClick={() => navigate('/login')} festivalTheme={festivalTheme} />
       <main>
         <HeroSection />
         <ServicesSection />
@@ -395,7 +398,7 @@ const Leanding = () => {
         <CTASection />
         <SmartQRCode embedded />
       </main>
-      <Footer />
+      <Footer festivalTheme={festivalTheme} />
       
       {/* Chat Popup */}
       {chatOpen && (
@@ -415,13 +418,13 @@ const Leanding = () => {
       )}
       
       {/* Chat Button */}
-      {!chatOpen && <ChatButton onClick={openGuestChat} />}
+      {!chatOpen && <ChatButton onClick={openGuestChat} icon={festivalTheme?.assets?.icon} />}
     </div>
   );
 };
 
 // ========== HEADER COMPONENT ==========
-const Header = ({ onLoginClick }) => {
+const Header = ({ onLoginClick, festivalTheme }) => {
   const { t, lang, setLang } = useSiteTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -471,13 +474,13 @@ const Header = ({ onLoginClick }) => {
           </button>
           <div className="landing-logo-brand" >
            <a href="/" aria-label={t('landing_logo_alt')}>
-            <picture>
+            {festivalTheme?.assets?.logo ? <img className="landing-festival-logo" src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli Logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontal; }} /> : <picture>
               <source
                 media="(max-width: 768px) and (prefers-color-scheme: light)"
                 srcSet={logoHorizontalDarkText}
               />
               <img src={logoHorizontal} alt="Humaeli Logo" />
-            </picture>
+            </picture>}
            </a>
             <span>Mental Wellness</span>
           </div>
@@ -1345,7 +1348,7 @@ const CTASection = () => {
 };
 
 // ========== FOOTER ==========
-const Footer = () => {
+const Footer = ({ festivalTheme }) => {
   const { t } = useSiteTranslation();
   return (
   <footer className="footer">
@@ -1353,7 +1356,7 @@ const Footer = () => {
       <div className="footer-content">
         <div className="footer-about">
           <div className="footer-logo">
-            <img src={footerHorizontalLogo} alt="Humaeli" />
+            <img key={festivalTheme?.assets?.logo || 'default'} className={festivalTheme?.assets?.logo ? 'footer-festival-logo' : undefined} src={festivalTheme?.assets?.logo ? festivalAssetUrl(festivalTheme.assets.logo) : footerHorizontalLogo} alt="Humaeli" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = footerHorizontalLogo; }} />
           </div>
           <p className="footer-description">
             {t('landing_footer_description')}
@@ -1642,13 +1645,13 @@ const ChatPopup = ({
 };
 
 // ========== CHAT BUTTON COMPONENT ==========
-const ChatButton = ({ onClick }) => {
+const ChatButton = ({ onClick, icon }) => {
   const { t } = useSiteTranslation();
 
   return (
   <button className="chat-button" onClick={onClick} aria-label={t('landing_chat_open')}>
     <span className="landing-chat-logo" aria-hidden="true">
-      <img src={logoIcon} alt="" />
+      <img key={icon || 'default'} src={icon ? festivalAssetUrl(icon) : logoIcon} alt="" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoIcon; }} />
     </span>
     <span className="pulse-indicator"></span>
   </button>

@@ -1,7 +1,6 @@
 import axios from '../../axiosConfig.js';
 import { persistAuthSession } from '../../authtication/authSession.js';
 import StaffAppointments from '../StaffDashboard/StaffAppointments.jsx';
-import ReceptionistWalkinBooking from './ReceptionistWalkinBooking.jsx';
 import ProfileAvatar from '../common/ProfileAvatar.jsx';
 import { Badge, DetailFields, PatientDialog, AppointmentTable } from './AppointmentViews.jsx';
 import { PortalText, PortalElement, PortalTemplate } from '../common/PortalTranslation';
@@ -18,9 +17,8 @@ function CurrentCheckups({ data, clinics, onView }) {
 }
 export { default as ReceptionistOverview } from './ReceptionistOverview.jsx';
 export function ReceptionistAppointments() {
- const { clinic, refreshQueue } = useOutletContext();
- const [bookingVersion, setBookingVersion] = useState(0);
- return <><ReceptionistWalkinBooking onBooked={() => { setBookingVersion(value => value + 1); refreshQueue?.(); }} /><StaffAppointments key={bookingVersion} clinicId={clinic} /></>;
+ const { clinic } = useOutletContext();
+ return <StaffAppointments clinicId={clinic} />;
 }
 export function ReceptionistLiveQueue() {
   const { liveData: data, clinics, clinic, error, refreshQueue } = useOutletContext();

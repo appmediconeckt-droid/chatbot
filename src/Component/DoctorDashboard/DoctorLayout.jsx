@@ -19,8 +19,10 @@ import "./doctorCards.css";
 import "./doctorMobileFilters.css";
 import DoctorIncomingCalls from "./DoctorIncomingCalls";
 import NotificationCenter from "../common/Notifications/NotificationCenter";
+import { useFestivalTheme, festivalAssetUrl } from '../common/FestivalTheme';
 
 export default function DoctorLayout() {
+  const festivalTheme = useFestivalTheme('doctor');
   const { lang, setLang, t } = useDoctorTranslation();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -141,6 +143,7 @@ export default function DoctorLayout() {
       <div className="doctor-layout-body">
         <header className="doctor-topbar">
           <PortalElement as="button" className="doctor-menu-toggle" aria-label="Toggle doctor navigation" aria-controls="doctor-sidebar" aria-expanded={open} onClick={() => setOpen(!open)}><i className="fa-solid fa-bars" aria-hidden="true" /></PortalElement>
+          {festivalTheme?.assets?.logo && <img key={festivalTheme.assets.logo} className="festival-header-logo" src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}
           <span className="doctor-topbar-title"><PortalText text={"Doctor Portal"} /></span>
           <div className="doctor-topbar-actions"><NotificationCenter role="doctor" onViewAll={() => navigate("/doctor-notifications")} /><Link to="/doctorprofile">{doctorName}</Link></div>
         </header>

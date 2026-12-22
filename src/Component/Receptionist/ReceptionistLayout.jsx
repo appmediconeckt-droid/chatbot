@@ -16,9 +16,12 @@ import { indiaToday, displayTime } from './receptionistView.js';
 import { defaultPreferences, readPreferences } from './receptionistPreferences.js';
 import './ReceptionistPortal.css';
 import { logoIcon } from '../../assets/brandAssets.js';
+import { useFestivalTheme, useFestivalBackground, FestivalGreeting, festivalAssetUrl } from '../common/FestivalTheme';
 
 const icons = { dashboard: LayoutDashboard, appointments: CalendarDays, queue: ListOrdered, display: Monitor, patients: FileText, doctor: Stethoscope, profile: UserRound, settings: Settings, notifications: Bell };
 export default function ReceptionistLayout() {
+  const festivalTheme = useFestivalTheme('receptionist');
+  const festivalSurface = useFestivalBackground(festivalTheme);
   const { lang, setLang, t } = usePortalLanguage("receptionist");
   usePreloadPortalCopy(receptionistCopy, 'receptionist');
   const navigate = useNavigate();
@@ -141,10 +144,10 @@ export default function ReceptionistLayout() {
   };
   const page = receptionistMenu.find(item => item.path === location.pathname) || receptionistMenu[0];
   const initials = (profile?.fullName || 'Receptionist').split(' ').filter(Boolean).map(part => part[0]).slice(0, 2).join('');
-  return <PortalLanguageScope.Provider value="receptionist"><div lang={lang} dir={/^(ar|fa|he|ur)(-|$)/.test(lang) ? "rtl" : "ltr"} className={`rec-portal ${preferences.compactTables ? 'rec-compact-tables' : ''}`}>
+  return <PortalLanguageScope.Provider value="receptionist"><div lang={lang} dir={/^(ar|fa|he|ur)(-|$)/.test(lang) ? "rtl" : "ltr"} className={`rec-portal ${preferences.compactTables ? 'rec-compact-tables' : ''}`} style={{ backgroundColor: location.pathname === '/receptionist/dashboard' ? festivalSurface : undefined }}>
     {open && <PortalElement as="button" className="rec-backdrop" aria-label="Close navigation" onClick={() => setOpen(false)} />}
     <aside id="receptionist-sidebar" className={`rec-sidebar ${open ? 'is-open' : ''}`}>
-      <div className="rec-brand"><img className="rec-brand-logo" src={logoIcon} width="56" height="56" alt="Humaeli logo" /><div>Humaeli<small><PortalText text={"RECEPTIONIST PORTAL"} /></small></div></div>
+      <div className="rec-brand"><img className="rec-brand-logo" src={festivalTheme?.assets?.logo ? festivalAssetUrl(festivalTheme.assets.logo) : logoIcon} width="56" height="56" alt="Humaeli logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoIcon; }} /><div>Humaeli<small><PortalText text={"RECEPTIONIST PORTAL"} /></small></div></div>
       <PortalElement as="button" className="rec-sidebar-close rec-icon-button" aria-label="Close navigation" onClick={() => setOpen(false)}><X size={20} /></PortalElement>
       <NavLink to="/receptionist/profile" className="rec-sidebar-account"><ProfileAvatar photo={profile?.profilePhoto} name={profile?.fullName} fallback={initials} className="rec-avatar" /><strong>{profile?.fullName || <PortalText text={"Receptionist"} />}</strong></NavLink>
       <p className="rec-nav-label"><PortalText text={"WORKSPACE"} /></p>
@@ -154,6 +157,7 @@ export default function ReceptionistLayout() {
     <div className="rec-body">
       <header className="rec-mobile-topbar"><PortalElement as="button" type="button" className="rec-menu-toggle rec-icon-button" aria-label="Open navigation" aria-controls="receptionist-sidebar" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={22} /></PortalElement><strong><PortalText text={page.title} /></strong></header>
       <main className="rec-content">
+        {location.pathname === '/receptionist/dashboard' && <FestivalGreeting theme={festivalTheme} />}
         <div className="rec-page-heading"><div><p className="rec-eyebrow"><PortalText text={"FRONT DESK WORKSPACE"} /></p><h1><PortalText text={page.title} /></h1><p><PortalText text={page.description} /></p></div><div className="rec-page-actions">{needsDashboard && <><span className="rec-sync"><span className={`rec-dot ${error ? 'warning' : ''}`} />{refreshing ? <PortalText text={"Updating..."} /> : liveData ? <PortalTemplate text="Updated {0}" values={[displayTime(liveData.updatedAt)]} /> : <PortalText text={"Connecting"} />}</span><button className="rec-button" disabled={refreshing || !profile} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={16} className={refreshing ? 'rec-spin' : ''} /><PortalText text={"Refresh"} /></button></>}</div></div>
         {accountError && <div className="rec-alert" role="alert">{accountError}</div>}
         {error && <div className="rec-alert" role="alert">{error} {data && <PortalText text={"The displayed data may be out of date."} />}</div>}

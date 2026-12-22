@@ -7,8 +7,11 @@ import { persistAuthSession } from '../../authtication/authSession.js';
 import { nurseMenuItems } from './nurseRoutes.js';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './NurseLayout.css';
+import { useFestivalTheme, useFestivalBackground, FestivalGreeting, festivalAssetUrl } from '../common/FestivalTheme';
 
 export default function NurseLayout() {
+  const festivalTheme = useFestivalTheme('staff');
+  const festivalSurface = useFestivalBackground(festivalTheme);
   const navigate = useNavigate();
   const location = useLocation();
   const [profile, setProfile] = useState(null);
@@ -42,14 +45,14 @@ export default function NurseLayout() {
     for (const key of ['accessToken', 'token', 'refreshToken', 'isAuthenticated', 'userRole', 'userType', 'role', 'userData', 'userId', 'userEmail', 'counselorId', 'counsellorId', 'isVerified']) localStorage.removeItem(key);
     navigate('/login', { replace: true });
   };
-  return <div className="nurse-layout">
+  return <div className="nurse-layout" style={{ backgroundColor: location.pathname === '/hospital/nurse-dashboard' ? festivalSurface : undefined }}>
     <header className="nurse-layout-mobile-header">
       <button type="button" aria-label="Toggle nurse menu" aria-expanded={open} aria-controls="nurse-sidebar" onClick={() => setOpen(!open)}><i className="fa-solid fa-bars" aria-hidden="true" /></button>
-      <strong>Nurse Portal</strong>
+      {festivalTheme?.assets?.logo && <img key={festivalTheme.assets.logo} className="festival-header-logo" src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}<strong>Nurse Portal</strong>
     </header>
     {open && <button type="button" className="nurse-layout-backdrop" aria-label="Close nurse menu" onClick={() => setOpen(false)} />}
     <aside id="nurse-sidebar" className={`nurse-layout-sidebar ${open ? 'is-open' : ''}`}>
-      <NavLink className="nurse-layout-brand" to="/hospital/nurse-dashboard">Humaeli<span>Nurse Portal</span></NavLink>
+      <NavLink className="nurse-layout-brand" to="/hospital/nurse-dashboard">{festivalTheme?.assets?.logo && <img key={festivalTheme.assets.logo} className="festival-header-logo" src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}Humaeli<span>Nurse Portal</span></NavLink>
       <NavLink to="/hospital/nurse-profile" className="nurse-layout-account"><ProfileAvatar photo={profile?.profilePhoto} name={profile?.fullName || 'Nurse'} size={56} /><strong>{profile?.fullName || 'Nurse'}</strong><span>{profile?.clinic_name || 'Nurse account'}</span></NavLink>
       <nav aria-label="Nurse navigation">
         {nurseMenuItems.map((item) => <NavLink key={item.path} to={item.path} end className={({ isActive }) => `nurse-layout-menu-item ${isActive ? 'active' : ''}`}><i className={`fa-solid ${item.icon}`} aria-hidden="true" /><span>{item.text}</span></NavLink>)}
@@ -57,6 +60,7 @@ export default function NurseLayout() {
       <button type="button" className="nurse-layout-menu-item nurse-layout-logout" disabled={loggingOut} onClick={logout}><i className="fa-solid fa-right-from-bracket" aria-hidden="true" /><span>{loggingOut ? 'Logging out...' : 'Logout'}</span></button>
     </aside>
     <main className="nurse-layout-content">
+      {location.pathname === '/hospital/nurse-dashboard' && <FestivalGreeting theme={festivalTheme} />}
       {error && <p className="nurse-layout-error" role="alert">{error}</p>}
       {profile ? <Outlet context={{ profile }} /> : !error && <p role="status">Loading nurse account...</p>}
     </main>

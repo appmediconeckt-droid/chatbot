@@ -12,6 +12,7 @@ import { initializeWebSession } from "./utils/webSession";
 import { initializeDateFields } from "./utils/dateFields";
 import { initializeInputModality } from "./utils/inputModality";
 import { initializeTableScrollHints } from "./utils/tableScrollHints";
+import FestivalFavicon from "./Component/common/FestivalFavicon";
 
 initializeWebSession();
 initializeInputModality();
@@ -27,6 +28,7 @@ const app = (
     }}
   >
     <LanguageProvider>
+      <FestivalFavicon />
       <App />
     </LanguageProvider>
   </BrowserRouter>

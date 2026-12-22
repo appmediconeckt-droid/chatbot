@@ -1,4 +1,5 @@
 import "../../common/PortalPageHeader.css";
+import { useFestivalTheme, useFestivalBackground, FestivalGreeting, festivalAssetUrl } from '../../common/FestivalTheme';
 // import React, { useState, useEffect, useRef } from "react";
 // import socketService from "../../../services/socketService";
 // import "./CounselorDashboard.css";
@@ -421,6 +422,8 @@ const TabLoading = () => (
 
 
 export default function CounselorDashboard() {
+  const festivalTheme = useFestivalTheme('consultant');
+  const festivalSurface = useFestivalBackground(festivalTheme);
   const { t } = useCounselorTranslation();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [dashboardConversation, setDashboardConversation] = useState(null);
@@ -763,6 +766,7 @@ export default function CounselorDashboard() {
 
       {!isMobile && (
         <CounselorSidebar
+          festivalLogo={festivalTheme?.assets?.logo && festivalAssetUrl(festivalTheme.assets.logo)}
           counselorData={counselorData}
           navItems={navItems}
           activeTab={activeTab}
@@ -773,6 +777,7 @@ export default function CounselorDashboard() {
 
       {isMobile && (
         <MobileHeader
+          festivalLogo={festivalTheme?.assets?.logo && festivalAssetUrl(festivalTheme.assets.logo)}
           showMobileMenu={showMobileMenu}
           setShowMobileMenu={setShowMobileMenu}
         />
@@ -797,10 +802,11 @@ export default function CounselorDashboard() {
         />
       )}
 
-      <div className={`couns-main-content ${activeTab === "call_history" ? "couns-main-content--calls" : ""} ${isMobile ? "mobile" : ""}`}>
+      <div className={`couns-main-content ${activeTab === "call_history" ? "couns-main-content--calls" : ""} ${isMobile ? "mobile" : ""}`} style={{ backgroundColor: activeTab === "dashboard" ? festivalSurface : undefined }}>
         <Suspense fallback={<TabLoading />}>
         {activeTab === "dashboard" && (
-          <div hidden={activeTab !== "dashboard"} className="couns-tab-content">
+          <div hidden={activeTab !== "dashboard"} className={`couns-tab-content ${festivalSurface ? 'festival-dashboard-surface' : ''}`}>
+            <FestivalGreeting theme={festivalTheme} />
             <div className="couns-tab-header">
               <Dashboard counselorData={counselorData} appointments={appointments} appointmentsLoading={appointmentsLoading} appointmentsError={appointmentsError} pendingRequests={pendingRequests} requestsLoading={loadingRequests} requestsError={requestsError} incomingCall={showIncomingCallModal && !isVideoModalOpen ? incomingCallData : null} onAcceptCall={handleAcceptIncomingCall} onRejectCall={handleRejectIncomingCall} onCloseIncomingCall={handleCloseIncomingModal} onNavigate={handleTabChange} onOpenChat={handleOpenAppointmentChat} />
             </div>

@@ -1,4 +1,5 @@
 import { usePortalTranslator, usePortalLocale, PortalTemplate, PortalText, PortalElement } from "../../common/PortalTranslation";
+import { useFestivalTheme, useFestivalBackground, FestivalGreeting } from '../../common/FestivalTheme';
 import socketService from "../../../services/socketService";
 import { getDoctorDashboardSummary, getTodayCompletedAppointments, getTodayCancelledAppointments, getActiveAppointmentQueue } from './doctorDashboardSummary.js';
 import { getConsultationDurationMs } from '../AppointmentList/appointmentListSummary.js';
@@ -2580,7 +2581,7 @@ const formatAppointment = (appointment, forcedStatus, availabilityRanges = []) =
     vitals: appointment?.vitals,
     bp: appointmentVitals(appointment).bp,
     temperature: pickFirst(appointment?.temperature, appointment?.temp),
-    bloodGroup: pickFirst(appointment?.blood_group, appointment?.bloodGroup, patient?.blood_group, patient?.bloodGroup, "Not recorded"),
+    bloodGroup: pickFirst(appointment?.vitals?.blood_group, appointment?.vitals?.bloodGroup, appointment?.blood_group, appointment?.bloodGroup, patient?.blood_group, patient?.bloodGroup, "Not recorded"),
     patientId: pickFirst(patient?.user_id, patient?.userId, appointment?.patient_user_id, appointment?.patientUserId, appointment?.patient_id, appointment?.patientId, patient?.id, patient?._id),
     avatarUrl:
       resolveProfileImage(patient, API_BASE_URL) ||
@@ -3026,6 +3027,8 @@ const SummaryModal = ({ show, onHide, appointmentData, doctorName, doctorProfile
 
 // Main DoctorDashboard Component
 const DoctorDashboard = () => {
+  const festivalTheme = useFestivalTheme('doctor');
+  const festivalSurface = useFestivalBackground(festivalTheme);
   const translateUi = usePortalTranslator();
   const portalLocale = usePortalLocale();
   const navigate = useNavigate();
@@ -3922,11 +3925,12 @@ const DoctorDashboard = () => {
   }
 
   return (
-    <div className="dd-main-container dd-screenshot-shell">
+    <div className="dd-main-container dd-screenshot-shell" style={{ backgroundColor: festivalSurface }}>
       <div className="dd-dashboard-content">
+          <FestivalGreeting theme={festivalTheme} />
           <div className="dd-hero-row">
             <div>
-              <h1><PortalText text={"Good evening, Dr. "} />{doctorName.replace(/^Dr\.?\s*/i, "")}</h1>
+              <h1>{doctorName}</h1>
               <p><PortalText text={"You have "} />{pendingAppointments.length}<PortalText text={" appointments today."} />{nextPatient ? <PortalTemplate text={" Next appointment at {0}."} values={[nextPatient.scheduledTime]} /> : <PortalText text={" No pending appointment right now."} />}
               </p>
             </div>

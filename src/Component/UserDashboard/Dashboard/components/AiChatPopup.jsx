@@ -28,6 +28,7 @@ const VOICE_LANGUAGES = [
 ];
 
 export default function AiChatPopup({
+  iconUrl,
   messages,
   newMessage,
   setNewMessage,
@@ -496,7 +497,7 @@ export default function AiChatPopup({
           <div className="ud-chat-header-info">
             <div className="ud-chat-avatar-wrap">
               <div className="ud-chat-avatar ud-chat-avatar--bounce">
-                <AiFaceIcon />
+                <AiFaceIcon imageUrl={iconUrl} />
               </div>
               <span className="ud-chat-avatar-dot" />
             </div>
@@ -562,7 +563,7 @@ export default function AiChatPopup({
             >
               {message.sender === "ai" && (
                 <div className="ud-chat-avatar ud-small">
-                  <AiFaceIcon />
+                  <AiFaceIcon imageUrl={iconUrl} />
                 </div>
               )}
               <div className="ud-chat-bubble">
@@ -640,7 +641,7 @@ export default function AiChatPopup({
           {isLoading && (
             <div className="ud-chat-message-wrapper ai">
               <div className="ud-chat-avatar ud-small">
-                <AiFaceIcon />
+                <AiFaceIcon imageUrl={iconUrl} />
               </div>
               <div className="ud-chat-bubble">
                 <div className="ud-loading-dots">
@@ -660,7 +661,7 @@ export default function AiChatPopup({
                 {aiVoiceStatus === "connecting" ? (
                   <FaSpinner className="ud-tts-spinner" />
                 ) : (
-                  <AiFaceIcon />
+                  <AiFaceIcon imageUrl={iconUrl} />
                 )}
               </div>
               <h3>AI Assistant</h3>

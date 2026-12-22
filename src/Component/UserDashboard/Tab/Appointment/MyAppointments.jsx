@@ -117,7 +117,7 @@ const MyAppointments = () => {
         ? `${API_BASE_URL}/api/appointments/${ratingAppointment._id}/reviews/${ratingType}`
         : `${API_BASE_URL}/api/appointments/${ratingAppointment._id}/${ratingType}-rating`;
       const { data } = await axios[editingRating ? 'patch' : 'post'](url,
-        { rating, review }, { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 });
+        { rating, review }, { headers: { Authorization: `Bearer ${token}` }, params: { source: ratingAppointment.appointment_type === 'walkin' ? 'walkin' : 'online' }, timeout: 15000 });
       setAppointments((rows) => rows.map((row) => row._id === ratingAppointment._id
         ? { ...row, [`${ratingType}Rating`]: data[`${ratingType}Rating`] } : row));
       setRatingSuccess(true);
@@ -144,7 +144,7 @@ const MyAppointments = () => {
     setActionLoading(`review-${apt._id}`);
     try {
       const url = `${API_BASE_URL}/api/appointments/${apt._id}/reviews/${type}`;
-      const config = { headers: { Authorization: `Bearer ${token}` } };
+      const config = { headers: { Authorization: `Bearer ${token}` }, params: { source: apt.appointment_type === 'walkin' ? 'walkin' : 'online' } };
       await axios.delete(url, config);
       await fetchAppointments();
     } catch (error) { alert(error.response?.data?.error || 'Review could not be updated.'); }
@@ -822,7 +822,7 @@ const MyAppointments = () => {
                           <PortalText text={apt.priority === 'emergency' ? 'Emergency sent' : 'Emergency'} />
                         </button>
                       )}
-                      {apt.appointment_type !== 'walkin' && apt.status === 'completed' && (getProfessionalRole(apt).isDoctor || apt.clinic_id) && (
+                      {apt.status === 'completed' && (getProfessionalRole(apt).isDoctor || apt.clinic_id) && (
                         <button type="button" className="user-appointment-action secondary" onClick={() => setReviewActionsAppointment(apt)}><PortalText text="Ratings & reviews" /></button>
                       )}
                       <button

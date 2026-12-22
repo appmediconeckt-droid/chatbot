@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { patientCardDetails, appointmentDoctorName, appointmentVitals, ageFromBirthDate, isPatientDirectoryRecord, appointmentVisitDetails } from "../src/Component/DoctorDashboard/PatientAppointmentDetails/patientRecordDetails.js";
 
+test('walk-in patient cards show the blood group recorded with vitals', () => {
+  assert.equal(patientCardDetails({ appointment_type: 'walkin', vitals: JSON.stringify({ blood_group: 'O+' }) }).bloodGroup, 'O+');
+});
+
 test('emergency visit history uses emergency reasons and never falls back to general consultation', () => {
   assert.deepEqual(appointmentVisitDetails({ priority: 'emergency', emergency_reason: 'Severe breathing difficulty', symptoms: 'General checkup' }), {
     isEmergency: true, problem: 'Severe breathing difficulty',

@@ -11,7 +11,7 @@ import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import { LanguageSelector } from "../../../common/LanguageSelector";
 import NotificationCenter from "../../../common/Notifications/NotificationCenter";
 
-export function MobileHeader({ showMobileMenu, setShowMobileMenu }) {
+export function MobileHeader({ showMobileMenu, setShowMobileMenu, festivalLogo }) {
   return (
     <div className="couns-mobile-header">
       <button
@@ -20,6 +20,7 @@ export function MobileHeader({ showMobileMenu, setShowMobileMenu }) {
       >
         {showMobileMenu ? <FaTimes /> : <FaBars />}
       </button>
+      {festivalLogo && <img key={festivalLogo} className="festival-header-logo" src={festivalLogo} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}
       <NotificationCenter role="counselor" />
     </div>
   );
