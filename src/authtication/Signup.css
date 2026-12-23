@@ -5,6 +5,30 @@
   border: 0;
 }
 
+/* Keep the heading in place while the professional signup fields scroll. */
+.cs-wrapper.cs-signup .cs-form-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.cs-wrapper.cs-signup .cs-form-header { flex: 0 0 auto; }
+.cs-wrapper.cs-signup .cs-form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 8px 20px 2px;
+}
+.us-signup-layout .us-form-section { animation: none; }
+@media (max-width: 968px) {
+  .cs-wrapper.cs-signup .cs-container { height: calc(100dvh - 24px); min-height: 0; }
+  .cs-wrapper.cs-signup .cs-form-section { height: 100%; min-height: 0; }
+}
+@media (max-width: 600px) {
+  .cs-wrapper.cs-signup .cs-container { height: 100dvh; }
+}
+
 .signup-role-title {
   padding: 0;
   color: #24364b;

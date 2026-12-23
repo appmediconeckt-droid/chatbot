@@ -73,8 +73,9 @@ const normalizeSignupRole = (role) => {
 const displayRoleName = (role) =>
   role === "doctor" ? "Doctor" : role === "user" ? "User" : "Consultant";
 
-const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
-  const { theme: festivalTheme, loading: festivalLoading } = useFestivalTheme('public', true);
+const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFestival }) => {
+  const ownFestival = useFestivalTheme('public', true, !sharedFestival);
+  const { theme: festivalTheme, loading: festivalLoading } = sharedFestival || ownFestival;
   const festivalAuthStyle = useFestivalAuthStyle(festivalTheme, 'registration');
   const navigate = useNavigate();
   const signupAccountRole = normalizeSignupRole(accountRole);
@@ -858,7 +859,7 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant" }) => {
   if (festivalLoading) return <div className="festival-auth-loading" role="status">Loading…</div>;
 
   return (
-    <div className={`cs-wrapper ${festivalAuthStyle ? 'festival-auth' : ''}`} style={festivalAuthStyle}>
+    <div className={`cs-wrapper ${roleSelector ? 'cs-signup' : ''} ${festivalAuthStyle ? 'festival-auth' : ''}`} style={festivalAuthStyle}>
       <FestivalAuthVideo theme={festivalTheme} enabled={Boolean(festivalAuthStyle)} />
       {notification.show && (
         <div className={`cs-notification cs-notification-${notification.type}`}>

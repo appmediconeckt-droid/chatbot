@@ -58,7 +58,7 @@ export function FestivalAuthVideo({ theme, enabled }) {
   return isFestivalVideo(video) ? <video className="festival-auth-video" src={festivalAssetUrl(video)} autoPlay muted loop playsInline aria-hidden="true" /> : null;
 }
 
-export function useFestivalTheme(role = 'public', withLoading = false) {
+export function useFestivalTheme(role = 'public', withLoading = false, enabled = true) {
   const site = useSiteTranslation();
   const portal = usePortalLanguage(role === 'doctor' || role === 'receptionist' ? role : 'patient');
   const consultant = useCounselorTranslation();
@@ -66,6 +66,7 @@ export function useFestivalTheme(role = 'public', withLoading = false) {
   const [theme, setTheme] = useState(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true, requestNumber = 0, expiryTimer, boundaryTimer, deadline = null;
     setTheme(null);
     setLoading(true);
@@ -109,7 +110,7 @@ export function useFestivalTheme(role = 'public', withLoading = false) {
     const onVisible = () => { if (document.visibilityState === 'visible') { if (deadline !== null && Date.now() >= deadline) setTheme(null); refresh(); } };
     document.addEventListener('visibilitychange', onVisible);
     return () => { active = false; events.close(); clearTimeout(expiryTimer); clearTimeout(boundaryTimer); clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
-  }, [lang, role]);
+  }, [lang, role, enabled]);
   return withLoading ? { theme, loading } : theme;
 }
 

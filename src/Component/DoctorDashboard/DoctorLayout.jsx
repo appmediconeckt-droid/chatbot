@@ -1,3 +1,4 @@
+import HelpFeedback from "../common/HelpFeedback";
 import { clearSessionPreservingLanguages } from '../../i18n/languagePreferences';
 import { PortalLanguageScope } from '../common/portalLanguageScope';
 import { useDoctorTranslation } from '../../i18n/LanguageContext';
@@ -112,6 +113,7 @@ export default function DoctorLayout() {
         <PortalElement as="nav" aria-label="Doctor navigation">
           {doctorMenuItems.map(({ path, icon, text }) => <NavLink key={path} to={path} className={({ isActive }) => `doctor-nav-link ${isActive || (path === "/patient-sms" && location.pathname.startsWith("/patient-chat/")) ? "active" : ""}`}><i className={`fa-solid ${icon}`} aria-hidden="true" /><span><PortalText text={text} /></span></NavLink>)}
         </PortalElement>
+        <HelpFeedback className="doctor-nav-link" />
         <div className="doctor-sidebar-footer"><div className="doctor-sidebar-language"><LanguageSelector lang={lang} setLang={setLang} t={t} /></div>
           <NavLink to="/doctorprofile" className="doctor-nav-link"><i className="fa-solid fa-user-doctor" aria-hidden="true" /><PortalText text={" My Profile"} /></NavLink>
           <NavLink to="/setting" className="doctor-nav-link"><i className="fa-solid fa-gear" aria-hidden="true" /><PortalText text={" Settings"} /></NavLink>

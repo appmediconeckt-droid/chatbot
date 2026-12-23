@@ -1,3 +1,4 @@
+import HelpFeedback from "../../../common/HelpFeedback";
 import React from "react";
 import { FaUserCircle, FaSignOutAlt, FaEnvelope, FaPhone, FaUser } from "react-icons/fa";
 import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
@@ -89,6 +90,8 @@ export default function CounselorSidebar({
             </button>
           ))}
         </nav>
+
+        <HelpFeedback className="couns-sidebar-item" />
 
         {/* Actions Section */}
         <div className="couns-sidebar-actions">

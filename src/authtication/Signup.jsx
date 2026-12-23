@@ -3,6 +3,7 @@ import { FaUser, FaUserMd, FaComments, FaCheck } from "react-icons/fa";
 import UserSignup from "./UserSignup";
 import CounselorSignup from "./CounselorSignup";
 import "./Signup.css";
+import { useFestivalTheme } from '../Component/common/FestivalTheme';
 
 const signupRoles = [
   { value: "user", label: "User", icon: FaUser },
@@ -12,6 +13,7 @@ const signupRoles = [
 
 export default function Signup() {
   const [role, setRole] = useState("user");
+  const festival = useFestivalTheme('public', true);
   const roleSelector = (disabled) => (
     <fieldset className="signup-role" disabled={disabled}>
       <legend className="signup-role-title">Choose your role</legend>
@@ -39,8 +41,8 @@ export default function Signup() {
   );
 
   return role === "user" ? (
-    <UserSignup initialSignup roleSelector={roleSelector} />
+    <UserSignup initialSignup roleSelector={roleSelector} sharedFestival={festival} />
   ) : (
-    <CounselorSignup initialSignup accountRole={role} roleSelector={roleSelector} />
+    <CounselorSignup initialSignup accountRole={role} roleSelector={roleSelector} sharedFestival={festival} />
   );
 }

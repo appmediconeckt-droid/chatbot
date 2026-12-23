@@ -1,3 +1,4 @@
+import HelpFeedback from "../../../common/HelpFeedback";
 import React from "react";
 import {
   FaBars,
@@ -109,6 +110,7 @@ export function MobileMenuOverlay({
           ))}
 
         </nav>
+          <HelpFeedback className="couns-mobile-nav-item" />
           <button
             className="couns-mobile-nav-item logout"
             onClick={() => {

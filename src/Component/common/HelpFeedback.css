@@ -1,0 +1,17 @@
+﻿.help-feedback-dialog { width: min(520px, calc(100% - 24px)); max-height: min(90dvh, 760px); margin: auto; padding: 0; border: 0; border-radius: 18px; box-shadow: 0 20px 70px #0b253e40; color: #1e3345; background: white; }
+.help-feedback-dialog::backdrop { background: #0b1e2db3; }
+.help-feedback-content { padding: 24px; }
+.help-feedback-header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.help-feedback-header h2 { margin: 0 0 5px; color: #0d555c; font-size: 23px; }
+.help-feedback-header p, .help-feedback-note { margin: 0; color: #5e6d7b; font-size: 13px; }
+.help-feedback-header button { align-self: flex-start; padding: 5px; border: 0; background: transparent; cursor: pointer; }
+.help-feedback-content form { display: grid; gap: 12px; }
+.help-feedback-content label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
+.help-feedback-content input, .help-feedback-content select, .help-feedback-content textarea { width: 100%; padding: 10px 12px; border: 1px solid #bfcbd0; border-radius: 8px; color: #253949; background: white; font: inherit; }
+.help-feedback-content textarea { resize: vertical; }
+.help-feedback-content :is(input, select, textarea, button):focus-visible { outline: 3px solid #79c9c0; outline-offset: 2px; }
+.help-feedback-submit, .help-feedback-success button { padding: 11px 18px; border: 0; border-radius: 8px; background: #087f83; color: white; font-weight: 700; cursor: pointer; }
+.help-feedback-submit:disabled { opacity: .6; cursor: wait; }
+.help-feedback-error { margin: 0; color: #b42318; font-size: 14px; }
+.help-feedback-success { display: grid; gap: 12px; }
+.help-feedback-success p { margin: 0; }

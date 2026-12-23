@@ -1,4 +1,5 @@
 import StaffAppointments from './StaffAppointments.jsx';
+import HelpFeedback from '../common/HelpFeedback.jsx';
 import ProfileAvatar from '../common/ProfileAvatar.jsx';
 import useProfilePhotoRefresh from '../common/useProfilePhotoRefresh.js';
 import { staffIdentity, staffShiftTiming } from './staffProfileDetails.js';
@@ -116,6 +117,7 @@ export default function StaffDashboard({ initialSection = 'profile', embedded = 
         <button type="button" aria-current={section === 'appointments' ? 'page' : undefined} onClick={() => setSection('appointments')}>Appointments</button>
         <button type="button" aria-current={section === 'patients' ? 'page' : undefined} onClick={() => setSection('patients')}>Patients & Prescriptions</button>
         <button type="button" aria-current={section === 'settings' ? 'page' : undefined} onClick={() => { setSection('settings'); setError(''); }}>Settings</button>
+        <HelpFeedback />
       </nav>}
       {error && <p className="staff-dashboard-error" role="alert">{error}</p>}
       {loading ? <p role="status">Loading your staff account...</p> : profile && (

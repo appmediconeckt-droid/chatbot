@@ -1,3 +1,4 @@
+import HelpFeedback from "../../common/HelpFeedback";
 import { subscribeSocketRefresh } from "../../../hooks/useSocketRefresh";
 import useSocketRefresh from "../../../hooks/useSocketRefresh";
 import "../../common/PortalPageHeader.css";
@@ -1529,6 +1530,7 @@ export default function UserDashboard() {
                   </React.Fragment>
                 ))}
               </div>
+              <HelpFeedback className="ud-sidebar-item" />
               <div className="ud-sidebar-actions">
                 <LanguageSelector lang={lang} setLang={setLang} t={t} />
                 <button
@@ -1701,6 +1703,7 @@ export default function UserDashboard() {
                     </span>
                   </button>
                 ))}
+                <HelpFeedback className="ud-more-option-item" />
                 <div className="ud-more-actions">
                   <div style={{ padding: '8px 12px' }}>
                     <LanguageSelector lang={lang} setLang={setLang} t={t} />

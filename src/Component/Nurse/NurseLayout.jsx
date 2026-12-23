@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import HelpFeedback from '../common/HelpFeedback.jsx';
 import ProfileAvatar from '../common/ProfileAvatar.jsx';
 import useProfilePhotoRefresh from '../common/useProfilePhotoRefresh.js';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -56,6 +57,7 @@ export default function NurseLayout() {
       <NavLink to="/hospital/nurse-profile" className="nurse-layout-account"><ProfileAvatar photo={profile?.profilePhoto} name={profile?.fullName || 'Nurse'} size={56} /><strong>{profile?.fullName || 'Nurse'}</strong><span>{profile?.clinic_name || 'Nurse account'}</span></NavLink>
       <nav aria-label="Nurse navigation">
         {nurseMenuItems.map((item) => <NavLink key={item.path} to={item.path} end className={({ isActive }) => `nurse-layout-menu-item ${isActive ? 'active' : ''}`}><i className={`fa-solid ${item.icon}`} aria-hidden="true" /><span>{item.text}</span></NavLink>)}
+        <HelpFeedback className="nurse-layout-menu-item" />
       </nav>
       <button type="button" className="nurse-layout-menu-item nurse-layout-logout" disabled={loggingOut} onClick={logout}><i className="fa-solid fa-right-from-bracket" aria-hidden="true" /><span>{loggingOut ? 'Logging out...' : 'Logout'}</span></button>
     </aside>

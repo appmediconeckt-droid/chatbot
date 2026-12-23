@@ -58,8 +58,9 @@ const getLatestBirthDate = (minimumAge) => {
   return formatDateInputValue(date);
 };
 
-const UserSignup = ({ initialSignup = false, roleSelector }) => {
-  const { theme: festivalTheme, loading: festivalLoading } = useFestivalTheme('public', true);
+const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival }) => {
+  const ownFestival = useFestivalTheme('public', true, !sharedFestival);
+  const { theme: festivalTheme, loading: festivalLoading } = sharedFestival || ownFestival;
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 968);
   const [showTerms, setShowTerms] = useState(false);

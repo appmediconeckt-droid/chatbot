@@ -46,6 +46,12 @@
 }
 .us-wrapper .us-form-header .auth-default-logo,
 .cs-wrapper .cs-form-header .auth-default-logo { object-fit: cover; }
+.us-wrapper .us-form-header .us-form-logo:not(.auth-default-logo),
+.cs-wrapper .cs-form-header .cs-form-logo:not(.auth-default-logo) {
+  width: 220px;
+  max-width: 70%;
+  height: clamp(100px, 14vh, 128px);
+}
 @media (min-width: 969px) {
   .us-wrapper, .us-wrapper.festival-auth, .cs-wrapper.festival-auth { align-items: center; padding: 24px; }
   .us-wrapper .us-container, .cs-wrapper .cs-container {
