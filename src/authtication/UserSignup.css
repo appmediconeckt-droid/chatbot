@@ -531,6 +531,17 @@
   cursor: pointer;
 }
 
+.us-checkbox input[type="checkbox"] {
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: 0 0 16px;
+  accent-color: #087f83;
+  cursor: pointer;
+}
+
 .us-forgot {
   color: #667eea;
   text-decoration: none;

@@ -5,12 +5,51 @@
 }
 .us-wrapper.festival-auth, .cs-wrapper.festival-auth {
   background-position: center;
-  background-size: cover;
+  background-color: #eaf8f1;
+  background-size: 100% 100%;
   background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
+.festival-auth-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.festival-auth .us-container, .festival-auth .cs-container { position: relative; }
+@media (prefers-reduced-motion: reduce) { .festival-auth-video { display: none; } }
 /* Mobile forms otherwise cover the entire page with an opaque white surface. */
 @media (max-width: 968px) {
+  .us-wrapper.festival-auth, .cs-wrapper.festival-auth { background-size: cover; }
+  .festival-auth-video { object-fit: cover; }
   .festival-auth :is(.us-container, .cs-container) { background: transparent; }
   .festival-auth :is(.us-form-section, .cs-form-section) { background: rgba(255,255,255,.82); }
+}
+/* Keep the existing two-column form accessible on short laptop screens. */
+@media (min-width: 969px) and (max-height: 700px) {
+  .us-wrapper.festival-auth, .cs-wrapper.festival-auth { align-items: flex-start; padding-block: 20px; overflow-y: auto; }
+  .festival-auth :is(.us-container, .cs-container) { min-height: 600px; height: 600px; max-height: none; flex-shrink: 0; }
+}
+
+/* Temporarily hide the blue brand panels and center the authentication forms. */
+.us-wrapper .us-brand, .cs-wrapper .cs-brand { display: none; }
+.us-wrapper .us-container, .cs-wrapper .cs-container {
+  grid-template-columns: minmax(0, 1fr);
+  direction: ltr;
+  max-width: 650px;
+}
+.us-wrapper .us-form-section, .cs-wrapper .cs-form-section { direction: ltr; }
+.us-wrapper .us-form-header .us-form-logo,
+.cs-wrapper .cs-form-header .cs-form-logo {
+  display: block;
+  width: 180px;
+  max-width: 55%;
+  height: 76px;
+  margin: 0 auto 12px;
+  object-fit: contain;
+  transform: none;
+}
+.us-wrapper .us-form-header .auth-default-logo,
+.cs-wrapper .cs-form-header .auth-default-logo { object-fit: cover; }
+@media (min-width: 969px) {
+  .us-wrapper, .us-wrapper.festival-auth, .cs-wrapper.festival-auth { align-items: center; padding: 24px; }
+  .us-wrapper .us-container, .cs-wrapper .cs-container {
+    height: min(800px, calc(100dvh - 48px));
+    min-height: 0;
+  }
 }

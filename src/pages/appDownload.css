@@ -85,3 +85,51 @@
   .smart-qr-stores { gap: 10px; }
   .smart-qr-stores a { min-width: min(205px, 100%); font-size: 18px; }
 }
+
+/* Landing page app download feature */
+.humaeli .landing-app-download { padding: 44px 24px 64px; background: #fff; }
+.humaeli .landing-app-download-card { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: 24px; max-width: 1664px; min-height: 570px; margin: 0 auto; padding: 42px clamp(34px, 5.5vw, 96px); border: 1px solid #90d9d1; border-radius: 38px; background: linear-gradient(120deg, #f0fbf8 0%, #e5fbf5 55%, #d0f8ed 100%); }
+.humaeli .landing-app-download-card::before, .humaeli .landing-app-download-card::after { content: ''; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; background: rgba(106, 224, 206, .16); }
+.humaeli .landing-app-download-card::before { width: 78%; height: 65%; right: -24%; top: -24%; transform: rotate(-19deg); }
+.humaeli .landing-app-download-card::after { width: 75%; height: 45%; left: -20%; bottom: -37%; }
+.humaeli .landing-app-copy { min-width: 0; }
+.humaeli .landing-app-logo { display: block; width: clamp(180px, 19vw, 300px); height: auto; margin: 0 0 34px; }
+.humaeli .landing-app-copy h2 { margin: 0; color: #101e3b; font-size: clamp(35px, 4vw, 68px); font-weight: 800; letter-spacing: -.045em; line-height: 1.13; }
+.humaeli .landing-app-copy h2 span { display: block; color: #009b95; }
+.humaeli .landing-app-copy > p { max-width: 690px; margin: 22px 0 38px; color: #485366; font-size: clamp(18px, 1.8vw, 29px); line-height: 1.35; }
+.humaeli .landing-app-stores { display: flex; flex-wrap: wrap; gap: 16px; }
+.humaeli .landing-app-stores a { display: flex; align-items: center; gap: 12px; min-width: 210px; padding: 10px 18px; border-radius: 11px; background: #050505; color: white; text-decoration: none; line-height: 1.1; }
+.humaeli .landing-app-stores a:hover { background: #263238; color: white; }
+.humaeli .landing-app-stores svg { width: 32px; height: 32px; flex-shrink: 0; }
+.humaeli .landing-app-stores a:nth-child(2) svg { color: #31d0a0; }
+.humaeli .landing-app-stores small, .humaeli .landing-app-stores strong { display: block; color: inherit; }
+.humaeli .landing-app-stores small { font-size: 12px; }
+.humaeli .landing-app-stores strong { font-size: 23px; white-space: nowrap; }
+.humaeli .landing-app-visual { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.humaeli .landing-app-phone { position: relative; flex: 0 0 255px; padding: 7px; border: 3px solid #838b8e; border-radius: 42px; background: #111b1e; box-shadow: 0 14px 20px rgba(17, 74, 70, .2), inset 0 0 0 2px #d6dcdc; }
+.humaeli .landing-app-phone-screen { position: relative; overflow: hidden; height: 500px; padding: 13px 12px 0; border-radius: 32px; background: #f3fbfa; color: #101e3b; }
+.humaeli .landing-app-phone-screen::before { content: ''; position: absolute; top: 8px; left: 50%; width: 72px; height: 17px; transform: translateX(-50%); border-radius: 20px; background: #050a0b; }
+.humaeli .landing-app-phone-status { display: flex; justify-content: space-between; padding: 0 7px; font-size: 10px; }
+.humaeli .landing-app-phone-brand { display: flex; align-items: center; gap: 14px; margin: 27px 0 23px; }
+.humaeli .landing-app-phone-brand img { width: 95px; height: 31px; object-fit: contain; margin-right: auto; }
+.humaeli .landing-app-phone-screen h3 { margin: 0 0 4px; color: #101e3b; font-size: 20px; }
+.humaeli .landing-app-phone-screen p { margin: 0 0 16px; color: #36475c; font-size: 12px; }
+.humaeli .landing-app-phone-button { display: flex; align-items: center; gap: 8px; padding: 12px 10px; border-radius: 10px; background: #009794; color: white; font-size: 11px; font-weight: 700; }
+.humaeli .landing-app-phone-button svg:last-child { margin-left: auto; }
+.humaeli .landing-app-phone-screen h4 { margin: 23px 0 10px; color: #101e3b; font-size: 13px; }
+.humaeli .landing-app-phone-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; padding: 6px; border: 1px solid #d7eeea; border-radius: 9px; }
+.humaeli .landing-app-phone-row > svg { width: 32px; height: 32px; padding: 6px; border-radius: 8px; background: #d7f5ed; color: #009b95; }
+.humaeli .landing-app-phone-row span:nth-child(2) { display: grid; gap: 2px; margin-right: auto; font-size: 10px; }
+.humaeli .landing-app-phone-row small { font-size: 9px; }
+.humaeli .landing-app-phone-row > span:last-child { color: #009b95; font-size: 20px; }
+.humaeli .landing-app-phone-nav { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; padding: 10px 4px 15px; border-top: 1px solid #e1efeb; background: white; }
+.humaeli .landing-app-phone-nav span { display: grid; justify-items: center; gap: 2px; font-size: 8px; }
+.humaeli .landing-app-phone-nav svg { width: 17px; height: 17px; color: #078c89; }
+.humaeli .landing-app-qr { z-index: 1; flex: 0 0 clamp(190px, 17vw, 280px); display: grid; justify-items: center; gap: 8px; margin-left: -8px; padding: 20px 18px 24px; border-radius: 25px; background: white; box-shadow: 0 12px 35px rgba(21, 90, 80, .1); text-align: center; }
+.humaeli .landing-app-qr img { display: block; width: 100%; max-width: 210px; aspect-ratio: 1; image-rendering: pixelated; }
+.humaeli .landing-app-qr strong { color: #101e3b; font-size: clamp(18px, 1.55vw, 25px); line-height: 1.15; }
+.humaeli .landing-app-qr > span { color: #405166; font-size: clamp(13px, 1vw, 17px); }
+@media (max-width: 1100px) { .humaeli .landing-app-download-card { grid-template-columns: 1fr 1fr; padding: 40px; } .humaeli .landing-app-phone { flex-basis: 210px; } .humaeli .landing-app-qr { flex-basis: 180px; } }
+@media (max-width: 850px) { .humaeli .landing-app-download-card { grid-template-columns: 1fr; gap: 35px; padding: 38px 28px; } .humaeli .landing-app-copy { text-align: center; } .humaeli .landing-app-logo { margin: 0 auto 22px; } .humaeli .landing-app-copy > p { margin: 18px auto 26px; } .humaeli .landing-app-stores { justify-content: center; } }
+@media (max-width: 480px) { .humaeli .landing-app-download { padding: 24px 14px 40px; } .humaeli .landing-app-download-card { padding: 30px 18px; border-radius: 24px; } .humaeli .landing-app-stores { gap: 10px; } .humaeli .landing-app-stores a { min-width: 0; padding: 9px 12px; } .humaeli .landing-app-stores strong { font-size: 17px; } .humaeli .landing-app-stores svg { width: 26px; height: 26px; } .humaeli .landing-app-phone { flex-basis: 175px; } .humaeli .landing-app-phone-screen { height: 430px; } .humaeli .landing-app-phone-screen h3 { font-size: 16px; } .humaeli .landing-app-phone-brand { gap: 6px; margin: 22px 0 17px; } .humaeli .landing-app-phone-brand img { width: 75px; } .humaeli .landing-app-phone-button { font-size: 9px; gap: 4px; } .humaeli .landing-app-qr { flex-basis: min(43%, 165px); padding: 12px 9px 16px; border-radius: 17px; } .humaeli .landing-app-qr strong { font-size: 15px; } .humaeli .landing-app-qr > span { font-size: 11px; } }
+@media (max-width: 480px) { .humaeli .landing-app-phone { flex: 0 1 175px; min-width: 0; } .humaeli .landing-app-qr { flex: 0 1 165px; min-width: 0; } }

@@ -18,7 +18,7 @@ import axios from "axios";
 import "./UserSignup.css";
 import "./FestivalAuth.css";
 import { logoHorizontal } from "../assets/brandAssets";
-import { useFestivalTheme, useFestivalAuthStyle, festivalAssetUrl } from '../Component/common/FestivalTheme';
+import { useFestivalTheme, useFestivalAuthStyle, FestivalAuthVideo, festivalAssetUrl } from '../Component/common/FestivalTheme';
 import logoHorizontalDarkText from "../assets/humaeli-logo-horizontal-tagline.png";
 import { API_BASE_URL } from "../axiosConfig";
 import GoogleAuthButton from "./GoogleAuthButton";
@@ -880,6 +880,7 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
 
   return (
     <div className={`us-wrapper ${festivalAuthStyle ? 'festival-auth' : ''}`} style={festivalAuthStyle}>
+      <FestivalAuthVideo theme={festivalTheme} enabled={Boolean(festivalAuthStyle)} />
       {notification.show && (
         <div className={`us-notification us-notification-${notification.type}`}>
           <div className="us-notification-content">
@@ -904,10 +905,10 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
           <div className="us-brand-content">
             <div className="us-logo">
               <img
-                key={festivalTheme?.assets?.logo || 'default'}
-                src={festivalTheme?.assets?.logo ? festivalAssetUrl(festivalTheme.assets.logo) : logoHorizontal}
+                key={festivalTheme?.assets?.icon || 'default'}
+                src={festivalTheme?.assets?.icon ? festivalAssetUrl(festivalTheme?.assets?.icon) : logoHorizontal}
                 alt="Humaeli Logo"
-                className={`us-logo-img ${festivalTheme?.assets?.logo ? 'festival-auth-brand-logo' : ''}`}
+                className={`us-logo-img ${festivalTheme?.assets?.icon ? 'festival-auth-brand-logo' : ''}`}
                 onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontal; }}
               />
             </div>
@@ -940,13 +941,13 @@ const UserSignup = ({ initialSignup = false, roleSelector }) => {
             </button>
           )}
           <div className="us-form-header">
-            {festivalTheme?.assets?.logo ? <img key={festivalTheme.assets.logo} src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli" className="us-form-logo festival-auth-form-logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontalDarkText; }} /> : <picture>
-              <source
-                media="(max-width: 968px) and (prefers-color-scheme: light)"
-                srcSet={logoHorizontalDarkText}
-              />
-              <img src={logoHorizontal} alt="Humaeli" className="us-form-logo" />
-            </picture>}
+            <img
+              key={festivalTheme?.assets?.icon || 'default'}
+              src={festivalTheme?.assets?.icon ? festivalAssetUrl(festivalTheme?.assets?.icon) : logoHorizontalDarkText}
+              alt="Humaeli"
+              className={`us-form-logo ${festivalTheme?.assets?.icon ? "" : "auth-default-logo"}`}
+              onError={e => { e.currentTarget.onerror = null; e.currentTarget.classList.add("auth-default-logo"); e.currentTarget.src = logoHorizontalDarkText; }}
+            />
             <h2>{isLogin ? "Login to Account" : "Create Account"}</h2>
             <p>
               {isLogin

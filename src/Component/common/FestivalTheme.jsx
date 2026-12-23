@@ -6,6 +6,11 @@ import { backgroundFromPixels } from './festivalPalette.js';
 import { festivalDelay } from './festivalSchedule.js';
 
 export const festivalAssetUrl = value => value?.startsWith('/api/festival-assets/') ? `${API_BASE_URL}${value}` : value;
+export const isFestivalVideo = value => typeof value === 'string' && (/\/video\/upload\//i.test(value) || /\.(mp4|webm)(?:[?#]|$)/i.test(value));
+export const festivalBrandLogo = theme => {
+  const logo = theme?.assets?.logo;
+  return logo && !/^\/api\/festival-assets\/logos\//.test(logo) ? logo : undefined;
+};
 export function festivalBackground(theme) {
   if (!theme?.sections?.dashboard && !theme?.sections?.banner) return undefined;
   const color = theme.colors?.background;
@@ -18,7 +23,7 @@ export function useFestivalBackground(theme) {
   const source = theme?.sections?.banner && (theme.assets?.desktopBanner || theme.assets?.mobileBanner);
   const [sample, setSample] = useState({ source: '', color: null });
   useEffect(() => {
-    if (!source) return undefined;
+    if (!source || isFestivalVideo(source)) return undefined;
     let active = true;
     const image = new Image();
     image.crossOrigin = 'anonymous';
@@ -45,7 +50,12 @@ export function useFestivalAuthStyle(theme, section) {
     ? theme?.sections?.login || theme?.sections?.registration
     : theme?.sections?.[section];
   const image = enabled && theme?.assets?.login;
-  return image ? { backgroundImage: `url(${JSON.stringify(festivalAssetUrl(image))})` } : undefined;
+  return image ? (isFestivalVideo(image) ? {} : { backgroundImage: `url(${JSON.stringify(festivalAssetUrl(image))})` }) : undefined;
+}
+
+export function FestivalAuthVideo({ theme, enabled }) {
+  const video = enabled && theme?.assets?.login;
+  return isFestivalVideo(video) ? <video className="festival-auth-video" src={festivalAssetUrl(video)} autoPlay muted loop playsInline aria-hidden="true" /> : null;
 }
 
 export function useFestivalTheme(role = 'public', withLoading = false) {
@@ -92,22 +102,32 @@ export function useFestivalTheme(role = 'public', withLoading = false) {
       finally { clearTimeout(timeout); if (active && request === requestNumber) setLoading(false); }
     };
     refresh();
+    const events = new EventSource(`${API_BASE_URL}/api/festival-themes/events`);
+    events.addEventListener('theme-change', refresh);
+    events.onopen = refresh;
     const interval = setInterval(refresh, 60000);
     const onVisible = () => { if (document.visibilityState === 'visible') { if (deadline !== null && Date.now() >= deadline) setTheme(null); refresh(); } };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { active = false; clearTimeout(expiryTimer); clearTimeout(boundaryTimer); clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { active = false; events.close(); clearTimeout(expiryTimer); clearTimeout(boundaryTimer); clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
   }, [lang, role]);
   return withLoading ? { theme, loading } : theme;
 }
 
 export function FestivalGreeting({ theme, section = 'banner', className = '' }) {
   const [failedImage, setFailedImage] = useState('');
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 600px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 600px)');
+    const onChange = event => setMobile(event.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
   if (!theme?.sections?.[section]) return null;
-  const image = theme.assets?.desktopBanner || theme.assets?.mobileBanner;
+  const image = mobile ? (theme.assets?.mobileBanner || theme.assets?.desktopBanner) : (theme.assets?.desktopBanner || theme.assets?.mobileBanner);
   const imageKey = image || '';
   const showImage = image && failedImage !== imageKey;
   const accent = /^#[0-9a-f]{6}$/i.test(theme.colors?.primary || '') ? theme.colors.primary : '#087568';
   return <section className={`festival-greeting ${showImage ? 'festival-greeting--image' : 'festival-greeting--text'} ${className}`} aria-label="Festival greeting" style={showImage ? undefined : { borderInlineStart: `5px solid ${accent}` }}>
-    {showImage ? <picture className="festival-greeting-art"><img key={imageKey} src={festivalAssetUrl(image)} alt={theme.greetingTitle || theme.festival || 'Festival banner'} onError={() => setFailedImage(imageKey)} /></picture> : <div className="festival-greeting-copy"><strong>{theme.greetingTitle || theme.festival}</strong>{theme.greetingDescription && <p>{theme.greetingDescription}</p>}</div>}
+    {showImage ? <div className="festival-greeting-art">{isFestivalVideo(image) ? <video key={imageKey} src={festivalAssetUrl(image)} autoPlay muted loop playsInline aria-label={theme.greetingTitle || theme.festival || 'Festival banner'} onError={() => setFailedImage(imageKey)} /> : <img key={imageKey} src={festivalAssetUrl(image)} alt={theme.greetingTitle || theme.festival || 'Festival banner'} onError={() => setFailedImage(imageKey)} />}</div> : <div className="festival-greeting-copy"><strong>{theme.greetingTitle || theme.festival}</strong>{theme.greetingDescription && <p>{theme.greetingDescription}</p>}</div>}
   </section>;
 }

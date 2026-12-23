@@ -23,7 +23,7 @@ import { useSiteTranslation } from '../i18n/LanguageContext';
 import { LanguageSelector } from '../Component/common/LanguageSelector';
 import { translationService } from '../i18n/translationService';
 import SmartQRCode from '../pages/SmartQRCode.jsx';
-import { useFestivalTheme, festivalAssetUrl } from '../Component/common/FestivalTheme';
+import { useFestivalTheme, festivalAssetUrl, festivalBrandLogo } from '../Component/common/FestivalTheme';
 
 const GUEST_CHAT_LIMIT_MS = 10 * 60 * 1000;
 const browserVoiceCache = new Map();
@@ -425,6 +425,7 @@ const Leanding = () => {
 
 // ========== HEADER COMPONENT ==========
 const Header = ({ onLoginClick, festivalTheme }) => {
+  const landingLogo = festivalBrandLogo(festivalTheme);
   const { t, lang, setLang } = useSiteTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -474,7 +475,7 @@ const Header = ({ onLoginClick, festivalTheme }) => {
           </button>
           <div className="landing-logo-brand" >
            <a href="/" aria-label={t('landing_logo_alt')}>
-            {festivalTheme?.assets?.logo ? <img className="landing-festival-logo" src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli Logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontal; }} /> : <picture>
+            {landingLogo ? <img key={landingLogo} className="landing-festival-logo" src={festivalAssetUrl(landingLogo)} alt="Humaeli Logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontal; }} /> : <picture>
               <source
                 media="(max-width: 768px) and (prefers-color-scheme: light)"
                 srcSet={logoHorizontalDarkText}
@@ -1349,6 +1350,7 @@ const CTASection = () => {
 
 // ========== FOOTER ==========
 const Footer = ({ festivalTheme }) => {
+  const landingLogo = festivalBrandLogo(festivalTheme);
   const { t } = useSiteTranslation();
   return (
   <footer className="footer">
@@ -1356,7 +1358,7 @@ const Footer = ({ festivalTheme }) => {
       <div className="footer-content">
         <div className="footer-about">
           <div className="footer-logo">
-            <img key={festivalTheme?.assets?.logo || 'default'} className={festivalTheme?.assets?.logo ? 'footer-festival-logo' : undefined} src={festivalTheme?.assets?.logo ? festivalAssetUrl(festivalTheme.assets.logo) : footerHorizontalLogo} alt="Humaeli" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = footerHorizontalLogo; }} />
+            <img key={landingLogo || 'default'} className={landingLogo ? 'footer-festival-logo' : undefined} src={landingLogo ? festivalAssetUrl(landingLogo) : footerHorizontalLogo} alt="Humaeli" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = footerHorizontalLogo; }} />
           </div>
           <p className="footer-description">
             {t('landing_footer_description')}
