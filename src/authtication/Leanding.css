@@ -6518,3 +6518,9 @@ html {
     align-self: center !important;
   }
 }
+.footer-venture-logo {
+  display: inline-block;
+  width: auto;
+  height: 1.5em;
+  vertical-align: middle;
+}

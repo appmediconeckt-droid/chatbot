@@ -12,6 +12,7 @@ import './LandingFestival.css';
 import { logoHorizontal, logoIcon } from '../assets/brandAssets';
 import logoHorizontalDarkText from '../assets/humaeli-logo-horizontal-tagline.png';
 import footerHorizontalLogo from '../assets/humaeli-logo-horizontal-cropped.png';
+import mindCrawllerLogo from '../assets/mindcrawller logo icon without background.png';
 import mobileHeroVideo from '../assets/mobile-hero-section.mp4';
 import mobileHeroPortraitVideo from '../assets/mobile-hero-portrait.mp4';
 import whyChooseHumaeli from '../assets/why-choose-humaeli.png';
@@ -1363,6 +1364,12 @@ const Footer = ({ festivalTheme }) => {
           <p className="footer-description">
             {t('landing_footer_description')}
           </p>
+
+          <div className="footer-contact mt-5">
+            <div className="footer-contact-item"> 
+            <p className="text-white">A Venture Of &nbsp;<img className="footer-venture-logo" src={mindCrawllerLogo} alt="" /> &nbsp;MindCrawller Technologies Pvt. Ltd.</p>
+                       </div>
+              </div>
           <div className="social-links">
             <a href="https://www.facebook.com/share/1KPAChUMDL/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i className="fab fa-facebook-f" aria-hidden="true"></i></a>
             <a href="https://youtube.com/@humaeli-mentalwellness?si=KlabfF7b2Vr3lYAD" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i className="fab fa-youtube" aria-hidden="true"></i></a>

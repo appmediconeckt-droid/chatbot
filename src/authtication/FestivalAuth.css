@@ -34,6 +34,18 @@
   max-width: 650px;
 }
 .us-wrapper .us-form-section, .cs-wrapper .cs-form-section { direction: ltr; }
+/* Keep login geometry independent of the order in which route styles load. */
+.us-wrapper .us-container.us-login-layout {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 650px);
+  max-width: 650px;
+}
+.us-wrapper .us-login-layout .us-form-section { animation: none; }
+.us-wrapper .us-login-layout .us-form {
+  width: 100%;
+  max-width: 480px;
+  align-self: center;
+}
 .us-wrapper .us-form-header .us-form-logo,
 .cs-wrapper .cs-form-header .cs-form-logo {
   display: block;
