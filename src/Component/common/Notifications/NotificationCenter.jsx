@@ -29,7 +29,7 @@ const relativeTime = (date, lang, t) => {
   return new Date(date).toLocaleDateString(lang || "en-IN");
 };
 
-const NotificationCenter = ({ className = "", role = "user", onViewAll }) => {
+const NotificationCenter = ({ className = "", role = "user", onViewAll, dashboardMode = false, dashboardNotifications }) => {
   const isCounselor = role === "counselor" || isProfessionalRole(role);
   const userTranslation = useUserTranslation();
   const counselorTranslation = useCounselorTranslation();
@@ -45,6 +45,7 @@ const NotificationCenter = ({ className = "", role = "user", onViewAll }) => {
   const rootRef = useRef(null);
 
   const loadNotifications = async () => {
+    if (dashboardMode) { window.dispatchEvent(new Event('doctor-dashboard-refresh')); return; }
     try {
       setLoading(true);
       const response = await axiosInstance.get("/api/notifications", {
@@ -65,13 +66,23 @@ const NotificationCenter = ({ className = "", role = "user", onViewAll }) => {
     }
   };
 
-  useSocketRefresh(loadNotifications, ["notification:new", "notifications:updated"], true, { refreshKey: lang });
+  useSocketRefresh(loadNotifications, ["notification:new", "notifications:updated"], !dashboardMode, { refreshKey: `${lang}:${dashboardMode}`, fallbackIntervalMs: 60000 });
+
+  useEffect(() => {
+    if (!dashboardMode || !dashboardNotifications) return;
+    let active = true;
+    const items = dashboardNotifications.notifications || [];
+    Promise.all(items.map(async item => lang === 'en-US' ? item : ({ ...item, title: item.title ? await translate(item.title) : item.title, message: item.message ? await translate(item.message) : item.message }))).then(localized => {
+      if (active) { setNotifications(localized); setUnreadCount(Number(dashboardNotifications.unreadCount || 0)); }
+    }).catch(error => console.error('Notifications translation failed:', error));
+    return () => { active = false; };
+  }, [dashboardMode, dashboardNotifications, lang]);
 
   useEffect(() => {
     const refresh = () => void loadNotifications();
     window.addEventListener("notifications:changed", refresh);
     return () => window.removeEventListener("notifications:changed", refresh);
-  }, []);
+  }, [dashboardMode, lang]);
 
   useEffect(() => {
     const closeOutside = (event) => {

@@ -123,29 +123,32 @@ function App() {
 
   const protectedPaths = ["/staff-dashboard", "/user-dashboard", "/counselor-dashboard", "/counselor-directory", "/chat", "/sms-input"];
   const isProtectedPage = isDoctorRoute(location.pathname) || isNurseRoute(location.pathname) || isReceptionistRoute(location.pathname) || protectedPaths.some(path => location.pathname === path || location.pathname.startsWith(`${path}/`));
+  const isDoctorDashboard = location.pathname.replace(/\/$/, '') === '/doctordashboard';
   useEffect(() => {
     if (!isProtectedPage) { socketService.disconnect(); return; }
     const heartbeat = createSessionHeartbeat({
-      send: signal => axiosInstance.post("/api/auth/session-heartbeat", undefined, { signal, timeout: 15000, headers: { "X-User-Activity": "1" } }),
+      send: signal => isDoctorDashboard ? window.dispatchEvent(new Event('doctor-dashboard-refresh')) : axiosInstance.post("/api/auth/session-heartbeat", undefined, { signal, timeout: 15000, headers: { "X-User-Activity": "1" } }),
       eligible: () => Boolean(localStorage.getItem("accessToken") || localStorage.getItem("token")) && document.visibilityState === "visible" && navigator.onLine !== false && hasRecentSessionActivity(),
       recentActivity: () => false,
       onError: error => { if (error.response?.status !== 401) console.debug("Session heartbeat delayed:", error.message); },
     });
     const noteActivity = () => recordSessionActivity();
     for (const event of ["pointerdown", "keydown", "touchstart", "scroll"]) window.addEventListener(event, noteActivity, { passive: true });
-    heartbeat.start();
+    const dashboardHeartbeatTimer = isDoctorDashboard ? window.setTimeout(() => heartbeat.start(), 60000) : null;
+    if (!isDoctorDashboard) heartbeat.start();
     const wake = () => heartbeat.run();
     window.addEventListener("focus", wake);
     window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
     return () => {
       heartbeat.stop();
+      if (dashboardHeartbeatTimer !== null) window.clearTimeout(dashboardHeartbeatTimer);
       for (const event of ["pointerdown", "keydown", "touchstart", "scroll"]) window.removeEventListener(event, noteActivity);
       window.removeEventListener("focus", wake);
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [isProtectedPage]);
+  }, [isProtectedPage, isDoctorDashboard]);
 
   return (
     <>

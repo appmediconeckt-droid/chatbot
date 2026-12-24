@@ -4,6 +4,7 @@ import { useSiteTranslation, usePortalLanguage, useCounselorTranslation } from '
 import './FestivalTheme.css';
 import { backgroundFromPixels } from './festivalPalette.js';
 import { festivalDelay } from './festivalSchedule.js';
+import { festivalBannerCandidates, isPresetFestivalBanner } from './festivalBanner.js';
 
 export const festivalAssetUrl = value => value?.startsWith('/api/festival-assets/') ? `${API_BASE_URL}${value}` : value;
 export const isFestivalVideo = value => typeof value === 'string' && (/\/video\/upload\//i.test(value) || /\.(mp4|webm)(?:[?#]|$)/i.test(value));
@@ -105,7 +106,8 @@ export function useFestivalTheme(role = 'public', withLoading = false, enabled =
     refresh();
     const events = new EventSource(`${API_BASE_URL}/api/festival-themes/events`);
     events.addEventListener('theme-change', refresh);
-    events.onopen = refresh;
+    let connectedOnce = false;
+    events.onopen = () => { if (connectedOnce) refresh(); connectedOnce = true; };
     const interval = setInterval(refresh, 60000);
     const onVisible = () => { if (document.visibilityState === 'visible') { if (deadline !== null && Date.now() >= deadline) setTheme(null); refresh(); } };
     document.addEventListener('visibilitychange', onVisible);
@@ -115,7 +117,7 @@ export function useFestivalTheme(role = 'public', withLoading = false, enabled =
 }
 
 export function FestivalGreeting({ theme, section = 'banner', className = '' }) {
-  const [failedImage, setFailedImage] = useState('');
+  const [failedAssets, setFailedAssets] = useState([]);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 600px)').matches);
   useEffect(() => {
     const query = window.matchMedia('(max-width: 600px)');
@@ -123,12 +125,15 @@ export function FestivalGreeting({ theme, section = 'banner', className = '' }) 
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);
+  useEffect(() => { setFailedAssets([]); }, [theme?.id, theme?.version, theme?.assets?.desktopBanner, theme?.assets?.mobileBanner]);
   if (!theme?.sections?.[section]) return null;
-  const image = mobile ? (theme.assets?.mobileBanner || theme.assets?.desktopBanner) : (theme.assets?.desktopBanner || theme.assets?.mobileBanner);
+  const candidates = festivalBannerCandidates(theme.assets, mobile);
+  const image = candidates.find(asset => asset && !failedAssets.includes(asset));
   const imageKey = image || '';
-  const showImage = image && failedImage !== imageKey;
+  const showImage = Boolean(image);
+  if (!showImage && !theme.greetingTitle && !theme.festival && !theme.greetingDescription) return null;
   const accent = /^#[0-9a-f]{6}$/i.test(theme.colors?.primary || '') ? theme.colors.primary : '#087568';
   return <section className={`festival-greeting ${showImage ? 'festival-greeting--image' : 'festival-greeting--text'} ${className}`} aria-label="Festival greeting" style={showImage ? undefined : { borderInlineStart: `5px solid ${accent}` }}>
-    {showImage ? <div className="festival-greeting-art">{isFestivalVideo(image) ? <video key={imageKey} src={festivalAssetUrl(image)} autoPlay muted loop playsInline aria-label={theme.greetingTitle || theme.festival || 'Festival banner'} onError={() => setFailedImage(imageKey)} /> : <img key={imageKey} src={festivalAssetUrl(image)} alt={theme.greetingTitle || theme.festival || 'Festival banner'} onError={() => setFailedImage(imageKey)} />}</div> : <div className="festival-greeting-copy"><strong>{theme.greetingTitle || theme.festival}</strong>{theme.greetingDescription && <p>{theme.greetingDescription}</p>}</div>}
+    {showImage ? <div className="festival-greeting-art">{isFestivalVideo(image) ? <video key={imageKey} src={festivalAssetUrl(image)} autoPlay muted loop playsInline aria-label={theme.greetingTitle || theme.festival || 'Festival banner'} onError={() => setFailedAssets(current => [...current, imageKey])} /> : <img key={imageKey} src={festivalAssetUrl(image)} alt={isPresetFestivalBanner(image) ? '' : (theme.greetingTitle || theme.festival || 'Festival banner')} onError={() => setFailedAssets(current => [...current, imageKey])} />}{isPresetFestivalBanner(image) && <div className="festival-greeting-copy festival-greeting-copy--overlay"><strong>{theme.greetingTitle || theme.festival}</strong>{theme.greetingDescription && <p>{theme.greetingDescription}</p>}</div>}</div> : <div className="festival-greeting-copy"><strong>{theme.greetingTitle || theme.festival}</strong>{theme.greetingDescription && <p>{theme.greetingDescription}</p>}</div>}
   </section>;
 }

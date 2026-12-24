@@ -7,7 +7,7 @@ import IncomingCallModal from "../common/IncomingCallModal/IncomingCallModal";
 import VideoCallModal from "../UserDashboard/Tab/CallModal/VideoCallModal";
 
 // One incoming-call owner across every doctor page, including chat.
-export default function DoctorIncomingCalls({ doctorId, user }) {
+export default function DoctorIncomingCalls({ doctorId, user, dashboardMode = false, pendingCalls }) {
   const translateUi = usePortalTranslator();
   const [incoming, setIncoming] = useState(null);
   const [active, setActive] = useState(null);
@@ -17,12 +17,19 @@ export default function DoctorIncomingCalls({ doctorId, user }) {
   const enabled = Boolean(doctorId);
   useSocketRefresh(async () => {
     if (active || accepting.current) return;
+    if (dashboardMode) { window.dispatchEvent(new Event('doctor-dashboard-refresh')); return; }
     const { data } = await axios.get(`/api/video/calls/pending/${doctorId}`);
     if (accepting.current) return;
     const next = data.pendingRequests?.[0] || null;
     setIncoming(previous => previous?.callId === next?.callId ? previous : next);
-  }, ["incoming_call_request", "call_rejected", "call_cancelled", "call_ended", "call_expired", "call_missed", "call_accepted"], enabled,
-  { allowHidden: true, refreshKey: String(doctorId) });
+  }, ["incoming_call_request", "call_rejected", "call_cancelled", "call_ended", "call_expired", "call_missed", "call_accepted"], enabled && !dashboardMode,
+  { allowHidden: true, refreshKey: `${doctorId}:${dashboardMode}`, initial: !dashboardMode, fallbackIntervalMs: 60000 });
+
+  useEffect(() => {
+    if (!dashboardMode || !pendingCalls || active || accepting.current) return;
+    const next = pendingCalls.pendingRequests?.[0] || null;
+    setIncoming(previous => previous?.callId === next?.callId ? previous : next);
+  }, [dashboardMode, pendingCalls, active]);
 
   useEffect(() => {
     if (incoming && enabled && !active) startRinging();

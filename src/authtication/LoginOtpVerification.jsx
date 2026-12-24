@@ -154,7 +154,7 @@ const LoginOtpVerification = () => {
   }, [success, navigate, role]);
 
   return (
-    <div className={`us-wrapper ${isCounselor ? "auth-theme-counselor" : "auth-theme-user"}`}>
+    <div className={`us-wrapper us-otp-wrapper ${isCounselor ? "auth-theme-counselor" : "auth-theme-user"}`}>
       <div className="us-otp-page-container">
         <button
           onClick={() => navigate("/login")}

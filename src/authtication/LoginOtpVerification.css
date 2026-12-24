@@ -1,5 +1,5 @@
 /* ===== OTP PAGE CONTAINER ===== */
-.us-wrapper {
+.us-wrapper.us-otp-wrapper {
   height: 100vh;
   height: 100dvh;
   min-height: 0;
@@ -22,23 +22,23 @@
     linear-gradient(145deg, #f8faff, #f4f1fa);
 }
 
-.us-wrapper::-webkit-scrollbar {
+.us-wrapper.us-otp-wrapper::-webkit-scrollbar {
   width: 9px;
 }
 
-.us-wrapper::-webkit-scrollbar-track {
+.us-wrapper.us-otp-wrapper::-webkit-scrollbar-track {
   background: #eef1fb;
   border-radius: 999px;
 }
 
-.us-wrapper::-webkit-scrollbar-thumb {
+.us-wrapper.us-otp-wrapper::-webkit-scrollbar-thumb {
   min-height: 44px;
   border: 2px solid #eef1fb;
   border-radius: 999px;
   background: linear-gradient(180deg, #8b9ce8, #8b6fbd);
 }
 
-.us-wrapper::-webkit-scrollbar-thumb:hover {
+.us-wrapper.us-otp-wrapper::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, #667eea, #764ba2);
 }
 
@@ -428,7 +428,7 @@
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 640px) {
-  .us-wrapper {
+  .us-wrapper.us-otp-wrapper {
     place-items: start center;
     padding: max(6px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
     scrollbar-width: thin;
@@ -436,7 +436,7 @@
 
   .us-otp-page-container { margin-top: 0; }
 
-  .us-wrapper::-webkit-scrollbar { width: 5px; }
+  .us-wrapper.us-otp-wrapper::-webkit-scrollbar { width: 5px; }
 
   .us-otp-page-container {
     padding: 0;
@@ -501,18 +501,18 @@
 }
 
 /* Role-scoped OTP action colors: user green, counselor blue. */
-.us-wrapper.auth-theme-user .us-otp-page-verify-btn {
+.us-wrapper.us-otp-wrapper.auth-theme-user .us-otp-page-verify-btn {
   background: linear-gradient(135deg, #006b2c, #01ce54);
 }
-.us-wrapper.auth-theme-counselor .us-otp-page-verify-btn {
+.us-wrapper.us-otp-wrapper.auth-theme-counselor .us-otp-page-verify-btn {
   background: linear-gradient(135deg, #0875f2, #0753ae);
 }
-.us-wrapper.auth-theme-user .us-otp-page-resend-btn,
-.us-wrapper.auth-theme-user .us-otp-page-help-link,
-.us-wrapper.auth-theme-user .us-back-btn { color: #008b3b; }
-.us-wrapper.auth-theme-counselor .us-otp-page-resend-btn,
-.us-wrapper.auth-theme-counselor .us-otp-page-help-link,
-.us-wrapper.auth-theme-counselor .us-back-btn { color: #0868d5; }
+.us-wrapper.us-otp-wrapper.auth-theme-user .us-otp-page-resend-btn,
+.us-wrapper.us-otp-wrapper.auth-theme-user .us-otp-page-help-link,
+.us-wrapper.us-otp-wrapper.auth-theme-user .us-back-btn { color: #008b3b; }
+.us-wrapper.us-otp-wrapper.auth-theme-counselor .us-otp-page-resend-btn,
+.us-wrapper.us-otp-wrapper.auth-theme-counselor .us-otp-page-help-link,
+.us-wrapper.us-otp-wrapper.auth-theme-counselor .us-back-btn { color: #0868d5; }
 
 @media (max-width: 360px) {
   .us-otp-page-card { padding: 22px 13px; }
@@ -523,7 +523,7 @@
 }
 
 @media (max-height: 680px) and (min-width: 641px) {
-  .us-wrapper { place-items: start center; }
+  .us-wrapper.us-otp-wrapper { place-items: start center; }
   .us-otp-page-icon { width: 60px; height: 60px; margin-bottom: 12px; font-size: 28px; }
   .us-otp-page-header { margin-bottom: 20px; }
   .us-otp-page-card { padding-top: 28px; padding-bottom: 28px; }

@@ -30,6 +30,8 @@ export default function DoctorLayout() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const logoutDialog = useRef(null);
   const location = useLocation();
+  const onDashboard = location.pathname.replace(/\/$/, '') === '/doctordashboard';
+  const [dashboardSnapshot, setDashboardSnapshot] = useState(null);
   const navigate = useNavigate();
   const user = getDoctorUser();
   const doctorId = user?.doctor_id || user?.doctorId || user?.id || user?._id || user?.user_id || user?.userId;
@@ -54,9 +56,10 @@ export default function DoctorLayout() {
     const update = () => {
       setServerProfile(null);
       refreshProfile(value => value + 1);
-      load();
+      if (onDashboard) window.dispatchEvent(new Event('doctor-dashboard-refresh'));
+      else load();
     };
-    load();
+    if (!onDashboard) load();
     const storageUpdate = event => { if (event.key === 'userData' || event.key === `doctorProfile:${doctorId}`) update(); };
     window.addEventListener("profile-updated", update);
     window.addEventListener("storage", storageUpdate);
@@ -65,7 +68,14 @@ export default function DoctorLayout() {
       window.removeEventListener("profile-updated", update);
       window.removeEventListener("storage", storageUpdate);
     };
-  }, [doctorId]);
+  }, [doctorId, onDashboard]);
+  useEffect(() => {
+    if (!onDashboard) setDashboardSnapshot(null);
+    else if (dashboardSnapshot?.profile) {
+      const data = dashboardSnapshot.profile;
+      setServerProfile(data?.data?.user || data?.data || data?.user || data?.profile || data);
+    }
+  }, [onDashboard, dashboardSnapshot]);
   const doctorPhoto = normalizeProfileImage(
     serverProfile ? profileImageValue(serverProfile) : savedProfile.photo || profileImageValue(user), API_BASE_URL);
   const doctorName = savedProfile?.name || user?.fullName || user?.full_name || user?.name || "Doctor";
@@ -141,15 +151,15 @@ export default function DoctorLayout() {
           </div>
         </div>
       </dialog>
-      <DoctorIncomingCalls doctorId={doctorId} user={user} />
+      <DoctorIncomingCalls doctorId={doctorId} user={user} dashboardMode={onDashboard} pendingCalls={dashboardSnapshot?.pendingCalls} />
       <div className="doctor-layout-body">
         <header className="doctor-topbar">
           <PortalElement as="button" className="doctor-menu-toggle" aria-label="Toggle doctor navigation" aria-controls="doctor-sidebar" aria-expanded={open} onClick={() => setOpen(!open)}><i className="fa-solid fa-bars" aria-hidden="true" /></PortalElement>
           {festivalTheme?.assets?.logo && <img key={festivalTheme.assets.logo} className="festival-header-logo" src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}
           <span className="doctor-topbar-title"><PortalText text={"Doctor Portal"} /></span>
-          <div className="doctor-topbar-actions"><NotificationCenter role="doctor" onViewAll={() => navigate("/doctor-notifications")} /><Link to="/doctorprofile">{doctorName}</Link></div>
+          <div className="doctor-topbar-actions"><NotificationCenter role="doctor" dashboardMode={onDashboard} dashboardNotifications={dashboardSnapshot?.notifications} onViewAll={() => navigate("/doctor-notifications")} /><Link to="/doctorprofile">{doctorName}</Link></div>
         </header>
-        <main className="doctor-page-content" data-card-theme={['/appointmentlist', '/walkinappointment'].includes(location.pathname.replace(/\/$/, '')) ? 'original' : 'shared'}><Outlet context={{ requestLogout: () => setShowLogoutConfirm(true) }} /></main>
+        <main className="doctor-page-content" data-card-theme={['/appointmentlist', '/walkinappointment'].includes(location.pathname.replace(/\/$/, '')) ? 'original' : 'shared'}><Outlet context={{ requestLogout: () => setShowLogoutConfirm(true), festivalTheme, setDashboardSnapshot }} /></main>
       </div>
     </div></PortalLanguageScope.Provider>
   );

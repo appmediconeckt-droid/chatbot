@@ -1,10 +1,11 @@
 import { usePortalTranslator, usePortalLocale, PortalTemplate, PortalText, PortalElement } from "../../common/PortalTranslation";
-import { useFestivalTheme, useFestivalBackground, FestivalGreeting } from '../../common/FestivalTheme';
+import { useFestivalBackground, FestivalGreeting } from '../../common/FestivalTheme';
+import { hasRecentSessionActivity } from '../../../services/sessionActivity.js';
 import socketService from "../../../services/socketService";
 import { getDoctorDashboardSummary, getTodayCompletedAppointments, getTodayCancelledAppointments, getActiveAppointmentQueue } from './doctorDashboardSummary.js';
 import { getConsultationDurationMs } from '../AppointmentList/appointmentListSummary.js';
 import { getPatientAvailability } from '../appointmentFeed.js';
-import { normalizeApiList, getAppointmentSource, getAppointmentApiId, loadDoctorAppointmentFeed, formatBookedAppointmentTime, getAppointmentSchedule, normalizeAvailabilityRanges, getAppointmentStatusUrl, isAppointmentSlotExpired, getCancelledAppointmentHistory, getAppointmentCancellationState, shouldShowStartConsultation, canStartConsultation, isBookedAppointmentStartTimeReached } from "../appointmentFeed.js";
+import { normalizeApiList, mergeAppointmentLists, getAppointmentSource, getAppointmentApiId, formatBookedAppointmentTime, getAppointmentSchedule, normalizeAvailabilityRanges, getAppointmentStatusUrl, isAppointmentSlotExpired, getCancelledAppointmentHistory, getAppointmentCancellationState, shouldShowStartConsultation, canStartConsultation, isBookedAppointmentStartTimeReached } from "../appointmentFeed.js";
 // // DoctorDashboard.jsx
 // import React, { useEffect, useRef, useState } from "react";
 // import {
@@ -2169,7 +2170,7 @@ import { downloadConsultationPrescription } from "../../common/downloadPrescript
 
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
 import axios from "../../../axiosConfig.js";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useOutletContext } from "react-router-dom";
 import { getCurrentUserId } from "../doctorChatApi";
 import { MAX_UNANSWERED_APPOINTMENT_CALLS, readAppointmentCallProgress, saveAppointmentCallProgress, unansweredAppointmentCalls } from "../doctorAppointmentCallProgress.js";
 import { resolveProfileImage } from "../../../utils/profileImage.js";
@@ -3027,7 +3028,7 @@ const SummaryModal = ({ show, onHide, appointmentData, doctorName, doctorProfile
 
 // Main DoctorDashboard Component
 const DoctorDashboard = () => {
-  const festivalTheme = useFestivalTheme('doctor');
+  const { festivalTheme, setDashboardSnapshot } = useOutletContext();
   const festivalSurface = useFestivalBackground(festivalTheme);
   const translateUi = usePortalTranslator();
   const portalLocale = usePortalLocale();
@@ -3094,24 +3095,6 @@ const DoctorDashboard = () => {
 
   const doctorId = getDoctorIdFromUser(authUser);
 
-  useEffect(() => {
-    if (!doctorId) return;
-    const controller = new AbortController();
-    axios.get(`${API_BASE_URL}/clinics`, {
-      headers: getAuthHeaders(),
-      params: { doctor_id: doctorId },
-      signal: controller.signal,
-    }).then(({ data }) => {
-      const rows = Array.isArray(data) ? data : data?.clinics || data?.data?.clinics || data?.data || [];
-      setClinicNames(Object.fromEntries(rows.map(clinic => [
-        String(clinic.id || clinic._id || clinic.clinic_id || ''),
-        clinic.clinic_name || clinic.name || '',
-      ]).filter(([id, name]) => id && name)));
-    }).catch(error => {
-      if (!axios.isCancel(error)) setClinicNames({});
-    });
-    return () => controller.abort();
-  }, [doctorId]);
   const doctorName = pickFirst(
     authUser?.name,
     authUser?.full_name,
@@ -3123,8 +3106,12 @@ const DoctorDashboard = () => {
 
   // Fetch appointments from API
   const appointmentFetchVersion = useRef(0);
+  const appointmentFetchPending = useRef(false);
+  const appointmentRefreshQueued = useRef(false);
   const fetchAppointments = async (silent = false) => {
+    if (silent && appointmentFetchPending.current) { appointmentRefreshQueued.current = true; return; }
     const fetchVersion = ++appointmentFetchVersion.current;
+    appointmentFetchPending.current = true;
     try {
       if (!silent) setLoading(true);
       setError(null);
@@ -3137,18 +3124,16 @@ const DoctorDashboard = () => {
         return;
       }
 
-      const appointmentList = await loadDoctorAppointmentFeed(
-        axios, API_BASE_URL, doctorId, getAuthHeaders(),
-      );
-      let availabilityRanges = [];
-      try {
-        const availabilityResponse = await axios.get(`${API_BASE_URL}/availability/ranges`, {
-          headers: getAuthHeaders(),
-          params: { doctor_id: doctorId },
-        });
-        availabilityRanges = normalizeAvailabilityRanges(availabilityResponse.data);
-      } catch (availabilityError) {
-        console.warn("Doctor availability schedules could not be loaded:", availabilityError);
+      const { data: snapshot } = await axios.get(`${API_BASE_URL}/appointments/doctor/dashboard-snapshot`, { headers: { ...getAuthHeaders(), ...(hasRecentSessionActivity() ? { 'X-User-Activity': '1' } : {}) } });
+      if (fetchVersion !== appointmentFetchVersion.current) return;
+      setDashboardSnapshot(snapshot);
+      const appointmentList = mergeAppointmentLists(normalizeApiList(snapshot.appointments), normalizeApiList(snapshot.walkins).map(item => ({ ...item, __appointmentSource: 'walkin' })));
+      const availabilityRanges = normalizeAvailabilityRanges(snapshot.availability);
+      const clinicRows = snapshot.clinics?.clinics || [];
+      if (snapshot.clinics) setClinicNames(Object.fromEntries(clinicRows.map(clinic => [String(clinic.id || clinic._id || clinic.clinic_id || ''), clinic.clinic_name || clinic.name || '']).filter(([id, name]) => id && name)));
+      if (snapshot.activeBreak?.active && snapshot.activeBreak.break) {
+        const timing = getDoctorBreakTiming(snapshot.activeBreak.break);
+        if (timing) setActiveSession(current => ({ appt: current?.appt || null, startTime: current?.startTime || timing.breakStartMs, accumulatedPauseMs: current?.accumulatedPauseMs || 0, pauseStartMs: null, ...timing, status: 'break' }));
       }
       const todayAppointments = getActiveAppointmentQueue(appointmentList);
 
@@ -3201,16 +3186,7 @@ const DoctorDashboard = () => {
       );
 
       const completedList = appointmentList;
-      let followUpList = [];
-      try {
-        const followUpResponse = await axios.get(`${API_BASE_URL}/followups`, {
-          headers: getAuthHeaders(),
-          params: { doctor_id: doctorId },
-        });
-        followUpList = normalizeApiList(followUpResponse.data);
-      } catch (followUpError) {
-        console.warn("Follow-up history could not be loaded separately:", followUpError);
-      }
+      const followUpList = normalizeApiList(snapshot.followups);
 
       if (fetchVersion !== appointmentFetchVersion.current) return;
       setCompleted(
@@ -3252,7 +3228,14 @@ const DoctorDashboard = () => {
       console.error('Error fetching appointments:', err);
       setError(err.response?.data?.message || err.response?.data?.error || 'Error loading appointments. Please check if the server is running.');
     } finally {
-      if (fetchVersion === appointmentFetchVersion.current) setLoading(false);
+      if (fetchVersion === appointmentFetchVersion.current) {
+        appointmentFetchPending.current = false;
+        setLoading(false);
+        if (appointmentRefreshQueued.current) {
+          appointmentRefreshQueued.current = false;
+          window.dispatchEvent(new Event('doctor-dashboard-refresh'));
+        }
+      }
     }
   };
 
@@ -3265,9 +3248,10 @@ const DoctorDashboard = () => {
       clearTimeout(debounce);
       debounce = setTimeout(() => { if (!disposed) fetchAppointments(true); }, 500);
     };
-    fetchAppointments();
-    const refreshTimer = window.setInterval(() => { if (!disposed && document.visibilityState !== 'hidden') fetchAppointments(true); }, 10000);
+    const initialTimer = window.setTimeout(() => { if (!disposed) fetchAppointments(); }, 0);
+    const refreshTimer = window.setInterval(() => { if (!disposed && document.visibilityState !== 'hidden' && !socket?.connected) fetchAppointments(true); }, 60000);
     window.addEventListener('focus', refresh);
+    window.addEventListener('doctor-dashboard-refresh', refresh);
     const visibleRefresh = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', visibleRefresh);
     socketService.connect().then((connection) => {
@@ -3276,39 +3260,24 @@ const DoctorDashboard = () => {
       socket.on('queueUpdated', refresh);
       socket.on('appointments:updated', refresh);
       socket.on('connect', refresh);
+      for (const event of ['notification:new', 'notifications:updated', 'incoming_call_request', 'call_rejected', 'call_cancelled', 'call_ended', 'call_expired', 'call_missed', 'call_accepted']) socket.on(event, refresh);
     }).catch((error) => console.warn('Doctor queue updates unavailable:', error.message));
     return () => {
       disposed = true;
       appointmentFetchVersion.current++;
+      appointmentFetchPending.current = false;
+      appointmentRefreshQueued.current = false;
+      window.clearTimeout(initialTimer);
       clearTimeout(debounce);
       window.clearInterval(refreshTimer);
       window.removeEventListener('focus', refresh);
+      window.removeEventListener('doctor-dashboard-refresh', refresh);
       document.removeEventListener('visibilitychange', visibleRefresh);
       socket?.off('appointments:updated', refresh);
       socket?.off('queueUpdated', refresh);
       socket?.off('connect', refresh);
+      for (const event of ['notification:new', 'notifications:updated', 'incoming_call_request', 'call_rejected', 'call_cancelled', 'call_ended', 'call_expired', 'call_missed', 'call_accepted']) socket?.off(event, refresh);
     };
-  }, [doctorId]);
-
-  // Restore an active server break after refresh/login.
-  useEffect(() => {
-    if (!doctorId) return;
-    axios.get(`${API_BASE_URL}/doctor-breaks/active`, { headers: getAuthHeaders() })
-      .then((response) => {
-        if (!response.data?.active || !response.data?.break) return;
-        const serverBreak = response.data.break;
-        const timing = getDoctorBreakTiming(serverBreak);
-        if (!timing) return;
-        setActiveSession((current) => ({
-          appt: current?.appt || null,
-          startTime: current?.startTime || timing.breakStartMs,
-          accumulatedPauseMs: current?.accumulatedPauseMs || 0,
-          pauseStartMs: null,
-          ...timing,
-          status: "break",
-        }));
-      })
-      .catch((err) => console.error("Failed to restore active break:", err));
   }, [doctorId]);
 
   // Timer tick

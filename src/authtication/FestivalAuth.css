@@ -39,6 +39,7 @@
   grid-template-columns: minmax(0, 1fr);
   width: min(100%, 650px);
   max-width: 650px;
+  flex-shrink: 0;
 }
 .us-wrapper .us-login-layout .us-form-section { animation: none; }
 .us-wrapper .us-login-layout .us-form {
