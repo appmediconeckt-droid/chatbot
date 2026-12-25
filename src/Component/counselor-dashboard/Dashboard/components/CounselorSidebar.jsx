@@ -1,11 +1,10 @@
 import HelpFeedback from "../../../common/HelpFeedback";
 import React from "react";
-import { FaUserCircle, FaSignOutAlt, FaEnvelope, FaPhone, FaUser } from "react-icons/fa";
+import { FaUserCircle, FaSignOutAlt, FaEnvelope, FaPhone, FaUser, FaCommentDots } from "react-icons/fa";
 import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import { LanguageSelector } from "../../../common/LanguageSelector";
 
 export default function CounselorSidebar({
-  festivalLogo,
   counselorData,
   navItems,
   activeTab,
@@ -19,7 +18,6 @@ export default function CounselorSidebar({
       <div className="couns-sidebar-content">
         {/* Header with Profile - Centered Layout */}
         <div className="couns-sidebar-header">
-          {festivalLogo && <img key={festivalLogo} className="festival-header-logo" src={festivalLogo} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}
           <div className="couns-profile-section">
             {/* Profile Image */}
             <div className="couns-profile-avatar-wrap">
@@ -89,9 +87,8 @@ export default function CounselorSidebar({
               )}
             </button>
           ))}
+          <HelpFeedback className="couns-sidebar-item" icon={<FaCommentDots aria-hidden="true" />} iconClassName="couns-sidebar-icon" textClassName="couns-sidebar-text" />
         </nav>
-
-        <HelpFeedback className="couns-sidebar-item" />
 
         {/* Actions Section */}
         <div className="couns-sidebar-actions">

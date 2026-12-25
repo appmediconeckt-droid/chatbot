@@ -766,7 +766,6 @@ export default function CounselorDashboard() {
 
       {!isMobile && (
         <CounselorSidebar
-          festivalLogo={festivalTheme?.assets?.logo && festivalAssetUrl(festivalTheme.assets.logo)}
           counselorData={counselorData}
           navItems={navItems}
           activeTab={activeTab}

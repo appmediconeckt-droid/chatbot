@@ -3,7 +3,7 @@ import { shareTokenRefresh } from './services/sessionActivity.js';
 import { clearBlockedSession } from './authtication/clearBlockedSession.js';
 
 // const DEFAULT_LOCAL_API_BASE_URL = "https://humaeli-backend-update-production.up.railway.app";
-const DEFAULT_LOCAL_API_BASE_URL = "https://humaeli-backend-update-production.up.railway.app";
+const DEFAULT_LOCAL_API_BASE_URL = "https://s5jl7g4z-5006.inc1.devtunnels.ms";
 
 const rawEnvApiBaseUrl =
   import.meta.env.VITE_API_BASE_URL ||

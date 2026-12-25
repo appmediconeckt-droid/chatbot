@@ -6,7 +6,7 @@ import './HelpFeedback.css';
 
 const initialForm = () => ({ requestType: 'BUG_REPORT', subject: '', description: '', priority: 'NORMAL', module: '' });
 const requestTypes = [['BUG_REPORT', 'Bug Report'], ['FEATURE_REQUEST', 'Feature Request'], ['UI_UX_IMPROVEMENT', 'UI/UX Improvement'], ['TECHNICAL_ISSUE', 'Technical Issue'], ['GENERAL_FEEDBACK', 'General Feedback'], ['OTHER', 'Other']];
-export default function HelpFeedback({ className = '' }) {
+export default function HelpFeedback({ className = '', icon, iconClassName = '', textClassName = '' }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [attachment, setAttachment] = useState(null);
@@ -36,7 +36,7 @@ export default function HelpFeedback({ className = '' }) {
     } catch (err) { setError(err.response?.data?.message || 'Could not send your request. Please try again.'); }
     finally { setBusy(false); }
   };
-  return <><button type="button" className={className} onClick={() => { setTicket(''); setOpen(true); }}><MessageSquareText size={19} aria-hidden="true" /><span>Feedback &amp; Support</span></button>
+  return <><button type="button" className={className} onClick={() => { setTicket(''); setOpen(true); }}>{icon ? <span className={iconClassName}>{icon}</span> : <MessageSquareText size={19} aria-hidden="true" />}<span className={textClassName}>Feedback &amp; Support</span></button>
     {open && createPortal(<dialog ref={dialog} className="help-feedback-dialog" aria-labelledby="help-feedback-title" onCancel={event => { event.preventDefault(); close(); }} onClose={() => setOpen(false)}><div className="help-feedback-content">
       <div className="help-feedback-header"><div><h2 id="help-feedback-title">Submit Feedback</h2><p>Help us improve your Humaeli experience.</p></div><button type="button" onClick={close} disabled={busy} aria-label="Close"><X size={21} /></button></div>
       {ticket ? <div role="status" className="help-feedback-success"><strong>Thank you. Your request has been sent.</strong><p>Request ID: {ticket}</p><p>Your account identity is not shown to the support team.</p><button type="button" onClick={close}>Done</button></div> : <form onSubmit={submit}>

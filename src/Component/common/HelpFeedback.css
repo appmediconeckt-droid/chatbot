@@ -15,3 +15,5 @@
 .help-feedback-error { margin: 0; color: #b42318; font-size: 14px; }
 .help-feedback-success { display: grid; gap: 12px; }
 .help-feedback-success p { margin: 0; }
+.help-feedback-dialog { overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.help-feedback-dialog::-webkit-scrollbar { display: none; }

@@ -1,0 +1,13 @@
+/* Keep modal content scrollable without displaying its scrollbars. */
+:is(dialog, [role="dialog"], [aria-modal="true"], .modal, [class*="-modal"], [class*="Modal"], [class*="-dialog"], [class*="Dialog"]),
+:is(dialog, [role="dialog"], [aria-modal="true"], .modal, [class*="-modal"], [class*="Modal"], [class*="-dialog"], [class*="Dialog"]) :not(textarea, select, input) {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+:is(dialog, [role="dialog"], [aria-modal="true"], .modal, [class*="-modal"], [class*="Modal"], [class*="-dialog"], [class*="Dialog"])::-webkit-scrollbar,
+:is(dialog, [role="dialog"], [aria-modal="true"], .modal, [class*="-modal"], [class*="Modal"], [class*="-dialog"], [class*="Dialog"]) :not(textarea, select, input)::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
