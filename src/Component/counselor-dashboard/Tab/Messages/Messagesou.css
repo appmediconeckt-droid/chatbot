@@ -1492,3 +1492,84 @@
     flex-basis: 38px;
   }
 }
+
+/* On tablets, give the conversation the full content pane. */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .couns-dashboard .counselor-chat-workspace,
+  .couns-dashboard .counselor-chat-workspace:not(.has-open-chat) {
+    width: 100%;
+    min-width: 0;
+    height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .couns-dashboard .counselor-chat-workspace.has-open-chat {
+    display: block;
+    padding-top: 0;
+  }
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .counselor-chat-search,
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .smslist-container {
+    display: none;
+  }
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .counselor-chat-open-pane,
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .smsinput-container {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .smsinput-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .smsinput-header,
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .smsinput-form {
+    flex: 0 0 auto;
+  }
+  .couns-dashboard .counselor-chat-workspace .smslist-filters {
+    display: flex;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .couns-dashboard .counselor-chat-workspace .smslist-filters .filter-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* Keep the tablet chat header and composer in view while messages scroll. */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .couns-dashboard .counselor-chat-workspace,
+  .couns-dashboard .counselor-chat-workspace:not(.has-open-chat) {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 230px;
+    z-index: 40;
+    width: auto;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .smsinput-container {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .smsinput-header {
+    position: relative;
+    z-index: 2;
+    min-height: 70px;
+  }
+  .couns-dashboard .counselor-chat-workspace.has-open-chat .smsinput-form {
+    position: relative;
+    z-index: 2;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}

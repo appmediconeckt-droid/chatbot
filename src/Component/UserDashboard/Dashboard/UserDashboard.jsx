@@ -26,8 +26,6 @@ import {
   FaEnvelope,
   FaPhone,
   FaSave,
-  FaEllipsisH,
-  FaArrowRight,
   FaCheckCircle,
   FaCommentMedical,
   FaUser,
@@ -181,7 +179,7 @@ export default function UserDashboard() {
   const [deleteSuccess, setDeleteSuccess] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [showMoreModal, setShowMoreModal] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(1);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showCallModal, setShowCallModal] = useState(false);
@@ -208,9 +206,16 @@ export default function UserDashboard() {
   const vibrate = useVibration();
   const { startRinging, stopRinging } = useRingtone();
 
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const closeOnEscape = (event) => { if (event.key === "Escape") setSidebarOpen(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [sidebarOpen]);
+
   // Log language changes for debugging
   useEffect(() => {
-    console.log('📝 Current user language:', lang);
+    console.log('ðŸ“ Current user language:', lang);
   }, [lang]);
 
   // Ringtone Control
@@ -564,8 +569,8 @@ export default function UserDashboard() {
     };
 
   useEffect(() => {
-    void loadChatHistory();
-  }, []);
+    if (chatOpen && !aiHistoryLoaded) void loadChatHistory();
+  }, [chatOpen, aiHistoryLoaded]);
 
   useEffect(() => {
     if (chatBodyRef.current)
@@ -578,7 +583,7 @@ export default function UserDashboard() {
 
   // Kickoff the chat with a silent "hi" so the backend's onboarding turn
   // fires immediately when the user first opens the chat. We don't render
-  // the synthetic "hi" in the bubble list — only the AI's onboarding reply.
+  // the synthetic "hi" in the bubble list - only the AI's onboarding reply.
   useEffect(() => {
     if (!chatOpen || !aiHistoryLoaded) return;
     if (chatMessages.length > 0) return;
@@ -745,7 +750,7 @@ export default function UserDashboard() {
     setActive(nextActive);
     setTargetCounselor(""); // Reset search when navigating manually
     if (isMobile) {
-      setShowMoreModal(false);
+      setSidebarOpen(false);
       setShowProfileMenu(false);
     }
   };
@@ -763,6 +768,7 @@ export default function UserDashboard() {
     setTargetCounselor("");
     if (isMobile) {
       setShowProfileMenu(false);
+      setSidebarOpen(false);
     }
   };
 
@@ -886,6 +892,8 @@ export default function UserDashboard() {
   };
 
   const handleLogoutClick = () => {
+    setSidebarOpen(false);
+    setShowProfileMenu(false);
     vibrate(30);
     setShowLogoutConfirm(true);
   };
@@ -904,16 +912,6 @@ export default function UserDashboard() {
     }, 2500);
   };
 
-  const handleMoreModalToggle = () => {
-    vibrate(30);
-    setShowMoreModal(!showMoreModal);
-  };
-
-  const handleCloseModal = () => {
-    vibrate(20);
-    setShowMoreModal(false);
-    setShowProfileMenu(false);
-  };
 
 
   const allMenuItems = [
@@ -1244,7 +1242,7 @@ export default function UserDashboard() {
               {/* <section className="ud-help-contact">
               <small>{t("contact_information")}</small>
                 <p><FaEnvelope /><span>support@humaeli.com<small>Email</small></span></p>
-                <p><FaPhone /><span>+1 (800) 555–0199<small>Mon–Sat, 9am–7pm EST</small></span></p>
+                <p><FaPhone /><span>+1 (800) 555â€“0199<small>Monâ€“Sat, 9amâ€“7pm EST</small></span></p>
               </section> */}
 
               <section className="ud-help-legal">
@@ -1282,10 +1280,10 @@ export default function UserDashboard() {
             <div><strong>{t("protected")}</strong><p>{t("data_is_secure")}</p></div>
               </div>
               <div className="ud-protected-points">
-                <span>⊙ {t("privacy.encryptedChats")}</span>
-                <span>⊙ {t("privacy.otpVerified")}</span>
-                <span>⊙ {t("privacy.anonymousConsultation")}</span>
-                <span>⊙ {t("privacy.secureWallet")}</span>
+                <span>âŠ™ {t("privacy.encryptedChats")}</span>
+                <span>âŠ™ {t("privacy.otpVerified")}</span>
+                <span>âŠ™ {t("privacy.anonymousConsultation")}</span>
+                <span>âŠ™ {t("privacy.secureWallet")}</span>
               </div>
             </section>
 
@@ -1404,7 +1402,11 @@ export default function UserDashboard() {
 
       {isMobile && (
         <div className="ud-mobile-header">
-          <div className="ud-mobile-header-left" />
+          <div className="ud-mobile-header-left">
+            <button type="button" className="ud-mobile-sidebar-toggle" onClick={() => { setSidebarOpen(true); setShowProfileMenu(false); }} aria-label="Open navigation menu" aria-expanded={sidebarOpen} aria-controls="user-dashboard-sidebar">
+              <FaBars aria-hidden="true" />
+            </button>
+          </div>
           <div className="ud-mobile-header-right">
             <NotificationCenter />
             <button
@@ -1476,9 +1478,11 @@ export default function UserDashboard() {
         </div>
       )}
 
+      {isMobile && sidebarOpen && <div className="ud-sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
       <div className="ud-dashboard-container">
-        {!isMobile && (
-          <aside className="ud-user-sidebar">
+        {(!isMobile || sidebarOpen) && (
+          <aside id="user-dashboard-sidebar" className={`ud-user-sidebar ${isMobile ? "ud-user-sidebar-mobile" : ""}`} aria-label="Dashboard menu">
+            {isMobile && <button type="button" className="ud-sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close navigation menu"><FaTimes aria-hidden="true" /></button>}
             <div className="ud-sidebar-content">
               <div className="ud-sidebar-header">
                 <div className="ud-profile-section">
@@ -1530,7 +1534,7 @@ export default function UserDashboard() {
                   </React.Fragment>
                 ))}
               </div>
-              <HelpFeedback className="ud-sidebar-item" />
+              <HelpFeedback className="ud-sidebar-item" iconClassName="ud-sidebar-icon" textClassName="ud-sidebar-text" />
               <div className="ud-sidebar-actions">
                 <LanguageSelector lang={lang} setLang={setLang} t={t} />
                 <button
@@ -1664,66 +1668,7 @@ export default function UserDashboard() {
               <span className="ud-nav-label">{item.label}</span>
             </button>
           ))}
-          <button
-            className="ud-mobile-nav-btn ud-more-btn"
-            onClick={handleMoreModalToggle}
-          >
-            <span className="ud-nav-icon">
-              <FaEllipsisH />
-            </span>
-            <span className="ud-nav-label">{t('all')}</span>
-          </button>
         </nav>
-      )}
-
-      {showMoreModal && (
-        <div className="ud-modal-overlay" onClick={handleCloseModal}>
-          <div
-            className="ud-modal-container ud-more-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="ud-modal-header">
-            <h3 className="ud-modal-title">{t("menuOptions")}</h3>
-              <button className="ud-close-modal-btn" onClick={handleCloseModal}>
-                <FaTimes />
-              </button>
-            </div>
-            <div className="ud-modal-body">
-              <div className="ud-more-options-list">
-                {allMenuItems.map((item) => (
-                  <button
-                    key={item.id}
-                    className={`ud-more-option-item ${active === item.id ? "ud-active" : ""}`}
-                    onClick={() => handleMenuItemClick(item.id)}
-                  >
-                    <span className="ud-more-option-icon">{item.icon}</span>
-                    <span className="ud-more-option-text">{item.label}</span>
-                    <span className="ud-more-option-arrow">
-                      <FaArrowRight />
-                    </span>
-                  </button>
-                ))}
-                <HelpFeedback className="ud-more-option-item" />
-                <div className="ud-more-actions">
-                  <div style={{ padding: '8px 12px' }}>
-                    <LanguageSelector lang={lang} setLang={setLang} t={t} />
-                  </div>
-                  <button
-                    className="ud-more-action-btn ud-logout-btn"
-                    onClick={() => {
-                      vibrate(30);
-                      setShowMoreModal(false);
-                      setShowLogoutConfirm(true);
-                    }}
-                  >
-                    <FaSignOutAlt className="ud-action-icon" />
-                    <span>{t('logout')}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
 
       {showLogoutConfirm && (

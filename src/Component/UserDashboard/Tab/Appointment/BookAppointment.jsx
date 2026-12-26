@@ -2385,7 +2385,7 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
         <div className="counselors-section-unique">
           <div className="directory-hero-unique portal-page-header">
             <span className="cr-eyebrow">{t("FIND THE RIGHT SUPPORT")}</span>
-            <div className="cr-banner-photo" aria-hidden="true" />
+            {/* <div className="cr-banner-photo" aria-hidden="true" /> */}
             <span className="cr-banner-note" aria-hidden="true">Better<br />Mental Health<br />Brighter<br />Tomorrows</span>
             <h1 className="page-title-unique">{t("Online Consultants")}</h1>
             <p className="page-subtitle-unique">{t("Send a request and book a consultant for a healthier, happier you.")}</p>

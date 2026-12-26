@@ -14,3 +14,5 @@
 @media(max-width:600px){.festival-greeting{width:calc(100% - 24px);margin:12px 12px 20px}.festival-greeting--text{min-height:100px;padding:16px}.festival-greeting-copy p{font-size:.85rem}.festival-greeting-art img{height:clamp(135px,36vw,200px)}}
 .festival-greeting-art video { display: block; width: 100%; height: clamp(210px,19vw,310px); object-fit: cover; }
 @media (max-width: 600px) { .festival-greeting-art video { height: clamp(135px,36vw,200px); } }
+
+

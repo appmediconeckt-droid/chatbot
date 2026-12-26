@@ -1,6 +1,6 @@
 import HelpFeedback from "../../../common/HelpFeedback";
 import React from "react";
-import { FaUserCircle, FaSignOutAlt, FaEnvelope, FaPhone, FaUser, FaCommentDots } from "react-icons/fa";
+import { FaUserCircle, FaSignOutAlt, FaEnvelope, FaPhone, FaUser } from "react-icons/fa";
 import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import { LanguageSelector } from "../../../common/LanguageSelector";
 
@@ -87,7 +87,7 @@ export default function CounselorSidebar({
               )}
             </button>
           ))}
-          <HelpFeedback className="couns-sidebar-item" icon={<FaCommentDots aria-hidden="true" />} iconClassName="couns-sidebar-icon" textClassName="couns-sidebar-text" />
+          <HelpFeedback className="couns-sidebar-item" iconClassName="couns-sidebar-icon" textClassName="couns-sidebar-text" />
         </nav>
 
         {/* Actions Section */}

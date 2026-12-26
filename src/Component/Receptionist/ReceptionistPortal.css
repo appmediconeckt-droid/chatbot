@@ -495,3 +495,30 @@
 .rec-booking-form fieldset { display: grid; gap: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
 .rec-booking-form fieldset label { display: flex; gap: 8px; align-items: start; }
 .rec-booking-error { color: #b91c1c; }
+
+/* Keep Feedback & Support aligned and full-sized like the other menu items. */
+.rec-sidebar .rec-feedback-button {
+  flex: 0 0 auto;
+  margin-top: 6px;
+}
+.rec-sidebar .rec-feedback-button .help-feedback-icon {
+  width: 19px;
+  flex: 0 0 19px;
+}
+.rec-sidebar .rec-feedback-button .help-feedback-icon svg {
+  color: inherit !important;
+}
+
+/* The portal's generic button font reset otherwise overrides menu weight. */
+.rec-portal .rec-sidebar .rec-feedback-button {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: inherit;
+}
+.rec-portal .rec-sidebar .rec-feedback-button > span {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}

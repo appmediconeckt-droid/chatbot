@@ -153,7 +153,7 @@ export default function ReceptionistLayout() {
       <NavLink to="/receptionist/profile" className="rec-sidebar-account"><ProfileAvatar photo={profile?.profilePhoto} name={profile?.fullName} fallback={initials} className="rec-avatar" /><strong>{profile?.fullName || <PortalText text={"Receptionist"} />}</strong></NavLink>
       <p className="rec-nav-label"><PortalText text={"WORKSPACE"} /></p>
       <PortalElement as="nav" aria-label="Receptionist navigation">{receptionistMenu.map(item => { const Icon = icons[item.icon]; return <NavLink end key={item.path} to={item.path} className={({ isActive }) => `rec-nav-item ${isActive ? 'active' : ''}`}><Icon size={19} /><span><PortalText text={item.title} /></span>{item.icon === "notifications" && unreadCount > 0 && <span className="rec-notification-count" aria-label={`${unreadCount} unread`}>{unreadCount > 99 ? "99+" : unreadCount}</span>}</NavLink>; })}</PortalElement>
-      <HelpFeedback className="rec-nav-item" />
+      <HelpFeedback className="rec-nav-item rec-feedback-button" />
       <div className="rec-sidebar-bottom"><div className="rec-sidebar-language"><LanguageSelector lang={lang} setLang={setLang} t={t} /></div><div className="rec-access-note"><ShieldCheck size={18} /><span><PortalText text={"Connected to your"} /><br /><strong><PortalText text={"assigned doctor"} /></strong></span></div></div><button className="rec-nav-item rec-logout" disabled={busy} onClick={logout}><LogOut size={19} />{busy ? <PortalText text={"Logging out..."} /> : <PortalText text={"Logout"} />}</button>
     </aside>
     <div className="rec-body">

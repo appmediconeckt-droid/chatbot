@@ -1687,3 +1687,16 @@
     margin-top: 0;
   }
 }
+
+/* Keep login content scrollable without displaying a scrollbar. */
+.us-wrapper:has(.us-login-layout),
+.us-login-layout .us-form-section {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.us-wrapper:has(.us-login-layout)::-webkit-scrollbar,
+.us-login-layout .us-form-section::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

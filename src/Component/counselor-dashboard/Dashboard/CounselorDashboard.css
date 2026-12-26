@@ -5916,3 +5916,70 @@ button:focus {
     padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Keep the tablet sidebar and content aligned to the same width. */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .couns-dashboard .couns-sidebar {
+    width: 230px;
+  }
+  .couns-dashboard .couns-main-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: calc(100% - 230px);
+    max-width: calc(100% - 230px);
+    margin-left: 230px;
+    padding-inline: 0;
+    box-sizing: border-box;
+  }
+  .couns-dashboard .couns-sidebar-menu {
+    padding-inline: 10px;
+  }
+  .couns-dashboard .couns-sidebar-item {
+    min-width: 0;
+    gap: 10px;
+    padding-inline: 10px;
+  }
+  .couns-dashboard .couns-sidebar-text {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35 !important;
+  }
+  .couns-dashboard .couns-tab-content,
+  .couns-dashboard .couns-tab-header,
+  .couns-dashboard .consultant-overview {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .couns-dashboard .couns-tab-header {
+    display: block;
+  }
+  .couns-dashboard .consultant-overview {
+    padding: 20px;
+  }
+}
+
+/* Allow the entire mobile/tablet drawer, including its last items, to scroll. */
+@media (max-width: 768px) {
+  .couns-dashboard .couns-mobile-menu {
+    top: 56px;
+    bottom: 0;
+    height: calc(100dvh - 56px);
+    max-height: calc(100dvh - 56px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    box-sizing: border-box;
+  }
+  .couns-dashboard .couns-mobile-menu-overlay {
+    top: 56px;
+  }
+  .couns-dashboard .couns-mobile-menu > .couns-mobile-nav-item.logout {
+    position: static;
+    margin-bottom: 8px;
+  }
+}

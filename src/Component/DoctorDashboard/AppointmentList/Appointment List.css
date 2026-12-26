@@ -2234,3 +2234,47 @@
 .appointment-sticky-scroll::-webkit-scrollbar { height: 12px; }
 .appointment-sticky-scroll::-webkit-scrollbar-track { background: #eef2f7; }
 .appointment-sticky-scroll::-webkit-scrollbar-thumb { background: #aab8cd; border-radius: 999px; }
+
+/* Keep the tablet heading and export action on opposite sides. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .doctor-layout .doctor-page-content .appointment-page .appointment-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    width: 100%;
+    text-align: left;
+  }
+  .doctor-layout .doctor-page-content .appointment-page .appointment-header > div {
+    min-width: 0;
+  }
+  .doctor-layout .doctor-page-content .appointment-page .appointment-export-btn {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+}
+
+/* Swipe through appointment types on small screens without wrapping. */
+@media (max-width: 640px) {
+  .doctor-layout .doctor-page-content .appointment-page .appointment-source-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .doctor-layout .doctor-page-content .appointment-page .appointment-source-tabs button {
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+}

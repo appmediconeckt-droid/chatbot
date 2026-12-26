@@ -7,7 +7,7 @@ import {
   FaSignOutAlt,
   FaStar,
   FaUserCircle,
-  FaCommentDots,
+  FaUser,
 } from "react-icons/fa";
 import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import { LanguageSelector } from "../../../common/LanguageSelector";
@@ -109,7 +109,12 @@ export function MobileMenuOverlay({
               <FaArrowRight className="couns-mobile-nav-arrow" />
             </button>
           ))}
-          <HelpFeedback className="couns-mobile-nav-item" icon={<FaCommentDots aria-hidden="true" />} iconClassName="couns-mobile-nav-icon" textClassName="couns-mobile-nav-label" />
+          <HelpFeedback className="couns-mobile-nav-item" iconClassName="couns-mobile-nav-icon" textClassName="couns-mobile-nav-label" />
+          <button type="button" className={`couns-mobile-nav-item ${activeTab === "profile" ? "active" : ""}`} onClick={() => handleTabChange("profile")}>
+            <span className="couns-mobile-nav-icon"><FaUser /></span>
+            <span className="couns-mobile-nav-label">{t('my_profile')}</span>
+            <FaArrowRight className="couns-mobile-nav-arrow" />
+          </button>
         </nav>
           <button
             className="couns-mobile-nav-item logout"

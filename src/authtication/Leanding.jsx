@@ -1,4 +1,4 @@
-import { professionalAverage, isHighlyRatedProfessional, professionalRoleLabel } from './landingProfessionals.js';
+﻿import { professionalAverage, isHighlyRatedProfessional, professionalRoleLabel } from './landingProfessionals.js';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -9,8 +9,8 @@ import './LandingDoctorCarousel.css';
 import './LandingTestimonialCarousel.css';
 import './LandingTypography.css';
 import './LandingFestival.css';
+import './LandingResponsiveNav.css';
 import { logoHorizontal, logoIcon } from '../assets/brandAssets';
-import logoHorizontalDarkText from '../assets/humaeli-logo-horizontal-tagline.png';
 import footerHorizontalLogo from '../assets/humaeli-logo-horizontal-cropped.png';
 import mindCrawllerLogo from '../assets/mindcrawller logo icon without background.png';
 import mobileHeroVideo from '../assets/mobile-hero-section.mp4';
@@ -476,13 +476,7 @@ const Header = ({ onLoginClick, festivalTheme }) => {
           </button>
           <div className="landing-logo-brand" >
            <a href="/" aria-label={t('landing_logo_alt')}>
-            {landingLogo ? <img key={landingLogo} className="landing-festival-logo" src={festivalAssetUrl(landingLogo)} alt="Humaeli Logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontal; }} /> : <picture>
-              <source
-                media="(max-width: 768px) and (prefers-color-scheme: light)"
-                srcSet={logoHorizontalDarkText}
-              />
-              <img src={logoHorizontal} alt="Humaeli Logo" />
-            </picture>}
+            {landingLogo ? <img key={landingLogo} className="landing-festival-logo" src={festivalAssetUrl(landingLogo)} alt="Humaeli Logo" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = logoHorizontal; }} /> : <picture><source media="(max-width: 1050px)" srcSet={footerHorizontalLogo} /><img src={logoHorizontal} alt="Humaeli Logo" /></picture>}
            </a>
             <span>Mental Wellness</span>
           </div>
@@ -568,7 +562,7 @@ const HeroSection = () => {
   const formatCount = (value) => (
     Number.isFinite(Number(value))
       ? new Intl.NumberFormat().format(Number(value))
-      : '—'
+      : 'â€”'
   );
   const completedPatients =
     landingStats?.completedPatients ??
@@ -581,6 +575,7 @@ const HeroSection = () => {
     <section className="section hero hero-mobile-stacked" id="home">
       <div className="container">
         <div className="hero-content">
+          <video className="hero-copy-background" src={mobileHeroVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" />
           <span className="hero-badge">
             {t('landing_ui_hero_badge')}
           </span>
@@ -844,7 +839,7 @@ const HowItWorksSection = () => {
               <h3 className="step-title">{step.title}</h3>
               <p className="step-description">{step.description}</p>
               
-              {/* شرط: اگر ڈاؤن لوڈ کا مرحلہ ہے تو بیرونی لنک، ورنہ اندرونی روٹ */}
+              {/* Ø´Ø±Ø·: Ø§Ú¯Ø± ÚˆØ§Ø¤Ù† Ù„ÙˆÚˆ Ú©Ø§ Ù…Ø±Ø­Ù„Û ÛÛ’ ØªÙˆ Ø¨ÛŒØ±ÙˆÙ†ÛŒ Ù„Ù†Ú©ØŒ ÙˆØ±Ù†Û Ø§Ù†Ø¯Ø±ÙˆÙ†ÛŒ Ø±ÙˆÙ¹ */}
               {step.id === 'download-app' ? (
                 <a
                   href="https://play.google.com/store/apps/details?id=com.mindcrawller.humaeli"
@@ -1183,7 +1178,7 @@ const TestimonialsSection = () => {
     ...[2, 3, 4].map((n) => ({
       quote: t(`landing_testimonial_${n}_quote`),
       author: t(`landing_testimonial_${n}_author`),
-      role: `${t(`landing_testimonial_${n}_role`)} • ${t(`landing_testimonial_${n}_location`)}`,
+      role: `${t(`landing_testimonial_${n}_role`)} â€¢ ${t(`landing_testimonial_${n}_location`)}`,
     })),
   ];
   const testimonial = testimonials[activeIndex];
@@ -1251,7 +1246,7 @@ const TestimonialsSection = () => {
             <p className="testimonial-text">{t(`landing_testimonial_${n}_quote`)}</p>
             <div className="testimonial-author">
               <div className="author-name">{t(`landing_testimonial_${n}_author`)}</div>
-              <div className="author-role">{t(`landing_testimonial_${n}_role`)} • {t(`landing_testimonial_${n}_location`)}</div>
+              <div className="author-role">{t(`landing_testimonial_${n}_role`)} â€¢ {t(`landing_testimonial_${n}_location`)}</div>
             </div>
             <div className="testimonial-rating">
               {[...Array(5)].map((_, i) => (
@@ -1340,8 +1335,8 @@ const CTASection = () => {
             <span className="cta-flower cta-flower-large"></span>
             <span className="cta-flower cta-flower-small"></span>
             <span className="cta-flower cta-flower-gold"></span>
-            <span className="cta-star cta-star-large">✱</span>
-            <span className="cta-star cta-star-small">✦</span>
+            <span className="cta-star cta-star-large">âœ±</span>
+            <span className="cta-star cta-star-small">âœ¦</span>
           </div>
         </div>
       </div>

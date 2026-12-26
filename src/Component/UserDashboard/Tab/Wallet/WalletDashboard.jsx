@@ -234,7 +234,7 @@ const WalletDashboard = ({ userData }) => {
 
                     <hr style="border: 2px solid #006B2C; margin-bottom: 30px;">
 
-                    <h3 style="color: #0b1c30; margin-top: 20px; margin-bottom: 10px;">📋 ${t('wallet_overview')}</h3>
+                    <h3 style="color: #0b1c30; margin-top: 20px; margin-bottom: 10px;">ðŸ“‹ ${t('wallet_overview')}</h3>
                     <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                         <tr style="background: #f8f9ff;">
                             <td style="padding: 10px; border: 1px solid #ddd;">${t('name')}</td>
@@ -256,7 +256,7 @@ const WalletDashboard = ({ userData }) => {
                         </tr>
                     </table>
 
-                    <h3 style="color: #0b1c30; margin-top: 20px; margin-bottom: 10px;">📊 ${t('spending_summary')}</h3>
+                    <h3 style="color: #0b1c30; margin-top: 20px; margin-bottom: 10px;">ðŸ“Š ${t('spending_summary')}</h3>
                     <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                         <tr style="background: #f8f9ff;">
                             <td style="padding: 10px; border: 1px solid #ddd;">${t('add_funds_button')}</td>
@@ -272,7 +272,7 @@ const WalletDashboard = ({ userData }) => {
                         </tr>
                     </table>
 
-                    <h3 style="color: #0b1c30; margin-top: 20px; margin-bottom: 10px;">💳 ${t('transaction_history')}</h3>
+                    <h3 style="color: #0b1c30; margin-top: 20px; margin-bottom: 10px;">ðŸ’³ ${t('transaction_history')}</h3>
                     <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                         <thead>
                             <tr style="background: #006B2C; color: white;">
@@ -292,7 +292,7 @@ const WalletDashboard = ({ userData }) => {
                                     </td>
                                     <td style="padding: 10px; border: 1px solid #ddd;">${tx.description || 'Transaction'}</td>
                                     <td style="padding: 10px; border: 1px solid #ddd; text-align: center; color: ${tx.status === 'completed' ? '#059669' : '#f59e0b'}; font-weight: bold;">
-                                        ${tx.status === 'completed' ? '✓ Done' : '⏳ Pending'}
+                                        ${tx.status === 'completed' ? 'âœ“ Done' : 'â³ Pending'}
                                     </td>
                                     <td style="padding: 10px; border: 1px solid #ddd; text-align: right; font-weight: bold;">₹${tx.amount.toFixed(2)}</td>
                                 </tr>
@@ -681,12 +681,12 @@ const WalletDashboard = ({ userData }) => {
                             </div>
                             <span className="material-symbols-outlined">account_balance</span>
                         </div>
-                        {activeRefundRequest ? (
+                        {activeRefundRequest && (
                             <div className="wallet-refund-notice">
                                 <strong>Request {activeRefundRequest.status === 'pending' ? 'under review' : activeRefundRequest.status}</strong>
                                 <span>₹{Number(activeRefundRequest.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })} · Admin approval is required.</span>
                             </div>
-                        ) : (
+                        )}
                             <form className="wallet-refund-form" onSubmit={handleRefundRequest}>
                                 <label>Amount to withdraw
                                     <div className="wallet-refund-amount"><span>₹</span><input type="number" min="1" max={balance} step="0.01" value={refundAmount} onChange={(event) => setRefundAmount(event.target.value)} placeholder="0.00" required /></div>
@@ -700,7 +700,6 @@ const WalletDashboard = ({ userData }) => {
                                 </button>
                                 <p className="wallet-refund-help">After admin approval, the payment will reach your bank account within 48 hours.</p>
                             </form>
-                        )}
                         {refundRequests.length > 0 && <div className="wallet-refund-history">
                             <strong>Refund request history</strong>
                             {refundRequests.slice(0, 3).map((request) => <div key={request._id}><span>₹{Number(request.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span><span className={`wallet-refund-status wallet-refund-status--${request.status}`}>{request.status}</span></div>)}

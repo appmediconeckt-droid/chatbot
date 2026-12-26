@@ -133,3 +133,19 @@
 .provider-payment-settings details[open] > summary { margin-bottom: 20px; }
 
 .provider-payment-settings .pps-wallet-option .pps-method-heading{grid-template-columns:44px minmax(0,1fr) auto}.provider-payment-settings .pps-wallet-option .pps-method-copy{min-width:0;overflow-wrap:anywhere}.provider-payment-settings .pps-wallet-status{display:inline-flex;justify-content:center;max-width:110px;padding:7px 10px;border-radius:8px;background:var(--pps-soft);font-size:12px;font-weight:600;text-align:center;line-height:1.4;white-space:normal;overflow-wrap:anywhere}@media(max-width:600px){.provider-payment-settings .pps-wallet-option .pps-method-heading{grid-template-columns:44px minmax(0,1fr)}.provider-payment-settings .pps-wallet-status{grid-column:2;justify-self:start;max-width:none}}
+
+/* Align the wallet option with the payment cards inside the fieldset. */
+.doctor-layout .provider-payment-settings > .pps-wallet-option {
+  width: calc(100% - 56px);
+  max-width: none;
+  margin-inline: 28px;
+}
+@media (max-width: 600px) {
+  .doctor-layout .provider-payment-settings > .pps-wallet-option {
+    width: calc(100% - 28px);
+    margin-inline: 14px;
+  }
+}
+.doctor-layout .provider-payment-settings > .pps-wallet-option {
+  margin-top: 20px;
+}

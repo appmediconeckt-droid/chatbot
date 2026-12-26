@@ -15,7 +15,7 @@ const dateLabel = value => {
 };
 const personName = person => typeof person === 'object' && person ? person.fullName || person.name || 'Your clinician' : 'Your clinician';
 const readVitals = value => { if (typeof value !== 'string') return value || {}; try { return JSON.parse(value) || {}; } catch { return {}; } };
-const valueLabel = (value, unit) => value === undefined || value === null || value === '' ? '—' : <>{value}<small> {unit}</small></>;
+const valueLabel = (value, unit) => value === undefined || value === null || value === '' ? 'Not available' : <>{value}<small> {unit}</small></>;
 
 function ProviderAvatar({ provider }) {
   const initialImage = resolveProfileImage({ profilePhoto: provider?.profilePhoto }, API_BASE_URL);
@@ -37,7 +37,13 @@ export default function HealthOverview({ userData, onNavigate, onOpenConversatio
     let alive = true;
     let requestId = 0;
     let socket;
+    let inFlight = false;
+    let lastRequestAt = 0;
+    let refreshTimer;
     const load = async () => {
+      if (inFlight || Date.now() - lastRequestAt < 1000) return;
+      inFlight = true;
+      lastRequestAt = Date.now();
       const currentRequest = ++requestId;
       try {
         const response = await axios.get('/api/auth/me/dashboard');
@@ -50,25 +56,36 @@ export default function HealthOverview({ userData, onNavigate, onOpenConversatio
         if (!alive || currentRequest !== requestId) return;
         setFailed([0, 1, 2, 3, 4]);
       } finally {
+        inFlight = false;
         if (alive && currentRequest === requestId) setLoading(false);
       }
     };
     load();
-    const timer = window.setInterval(load, 30000);
-    const refreshVitals = () => { void load(); };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 60000);
+    const refreshVitals = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        if (inFlight) refreshVitals();
+        else { lastRequestAt = 0; void load(); }
+      }, 1000);
+    };
     socketService.connect().then(connected => {
       if (!alive) return;
       socket = connected;
       socket.on('patientVitalsUpdated', refreshVitals);
-      socket.on('connect', refreshVitals);
+      socket.on('connect', load);
     }).catch(() => {});
-    window.addEventListener('focus', refreshVitals);
+    const refreshOnFocus = () => { if (Date.now() - lastRequestAt >= 30000) void load(); };
+    window.addEventListener('focus', refreshOnFocus);
     return () => {
       alive = false;
       window.clearInterval(timer);
-      window.removeEventListener('focus', refreshVitals);
+      window.clearTimeout(refreshTimer);
+      window.removeEventListener('focus', refreshOnFocus);
       socket?.off('patientVitalsUpdated', refreshVitals);
-      socket?.off('connect', refreshVitals);
+      socket?.off('connect', load);
     };
   }, []);
 
@@ -103,22 +120,22 @@ export default function HealthOverview({ userData, onNavigate, onOpenConversatio
     { name: 'Blood pressure', value: vitals.blood_pressure ?? vitals.bp ?? vitals.bloodPressure, unit: 'mmHg', icon: Stethoscope },
     { name: 'Heart rate', value: vitals.pulse ?? vitals.heartRate ?? vitals.heart_rate, unit: 'bpm', icon: Heart },
     { name: 'Blood sugar', value: vitals.blood_sugar ?? vitals.bloodSugar, unit: 'mg/dL', icon: Droplets },
-    { name: 'SpO₂', value: vitals.spo2, unit: '%', icon: Activity },
+    { name: 'SpOâ‚‚', value: vitals.spo2, unit: '%', icon: Activity },
     { name: 'Weight', value: vitals.weight, unit: 'kg', icon: Scale },
   ];
   const recordedMeasures = measures.filter(({ value }) => value != null && !(typeof value === 'string' && !value.trim()));
   const empty = index => loading ? 'Loading...' : failed.includes(index) ? 'Unable to load. Please try again later.' : null;
 
   return <main className="health-overview">
-    <div className="health-overview__heading"><div><p className="health-overview__eyebrow">YOUR HEALTH AT A GLANCE</p><h1>{userData?.name?.trim() || 'User'}</h1><p>Here’s your health overview.</p></div><button className="health-overview__primary" onClick={() => onNavigate('Live Chat')}><CalendarDays size={18} /> Book appointment</button></div>
+    <div className="health-overview__heading"><div><p className="health-overview__eyebrow">YOUR HEALTH AT A GLANCE</p><h1>{userData?.name?.trim() || 'User'}</h1><p>Hereâ€™s your health overview.</p></div><button className="health-overview__primary" onClick={() => onNavigate('Live Chat')}><CalendarDays size={18} /> Book appointment</button></div>
     <div className="health-overview__top">
       <section className="health-card"><div className="health-card__head"><h2>Your active appointment</h2></div>{empty(0) ? <p className="health-empty">{empty(0)}</p> : active ? <div className="health-appointment"><ProviderAvatar provider={provider} /><div className="health-appointment__person"><strong>{personName(provider)}</strong><span>Consultation</span></div><div className="health-appointment__details"><span><CalendarDays /> {dateLabel(active.date)}</span><span><Clock3 /> {new Date(active.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span><span><MapPin /> {active.appointment_type === 'walkin' ? 'In-clinic' : 'Online booking'}</span></div><div className="health-appointment__action"><span className="health-status">{active.status || 'Booked'}</span><button onClick={() => onNavigate('MyAppointments')}>View appointment</button>{canChat && <button onClick={startChat} disabled={chatLoading}><MessageCircle size={14} /> {chatLoading ? 'Opening...' : 'Chat with consultant'}</button>}</div>{chatError && <p className="health-chat-error" role="alert">{chatError}</p>}</div> : <div className="health-empty">No upcoming appointments.</div>}</section>
-      <section className="health-card health-queue"><div className="health-card__head"><h2>Live queue status</h2><span className="health-live"><i /> Live</span></div>{empty(1) ? <p className="health-empty">{empty(1)}</p> : queue ? <><div className="health-queue__stats"><div className="health-queue__token"><strong>{queue.token?.myToken ?? '—'}</strong><span>Your token</span></div><div><strong>{queue.current?.currentToken ?? '—'}</strong><span>Now serving</span></div><div><strong>{queue.queue?.patientsAhead ?? '—'}</strong><span>Patients ahead</span></div></div><p className="health-queue__note"><Clock3 size={16} /> {queue.queue?.notice || (waiting != null ? `Estimated wait: ${formatWaitLabel(waiting)}` : 'Queue updates automatically')}</p></> : <p className="health-empty">Your live queue will appear here when you have an active clinic appointment.</p>}</section>
+      <section className="health-card health-queue"><div className="health-card__head"><h2>Live queue status</h2><span className="health-live"><i /> Live</span></div>{empty(1) ? <p className="health-empty">{empty(1)}</p> : queue ? <><div className="health-queue__stats"><div className="health-queue__token"><strong>{queue.token?.myToken ?? 'Not available'}</strong><span>Your token</span></div><div><strong>{queue.current?.currentToken ?? 'Not available'}</strong><span>Now serving</span></div><div><strong>{queue.queue?.patientsAhead ?? 'Not available'}</strong><span>Patients ahead</span></div></div><p className="health-queue__note"><Clock3 size={16} /> {queue.queue?.notice || (waiting != null ? `Estimated wait: ${formatWaitLabel(waiting)}` : 'Queue updates automatically')}</p></> : <p className="health-empty">Your live queue will appear here when you have an active clinic appointment.</p>}</section>
     </div>
     {!empty(2) && recordedMeasures.length > 0 && <section className="health-card health-vitals"><div className="health-card__head"><div><h2>My vitals</h2><p>{data.vitals?.vitals?.recorded_at ? `Latest recorded readings · ${dateLabel(data.vitals.vitals.recorded_at)}` : 'Latest recorded readings'}</p></div></div>{empty(2) ? <p className="health-empty">{empty(2)}</p> : recordedMeasures.length ? <div className="health-vitals__grid">{recordedMeasures.map(({ name, value, unit, icon: Icon }) => <div className="health-vital" key={name}><div className="health-vital__icon">{React.createElement(Icon, { size: 21 })}</div><div><span>{name}</span><strong>{valueLabel(value, unit)}</strong></div></div>)}</div> : <p className="health-empty">No readings recorded yet. Your readings will appear here after your clinic records them.</p>}</section>}
     <div className="health-overview__middle"><section className="health-card"><div className="health-card__head"><h2>Upcoming appointments</h2><button className="health-link" onClick={() => onNavigate('MyAppointments')}>View all <ChevronRight size={16} /></button></div>{empty(0) ? <p className="health-empty">{empty(0)}</p> : appointments.length ? <div className="health-table-wrap"><table className="health-table"><thead><tr><th>Clinician</th><th>Date &amp; time</th><th>Mode</th><th>Status</th></tr></thead><tbody>{appointments.slice(0, 3).map((item, index) => <tr key={item._id || item.id || index}><td><strong>{personName(item.counselor || item.doctor)}</strong></td><td>{dateLabel(item.date)}<br /><span>{new Date(item.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span></td><td>{item.appointment_type === 'walkin' ? 'In-clinic' : 'Online'}</td><td><span className="health-status">{item.status || 'Booked'}</span></td></tr>)}</tbody></table></div> : <p className="health-empty">No upcoming appointments yet.</p>}</section>
       <section className="health-card"><div className="health-card__head"><h2>Follow-up</h2></div>{empty(3) ? <p className="health-empty">{empty(3)}</p> : followup ? <div className="health-followup"><ProviderAvatar provider={followup.doctor_id} /><div><strong>{personName(followup.doctor_id)}</strong><p><CalendarDays size={15} /> {dateLabel(followup.follow_up_date)}</p><p><ClipboardList size={15} /> {followup.reason || 'Follow-up consultation'}</p></div></div> : <p className="health-empty">No follow-ups scheduled.</p>}<button className="health-link health-followup__link" onClick={() => onNavigate('MyAppointments')}>View details <ChevronRight size={16} /></button></section></div>
-    <div className="health-shortcuts"><button onClick={() => onNavigate('Prescriptions')}><span><Pill /></span><strong>Prescriptions</strong><ChevronRight /></button><button onClick={() => onNavigate('profile')}><span><ClipboardList /></span><strong>Medical records</strong><ChevronRight /></button><button onClick={() => onNavigate('Wallet')}><span><Wallet /></span><div><small>Wallet balance</small><strong>{empty(4) || (data.balance == null ? '—' : `₹${Number(data.balance).toLocaleString('en-IN')}`)}</strong></div><ChevronRight /></button></div>
+    <div className="health-shortcuts"><button onClick={() => onNavigate('Prescriptions')}><span><Pill /></span><strong>Prescriptions</strong><ChevronRight /></button><button onClick={() => onNavigate('profile')}><span><ClipboardList /></span><strong>Medical records</strong><ChevronRight /></button><button onClick={() => onNavigate('Wallet')}><span><Wallet /></span><div><small>Wallet balance</small><strong>{empty(4) || (data.balance == null ? 'Not available' : `₹${Number(data.balance).toLocaleString('en-IN')}`)}</strong></div><ChevronRight /></button></div>
   </main>;
 }
 

@@ -166,3 +166,37 @@
 @media(max-width:700px) {
   .counselor-appointments-reference .couns-appointments-table :is(th, td) { padding:12px; }
 }
+
+/* Keep appointment filters reachable by swiping on tablets and phones. */
+@media (max-width: 1200px) {
+  .couns-dashboard .counselor-appointments-reference .stitch-apt-toolbar {
+    display: flex;
+    flex-flow: row wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .couns-dashboard .counselor-appointments-reference .stitch-apt-filter-scroll {
+    display: block;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: thin;
+  }
+  .couns-dashboard .counselor-appointments-reference .stitch-apt-filter-tabs {
+    display: flex;
+    width: max-content;
+    min-width: max-content;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .couns-dashboard .counselor-appointments-reference .stitch-apt-filter-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}

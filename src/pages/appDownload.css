@@ -133,3 +133,74 @@
 @media (max-width: 850px) { .humaeli .landing-app-download-card { grid-template-columns: 1fr; gap: 35px; padding: 38px 28px; } .humaeli .landing-app-copy { text-align: center; } .humaeli .landing-app-logo { margin: 0 auto 22px; } .humaeli .landing-app-copy > p { margin: 18px auto 26px; } .humaeli .landing-app-stores { justify-content: center; } }
 @media (max-width: 480px) { .humaeli .landing-app-download { padding: 24px 14px 40px; } .humaeli .landing-app-download-card { padding: 30px 18px; border-radius: 24px; } .humaeli .landing-app-stores { gap: 10px; } .humaeli .landing-app-stores a { min-width: 0; padding: 9px 12px; } .humaeli .landing-app-stores strong { font-size: 17px; } .humaeli .landing-app-stores svg { width: 26px; height: 26px; } .humaeli .landing-app-phone { flex-basis: 175px; } .humaeli .landing-app-phone-screen { height: 430px; } .humaeli .landing-app-phone-screen h3 { font-size: 16px; } .humaeli .landing-app-phone-brand { gap: 6px; margin: 22px 0 17px; } .humaeli .landing-app-phone-brand img { width: 75px; } .humaeli .landing-app-phone-button { font-size: 9px; gap: 4px; } .humaeli .landing-app-qr { flex-basis: min(43%, 165px); padding: 12px 9px 16px; border-radius: 17px; } .humaeli .landing-app-qr strong { font-size: 15px; } .humaeli .landing-app-qr > span { font-size: 11px; } }
 @media (max-width: 480px) { .humaeli .landing-app-phone { flex: 0 1 175px; min-width: 0; } .humaeli .landing-app-qr { flex: 0 1 165px; min-width: 0; } }
+
+/* Keep the download card and both visuals within mobile and tablet screens. */
+@media (max-width: 900px) {
+  .humaeli .landing-app-download {
+    padding: 32px clamp(14px, 3vw, 24px) 48px;
+  }
+  .humaeli .landing-app-download-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    height: auto;
+    gap: 30px;
+    padding: clamp(24px, 5vw, 42px) clamp(16px, 4vw, 36px);
+    box-sizing: border-box;
+  }
+  .humaeli .landing-app-copy {
+    width: 100%;
+    text-align: center;
+  }
+  .humaeli .landing-app-copy h2 {
+    font-size: clamp(28px, 5vw, 42px);
+    line-height: 1.15;
+  }
+  .humaeli .landing-app-copy > p {
+    margin: 16px auto 24px;
+    font-size: clamp(15px, 2.4vw, 19px);
+  }
+  .humaeli .landing-app-stores {
+    justify-content: center;
+  }
+  .humaeli .landing-app-visual {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    gap: 12px;
+  }
+  .humaeli .landing-app-phone {
+    flex: 1 1 210px;
+    max-width: 210px;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .humaeli .landing-app-qr {
+    flex: 1 1 165px;
+    max-width: 180px;
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+  }
+}
+@media (max-width: 480px) {
+  .humaeli .landing-app-download-card {
+    gap: 24px;
+    padding: 28px 14px;
+  }
+  .humaeli .landing-app-visual {
+    gap: 8px;
+    align-items: center;
+  }
+  .humaeli .landing-app-phone {
+    flex-basis: 175px;
+    max-width: 175px;
+  }
+  .humaeli .landing-app-phone-screen {
+    height: 430px;
+  }
+  .humaeli .landing-app-qr {
+    flex-basis: 140px;
+    max-width: 150px;
+  }
+}

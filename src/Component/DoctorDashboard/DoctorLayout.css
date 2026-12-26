@@ -73,3 +73,31 @@
 .doctor-sidebar-language .lang-selector-trigger { min-height: 44px; padding: 12px 14px; border: 0; border-radius: 10px; color: #53637a; background: transparent; font-size: 14px; }
 .doctor-sidebar-language .lang-selector-trigger:hover { background: #eaf3ff; color: #1167b1; }
 .doctor-sidebar-language .lang-trigger-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Match Feedback & Support to the other doctor navigation items. */
+.doctor-sidebar .doctor-feedback-button {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.doctor-sidebar .doctor-feedback-button .help-feedback-icon {
+  width: 20px;
+  flex: 0 0 20px;
+}
+.doctor-sidebar .doctor-feedback-button .help-feedback-icon svg {
+  color: inherit !important;
+}
+
+/* Use the same typography as the other doctor sidebar links. */
+.doctor-sidebar .doctor-feedback-button {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+.doctor-sidebar .doctor-feedback-button > span {
+  font: inherit;
+  letter-spacing: inherit;
+}

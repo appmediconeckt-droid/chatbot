@@ -2,8 +2,8 @@ import axios from "axios";
 import { shareTokenRefresh } from './services/sessionActivity.js';
 import { clearBlockedSession } from './authtication/clearBlockedSession.js';
 
-// const DEFAULT_LOCAL_API_BASE_URL = "https://humaeli-backend-update-production.up.railway.app";
-const DEFAULT_LOCAL_API_BASE_URL = "https://s5jl7g4z-5006.inc1.devtunnels.ms";
+const DEFAULT_LOCAL_API_BASE_URL = "https://humaeli-backend-update-production.up.railway.app";
+// const DEFAULT_LOCAL_API_BASE_URL = "https://s5jl7g4z-5006.inc1.devtunnels.ms";
 
 const rawEnvApiBaseUrl =
   import.meta.env.VITE_API_BASE_URL ||
@@ -90,7 +90,7 @@ axiosInstance.interceptors.response.use(
       requestUrl.includes("/api/auth/refresh-token") ||
       requestUrl.includes("/api/auth/verify-login-otp") ||
       requestUrl.includes("/api/auth/verifyOtp") ||
-      requestUrl.includes("/api/auth/logout-other-devices") ||
+      requestUrl.includes("/api/auth/logout") ||
       requestUrl.includes("/api/auth/generateOtp") ||
       requestUrl.includes("/api/auth/resendOtp") ||
       requestUrl.includes("/api/auth/changePassword")

@@ -2123,3 +2123,82 @@
 .dd-returned-patient-notice > i { font-size: 22px; }
 .dd-returned-patient-notice strong { font-size: 14px; }
 .dd-returned-patient-notice p { margin: 5px 0 0; font-size: 13px; line-height: 1.5; }
+
+/* Keep the dashboard and queue within the mobile viewport. */
+@media (max-width: 640px) {
+  .doctor-layout .doctor-layout-body,
+  .doctor-layout .doctor-page-content,
+  .doctor-layout .dd-main-container.dd-screenshot-shell,
+  .doctor-layout .dd-dashboard-content,
+  .doctor-layout .dd-primary-column,
+  .doctor-layout .dd-queue-card {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .doctor-layout .doctor-page-content {
+    padding: 0;
+  }
+  .doctor-layout .doctor-topbar {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    gap: 10px;
+  }
+  .doctor-layout .doctor-menu-toggle {
+    flex: 0 0 42px;
+    min-height: 42px;
+    padding: 8px;
+  }
+  .doctor-layout .doctor-topbar-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .doctor-layout .dd-main-container.dd-screenshot-shell {
+    padding: 16px 12px 32px !important;
+  }
+  .doctor-layout .dd-main-container.dd-screenshot-shell .dd-dashboard-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doctor-layout .dd-queue-card {
+    padding: 18px 14px;
+  }
+  .doctor-layout .dd-queue-card h2 {
+    font-size: 19px;
+    overflow-wrap: anywhere;
+  }
+  .doctor-layout .dd-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 8px;
+    width: 100%;
+    min-width: 0;
+  }
+  .doctor-layout .dd-tabs button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 3px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .doctor-layout .dd-queue-info,
+  .doctor-layout .dd-queue-title,
+  .doctor-layout .dd-queue-meta,
+  .doctor-layout .dd-right-panel {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .doctor-layout .dd-row-actions,
+  .doctor-layout .dd-row-actions .dd-next-consultation-action {
+    width: 100%;
+    max-width: 100%;
+  }
+  .doctor-layout .dd-row-actions button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
