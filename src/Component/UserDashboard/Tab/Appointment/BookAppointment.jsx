@@ -1193,7 +1193,7 @@ import TokenStatusPage from "../Counselor/TokenStatusPage";
 import { getProfessionalId, mergeUniqueProfessionals } from '../Counselor/professionalDirectoryMerge.js';
 import { getCurrentPosition } from '../../../../authtication/locationHelper.js';
 
-const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
+const CounselorRequestChat = ({ initialSearch = "", onOpenConversation, onOpenAI }) => {
   const navigate = useNavigate();
   const { t } = useUserTranslation();
   const tr = (key, fallback) => {
@@ -1229,7 +1229,25 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingDate, setBookingDate] = useState("");
   const [bookingNotes, setBookingNotes] = useState("");
+  const [consultantSlots, setConsultantSlots] = useState([]);
   const [blockedPopup, setBlockedPopup] = useState({ show: false, reason: "" });
+  const [unavailableCounselor, setUnavailableCounselor] = useState(null);
+  const [nearbyAvailableOnly, setNearbyAvailableOnly] = useState(false);
+
+  useEffect(() => {
+    const id = selectedCounselorForRequest?.id;
+    if (!id || selectedCounselorForRequest?.role === "doctor") { setConsultantSlots([]); return; }
+    let cancelled = false;
+    axiosInstance.get(`/api/consultant-availability/${id}`).then(({ data }) => { if (!cancelled) setConsultantSlots(data.slots || []); }).catch(() => { if (!cancelled) setConsultantSlots([]); });
+    return () => { cancelled = true; };
+  }, [selectedCounselorForRequest]);
+
+  const consultantTimesForDate = (date) => consultantSlots.filter(slot => slot.date === date).flatMap(slot => {
+    const result = [], [sh, sm] = slot.startTime.split(":").map(Number), [eh, em] = slot.endTime.split(":").map(Number);
+    const start = sh * 60 + sm, end = eh * 60 + em, duration = Number(slot.slotDuration || 30);
+    for (let minute = start; minute + duration <= end; minute += duration) result.push(`${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`);
+    return result;
+  });
 
   // Doctor-specific booking modal state
   const [showDoctorBookingModal, setShowDoctorBookingModal] = useState(false);
@@ -1794,7 +1812,8 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
               hasActiveSession: isOnline,
               presenceStatus: isOnline ? "online" : "offline",
               socketOnline: isOnline,
-              available: c.isActive !== false,
+              consultationAvailable: c.consultationAvailable === true,
+              available: displayRole === "doctor" ? isOnline : c.consultationAvailable === true && isOnline,
               lastSeen: c.lastSeen || null,
               avatar: profilePhotoUrl || getInitials(c.fullName || c.name),
               avatarType: profilePhotoUrl ? "image" : "text",
@@ -1869,6 +1888,7 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
             hasActiveSession: isOnline,
             presenceStatus: isOnline ? "online" : "offline",
             socketOnline: isOnline,
+            available: counselor.role === "doctor" ? isOnline : counselor.consultationAvailable && isOnline,
             lastSeen: resolveOfflineLastSeen(presence, counselor.lastSeen),
           };
         });
@@ -2001,11 +2021,6 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
     const isOnline = counselor.online || counselor.isOnline;
     const isPending = pendingRequests[counselorId];
     const isAccepted = !!acceptedChats[counselorId];
-    if (!isOnline || !counselor.available) {
-      const text = tr("unavailable", "Unavailable");
-      return { text, title: text, disabled: true, className: "disabled" };
-    }
-
     if (isAccepted) {
       const text = tr("chat_now", "Chat Now");
       return { text, title: text, disabled: false, className: "active" };
@@ -2014,6 +2029,10 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
     if (isPending) {
       const text = tr("request_sent", tr("chat_request_sent", "Request Sent"));
       return { text, title: text, disabled: true, className: "pending" };
+    }
+
+    if (!isOnline || !counselor.available) {
+      return { text: "See options", title: "Consultant is not available", disabled: false, className: "" };
     }
 
     const text = tr(
@@ -2055,12 +2074,7 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
     }
 
     if (!counselor.available) {
-      addNotification(
-        "error",
-        "Consultant Unavailable",
-        `${counselor.name} ${t('not_available_now')}`,
-        counselor.id,
-      );
+      setUnavailableCounselor(counselor);
       return;
     }
 
@@ -2176,7 +2190,10 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
       const existingChatId = error?.response?.data?.chatId;
       const isBlocked = status === 403 && /restricted|blocked|unavailable/i.test(serverError);
 
-      if (isBlocked) {
+      if (status === 409 && error?.response?.data?.code === "CONSULTANT_UNAVAILABLE") {
+        setShowUserModal(false);
+        setUnavailableCounselor(selectedCounselorForRequest);
+      } else if (isBlocked) {
         setShowUserModal(false);
         setBlockedPopup({ show: true, reason: serverError });
       } else if (status === 400 && existingChatId) {
@@ -2301,22 +2318,22 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
 
   const directoryCounselors = filteredCounselors.filter((counselor) => {
     const specialization = String(counselor.specialization || "").toLowerCase();
-    if (directoryFilter === "online") return counselor.online;
+    if (directoryFilter === "online") return counselor.available;
     if (directoryFilter === "top-rated") return Number(counselor.rating || 0) >= 4;
     if (directoryFilter === "therapist") return specialization.includes("therap");
-    if (directoryFilter === "nearby") return !nearbyLoading && !nearbyError && nearbyResults.some((item) => item.id === String(counselor.id));
+    if (directoryFilter === "nearby") return (!nearbyAvailableOnly || (counselor.role !== "doctor" && counselor.available)) && !nearbyLoading && !nearbyError && nearbyResults.some((item) => item.id === String(counselor.id));
     return true;
   }).sort((a, b) => {
     if (directoryFilter === 'nearby') return nearbyResults.find((item) => item.id === String(a.id)).distanceKm - nearbyResults.find((item) => item.id === String(b.id)).distanceKm;
     if (directorySort === "rating") return Number(b.rating) - Number(a.rating);
     if (directorySort === "experience") return parseFloat(b.experience) - parseFloat(a.experience);
     if (directorySort === "name") return a.name.localeCompare(b.name);
-    return Number(b.online) - Number(a.online);
+    return Number(b.available) - Number(a.available);
   });
 
   const recommendedCounselor =
     [...directoryCounselors].sort((a, b) =>
-      Number(b.online) - Number(a.online) ||
+      Number(b.available) - Number(a.available) ||
       Number(b.rating || 0) - Number(a.rating || 0),
     )[0];
   const recommendedChatState = recommendedCounselor
@@ -2333,6 +2350,17 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
 
   return (
     <div className={`counselor-request-unique consultants-reference ${showDirectoryFilters || directoryFilter === "nearby" ? "cr-show-filters" : ""}`}>
+      {unavailableCounselor && <div className="cr-unavailable-overlay" role="presentation"><section className="cr-unavailable-dialog" role="dialog" aria-modal="true" aria-labelledby="cr-unavailable-title">
+        <h2 id="cr-unavailable-title">Consultant is not available right now</h2>
+        <p>Consultant is currently not available, please select the next availability.</p>
+        <p>I'm sorry to inform you, we cannot connect you with an available consultant right now. Let me work with you to ease your mental wellness. I can also help find the next consultant available now.</p>
+        <div className="cr-unavailable-actions">
+          <button type="button" onClick={() => { handleBookAppointment(unavailableCounselor); setUnavailableCounselor(null); }}>Request an appointment</button>
+          <button type="button" onClick={() => { setSearchTerm(""); setSearchLocation(""); setNearbyAvailableOnly(true); setDirectoryFilter("nearby"); setUnavailableCounselor(null); }}>Find nearby available consultants</button>
+          {onOpenAI && <button type="button" onClick={() => { setUnavailableCounselor(null); onOpenAI(); }}>Talk to AI assistant</button>}
+          <button type="button" onClick={() => setUnavailableCounselor(null)}>Close</button>
+        </div>
+      </section></div>}
       {/* Notification Panel - Right Side Top */}
       <div className="notification-panel-unique">
         {notifications.map((notification) => (
@@ -2413,9 +2441,9 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
                       ✕
                     </button>
                   )}
+                  <button type="button" className="cr-filter-toggle" aria-label={t("Filter consultants")} aria-expanded={showDirectoryFilters} onClick={() => setShowDirectoryFilters((value) => !value)}><FaSlidersH /></button>
                 </div>
 
-                <button type="button" className="cr-filter-toggle" aria-label={t("Filter consultants")} aria-expanded={showDirectoryFilters} onClick={() => setShowDirectoryFilters((value) => !value)}><FaSlidersH /></button>
                 {/* Search by Location */}
                 <div data-search-field className="location-input-wrapper-unique">
                   <FaMapMarkerAlt className="location-icon-unique" aria-hidden="true" />
@@ -2491,7 +2519,7 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
                 key={value}
                 type="button"
                 role="tab" aria-selected={directoryFilter === value} data-filter={value} className={directoryFilter === value ? "active" : ""}
-                onClick={() => setDirectoryFilter(value)}
+                onClick={() => { setNearbyAvailableOnly(false); setDirectoryFilter(value); }}
               >
                 {React.createElement(icon)}{label}
               </button>
@@ -2503,7 +2531,7 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
           ) : (
             <>
               {directoryFilter === 'nearby' && (nearbyLoading || nearbyError || directoryCounselors.length > 0) && <div className="no-results-unique" role="status">
-                {nearbyLoading ? 'Finding doctors and consultants near your current location...' : nearbyError || 'Showing doctors and consultants within 25 km, nearest first.'}
+                {nearbyLoading ? 'Finding professionals near your current location...' : nearbyError || (nearbyAvailableOnly ? 'Showing available consultants within 25 km, nearest first.' : 'Showing doctors and consultants within 25 km, nearest first.')}
               </div>}
               {recommendedCounselor && (
                 <section className="recommended-section-unique">
@@ -2522,8 +2550,8 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
               {!directoryLoading && (directoryFilter !== 'nearby' || (!nearbyLoading && !nearbyError)) && directoryCounselors.length === 0 && (
                 <div className="no-results-unique">
                   <div className="no-results-icon-unique">🔍</div>
-                  <h3>{directoryFilter === 'nearby' ? 'No nearby doctors or consultants found' : t("no_counselors_found")}</h3>
-                  <p>{directoryFilter === 'nearby' ? 'There are no matching doctors or consultants within 25 km right now.' : t("adjust_search_filters")}</p>
+                  <h3>{directoryFilter === 'nearby' ? (nearbyAvailableOnly ? 'No nearby available consultants found' : 'No nearby doctors or consultants found') : t("no_counselors_found")}</h3>
+                  <p>{directoryFilter === 'nearby' ? 'There are no matching professionals within 25 km right now.' : t("adjust_search_filters")}</p>
 
                 </div>
               )}
@@ -2721,17 +2749,7 @@ const CounselorRequestChat = ({ initialSearch = "", onOpenConversation }) => {
                   <label className="booking-field-card-unique">
                     <span>
                       <FaClock aria-hidden="true" /><PortalText text={"Time"} /></span>
-                    <input
-                      type="time"
-                      disabled={isLoading}
-                      value={bookingDate.split("T")[1] || ""}
-                      onChange={(e) =>
-                        setBookingDate(
-                          `${bookingDate.split("T")[0] || ""}T${e.target.value}`,
-                        )
-                      }
-                      required
-                    />
+                    {consultantTimesForDate(bookingDate.split("T")[0]).length ? <select disabled={isLoading} value={bookingDate.split("T")[1] || ""} onChange={(e) => setBookingDate(`${bookingDate.split("T")[0] || ""}T${e.target.value}`)} required><option value="">Select a slot</option>{consultantTimesForDate(bookingDate.split("T")[0]).map(time => <option key={time} value={time}>{time}</option>)}</select> : <input type="time" disabled={isLoading} value={bookingDate.split("T")[1] || ""} onChange={(e) => setBookingDate(`${bookingDate.split("T")[0] || ""}T${e.target.value}`)} required />}
                   </label>
                 </div>
                 <div className="form-group-unique">

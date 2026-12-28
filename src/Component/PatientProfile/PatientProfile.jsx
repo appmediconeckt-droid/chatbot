@@ -5,7 +5,7 @@ import LocationSelect from '../common/LocationSelect.jsx';
 import useSocketRefresh from "../../hooks/useSocketRefresh";
 import { formatPhoneWithCountryCode } from '../../utils/phoneDisplay.js';
 import { getLocalPhoneLengths, getLocalPhoneMaxLength, limitPhoneDigits } from '../../utils/profileCompletion.js';
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import "./PatientProfile.css";
 import { API_BASE_URL } from "../../axiosConfig";
@@ -49,6 +49,20 @@ const calculateAge = (dateOfBirth) => {
   return age >= 0 ? age : "";
 };
 
+const getDefaultAvatar = (gender, age, seed) => {
+  const normalizedGender = String(gender || "other").toLowerCase();
+  const ageGroup = Number(age) >= 60 ? "senior" : Number(age) < 18 ? "youth" : Number(age) >= 40 ? "adult" : "young-adult";
+  const params = new URLSearchParams({
+    seed: `${seed || "humaeli-user"}-${normalizedGender}-${ageGroup}`,
+    backgroundColor: "e8f5ed",
+    radius: "50",
+    size: "256",
+    top: normalizedGender === "female" ? "longHair" : normalizedGender === "male" ? "shortHair" : "shortHairShortFlat",
+  });
+  if (ageGroup === "senior") params.set("hairColor", "b6b6b6");
+  return `https://api.dicebear.com/9.x/avataaars/png?${params.toString()}`;
+};
+
 
 export { PHONE_COUNTRIES } from '../../utils/phoneCountries.js';
 
@@ -81,6 +95,8 @@ const PatientProfile = () => {
   const [profileImageRemoved, setProfileImageRemoved] = useState(false);
   const [selectedAvatarPayload, setSelectedAvatarPayload] = useState(null);
   const [showAvatarBuilder, setShowAvatarBuilder] = useState(false);
+  const photoInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
   const [isUpdatingLocation, setIsUpdatingLocation] = useState(false);
   const [showNotification, setShowNotification] = useState({
     show: false,
@@ -239,7 +255,11 @@ const PatientProfile = () => {
 
       if (response.data.success && response.data.user) {
         const userData = response.data.user;
-        const profilePhotoUrl = getProfilePhotoUrl(userData);
+        const profilePhotoUrl = getProfilePhotoUrl(userData) || getDefaultAvatar(
+          userData.gender,
+          userData.age ?? calculateAge(userData.dateOfBirth),
+          userData._id || userData.id || userData.email,
+        );
 
         const formattedData = {
           personalInfo: {
@@ -503,6 +523,27 @@ const PatientProfile = () => {
       "Profile picture will be removed on save",
       "success",
     );
+  };
+
+  const handlePhotoPicked = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showNotificationMessage("Please choose an image file.", "error");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      showNotificationMessage("Choose an image smaller than 6 MB.", "error");
+      event.target.value = "";
+      return;
+    }
+    setProfileImage(URL.createObjectURL(file));
+    setProfileImageFile(file);
+    setProfileImageRemoved(false);
+    setSelectedAvatarPayload(null);
+    showNotificationMessage("Photo selected. Click Save Changes to update your profile.", "success");
+    event.target.value = "";
   };
 
   const handleAvatarSelect = async (avatar) => {
@@ -922,6 +963,14 @@ const PatientProfile = () => {
                     )}
                   </div>
                   <div className="upload-actions">
+                    <input ref={photoInputRef} type="file" accept="image/*" onChange={handlePhotoPicked} hidden />
+                    <input ref={cameraInputRef} type="file" accept="image/*" capture="user" onChange={handlePhotoPicked} hidden />
+                    <button type="button" className="upload-btn" onClick={() => cameraInputRef.current?.click()}>
+                      Take a Photo
+                    </button>
+                    <button type="button" className="upload-btn" onClick={() => photoInputRef.current?.click()}>
+                      Upload Photo
+                    </button>
                     <button
                       type="button"
                       className="upload-btn"
@@ -940,7 +989,7 @@ const PatientProfile = () => {
                       </button>
                     )}
                   </div>
-                  <small>Select a dummy avatar and click Save Changes to update your profile.</small>
+                  <small>Choose an avatar, take a photo, or upload an image. Save Changes to apply it.</small>
                 </div>
               </div>
 

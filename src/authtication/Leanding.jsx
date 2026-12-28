@@ -1335,8 +1335,8 @@ const CTASection = () => {
             <span className="cta-flower cta-flower-large"></span>
             <span className="cta-flower cta-flower-small"></span>
             <span className="cta-flower cta-flower-gold"></span>
-            <span className="cta-star cta-star-large">âœ±</span>
-            <span className="cta-star cta-star-small">âœ¦</span>
+            <span className="cta-star cta-star-large"></span>
+            <span className="cta-star cta-star-small"></span>
           </div>
         </div>
       </div>

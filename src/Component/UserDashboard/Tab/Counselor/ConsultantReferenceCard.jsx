@@ -3,12 +3,14 @@ import ParticipantPhoto from "../../../common/ParticipantPhoto";
 
 export default function ConsultantReferenceCard({ consultant, t, chatState, onChat, onBook, featured = false }) {
   const expertise = consultant.expertise || [];
+  const isAvailable = consultant.role === "doctor" ? consultant.online : consultant.available;
+  const availabilityLabel = consultant.role === "doctor" ? t(consultant.online ? "online" : "offline") : isAvailable ? "Available now" : "Not available";
   return <article className={`cr-card ${featured ? "cr-featured" : ""}`}>
     <div className="cr-avatar-area">
-      <div className="cr-avatar"><div className="cr-avatar-frame"><ParticipantPhoto className="cr-avatar-photo" src={consultant.avatarType === "image" ? consultant.avatar : ""} name={consultant.name} fallback={<span>{consultant.name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("")}</span>} /></div><i className={`cr-presence ${consultant.online ? "online" : ""}`} /></div>
-      {featured && <span className={`cr-status ${consultant.online ? "online" : ""}`}><i />{t(consultant.online ? "online" : "offline")}</span>}
+      <div className="cr-avatar"><div className="cr-avatar-frame"><ParticipantPhoto className="cr-avatar-photo" src={consultant.avatarType === "image" ? consultant.avatar : ""} name={consultant.name} fallback={<span>{consultant.name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("")}</span>} /></div><i className={`cr-presence ${isAvailable ? "online" : ""}`} /></div>
+      {featured && <span className={`cr-status ${isAvailable ? "online" : ""}`}><i />{availabilityLabel}</span>}
     </div>
-    {!featured && <span className={`cr-status ${consultant.online ? "online" : ""}`}><i />{t(consultant.online ? "online" : "offline")}</span>}
+    {!featured && <span className={`cr-status ${isAvailable ? "online" : ""}`}><i />{availabilityLabel}</span>}
     <div className="cr-details">
       <h3>{consultant.name}</h3>
       <p className={`cr-role ${consultant.role === "doctor" ? "doctor" : ""}`}>{featured ? consultant.qualification || consultant.specialization : consultant.role === "doctor" ? t("Doctor") : t("Consultant")}</p>

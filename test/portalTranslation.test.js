@@ -53,3 +53,9 @@ test('sign-out removes authentication while preserving independent language choi
  assert.equal(data.has('accessToken'),false);
  assert.equal(data.has('userData'),false);
 });
+
+test('feedback and dashboard labels have Hindi copy without network access', () => {
+ for (const text of ['Feedback & Support', 'Submit Feedback', 'YOUR HEALTH AT A GLANCE', 'Your active appointment', 'Live queue status', 'Wallet balance']) {
+  assert.match(lookupPortalCopy(text, 'hi-IN', hi), /[\u0900-\u097f]/, text);
+ }
+});

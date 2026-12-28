@@ -35,7 +35,8 @@ import { PHONE_COUNTRIES } from "../Component/PatientProfile/PatientProfile";
 import StrongPasswordChecklist from "../Component/common/StrongPasswordChecklist";
 import TermsDialog from "./TermsDialog";
 import { isStrongPassword, STRONG_PASSWORD_ERROR } from "../utils/passwordStrength";
-import { EDUCATION_OPTIONS, SPECIALIZATION_OPTIONS } from "../utils/professionalOptions.js";
+import { EDUCATION_OPTIONS } from "../utils/professionalOptions.js";
+import useSpecializationOptions from "../utils/useSpecializationOptions.js";
 
 const calculateAgeFromDateOfBirth = (dateOfBirth) => {
   if (!dateOfBirth) return null;
@@ -73,7 +74,7 @@ const normalizeSignupRole = (role) => {
 const displayRoleName = (role) =>
   role === "doctor" ? "Doctor" : role === "user" ? "User" : "Consultant";
 
-const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFestival }) => {
+const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFestival, onBackToRole }) => {
   const ownFestival = useFestivalTheme('public', true, !sharedFestival);
   const { theme: festivalTheme, loading: festivalLoading } = sharedFestival || ownFestival;
   const festivalAuthStyle = useFestivalAuthStyle(festivalTheme, 'registration');
@@ -84,6 +85,8 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFesti
   const isLogin = false;
   const [slideAnim, setSlideAnim] = useState("");
   const [phoneCountry, setPhoneCountry] = useState("IN");
+  const { options: specializationOptions, addOption: addSpecializationOption } = useSpecializationOptions();
+  const [addingSpecialization, setAddingSpecialization] = useState(false);
   const selectedPhoneDial = (PHONE_COUNTRIES.find(({ code }) => code === phoneCountry) || PHONE_COUNTRIES[0]).dial;
   const [formData, setFormData] = useState({
     email: "",
@@ -95,6 +98,7 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFesti
     gender: "",
     qualification: "",
     specialization: "",
+    otherSpecialization: "",
     experience: "",
     location: "",
     consultationMode: [],
@@ -283,6 +287,8 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFesti
       newErrors.qualification = "Qualification is required";
     if (!formData.specialization)
       newErrors.specialization = "Specialization is required";
+    else if (formData.specialization === "Other")
+      newErrors.otherSpecialization = "Please enter and add your specialization";
     if (!formData.experience) newErrors.experience = "Experience is required";
     else if (formData.experience < 0)
       newErrors.experience = "Experience cannot be negative";
@@ -600,6 +606,7 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFesti
           gender: "",
           qualification: "",
           specialization: "",
+          otherSpecialization: "",
           experience: "",
           location: "",
           consultationMode: [],
@@ -859,7 +866,7 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFesti
   if (festivalLoading) return <div className="festival-auth-loading" role="status">Loading…</div>;
 
   return (
-    <div className={`cs-wrapper ${roleSelector ? 'cs-signup' : ''} ${festivalAuthStyle ? 'festival-auth' : ''}`} style={festivalAuthStyle}>
+    <div className={`cs-wrapper ${roleSelector ? 'cs-signup' : ''} ${festivalAuthStyle ? 'festival-auth' : 'cs-default-signup'}`} style={festivalAuthStyle}>
       <FestivalAuthVideo theme={festivalTheme} enabled={Boolean(festivalAuthStyle)} />
       {notification.show && (
         <div className={`cs-notification cs-notification-${notification.type}`}>
@@ -901,11 +908,11 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFesti
         </div>
 
         <div className="cs-form-section">
-          {isMobile && (
+          {(isMobile || onBackToRole) && (
             <button
               type="button"
               className="cs-mobile-text-back"
-              onClick={() => navigate(-1)}
+              onClick={() => onBackToRole ? onBackToRole() : navigate(-1)}
             >
               ← Back
             </button>
@@ -1207,10 +1214,45 @@ const CounselorSignup = ({ roleSelector, accountRole = "consultant", sharedFesti
                       disabled={isLoading}
                     >
                       <option value="">Select specialization</option>
-                      {SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+                      {specializationOptions.map(option => <option key={option} value={option}>{option}</option>)}
+                      <option value="Other">Other</option>
                     </select>
                     {errors.specialization && (
                       <span className="cs-error">{errors.specialization}</span>
+                    )}
+                    {formData.specialization === "Other" && (
+                      <>
+                        <label className="cs-label" htmlFor="cs-other-specialization">Your specialization <span className="cs-required">*</span></label>
+                        <input
+                          id="cs-other-specialization"
+                          type="text"
+                          name="otherSpecialization"
+                          value={formData.otherSpecialization}
+                          onChange={handleChange}
+                          className={`cs-input ${errors.otherSpecialization ? "cs-input-error" : ""}`}
+                          placeholder="Enter your specialization"
+                          maxLength={100}
+                          disabled={isLoading}
+                          aria-invalid={Boolean(errors.otherSpecialization)}
+                          aria-describedby={errors.otherSpecialization ? "cs-other-specialization-error" : undefined}
+                        />
+                        <button
+                          type="button"
+                          className="cs-add-specialization"
+                          disabled={isLoading || addingSpecialization || !formData.otherSpecialization.trim()}
+                          onClick={async () => {
+                            setAddingSpecialization(true);
+                            try {
+                              const name = await addSpecializationOption(formData.otherSpecialization);
+                              setFormData(previous => ({ ...previous, specialization: name, otherSpecialization: "" }));
+                              setErrors(previous => ({ ...previous, otherSpecialization: "", specialization: "" }));
+                            } catch (error) {
+                              setErrors(previous => ({ ...previous, otherSpecialization: error.response?.data?.message || "Could not add specialization. Please try again." }));
+                            } finally { setAddingSpecialization(false); }
+                          }}
+                        >{addingSpecialization ? "Adding..." : "Add specialization"}</button>
+                        {errors.otherSpecialization && <span id="cs-other-specialization-error" className="cs-error">{errors.otherSpecialization}</span>}
+                      </>
                     )}
                   </div>
 

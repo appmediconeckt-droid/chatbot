@@ -15,7 +15,7 @@
 .doctor-nav-link i { width: 20px; text-align: center; }
 .doctor-nav-link:hover, .doctor-nav-link.active { background: #eaf3ff; color: #1167b1; }
 .doctor-nav-link.active { font-weight: 600; }
-.doctor-sidebar-footer { margin-top: auto; padding-top: 18px; }
+.doctor-sidebar-footer { margin-top: 0; padding-top: 0; }
 .doctor-logout-button { position: sticky; bottom: -22px; z-index: 2; flex-shrink: 0; margin-bottom: 0; background: #fff; color: #dc2626; cursor: pointer; }
 .doctor-logout-button svg { width: 20px; flex-shrink: 0; }
 .doctor-logout-button:hover { background: #fef2f2; color: #b91c1c; }

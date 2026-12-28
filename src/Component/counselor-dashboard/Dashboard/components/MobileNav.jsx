@@ -12,6 +12,7 @@ import {
 import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import { LanguageSelector } from "../../../common/LanguageSelector";
 import NotificationCenter from "../../../common/Notifications/NotificationCenter";
+import ConsultantAvailabilityToggle from "./ConsultantAvailabilityToggle";
 
 export function MobileHeader({ showMobileMenu, setShowMobileMenu, festivalLogo }) {
   return (
@@ -23,7 +24,7 @@ export function MobileHeader({ showMobileMenu, setShowMobileMenu, festivalLogo }
         {showMobileMenu ? <FaTimes /> : <FaBars />}
       </button>
       {festivalLogo && <img key={festivalLogo} className="festival-header-logo" src={festivalLogo} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}
-      <NotificationCenter role="counselor" />
+      <div className="couns-header-actions"><ConsultantAvailabilityToggle /><NotificationCenter role="counselor" /></div>
     </div>
   );
 }
@@ -109,7 +110,7 @@ export function MobileMenuOverlay({
               <FaArrowRight className="couns-mobile-nav-arrow" />
             </button>
           ))}
-          <HelpFeedback className="couns-mobile-nav-item" iconClassName="couns-mobile-nav-icon" textClassName="couns-mobile-nav-label" />
+          <HelpFeedback scope="counselor" className="couns-mobile-nav-item" iconClassName="couns-mobile-nav-icon" textClassName="couns-mobile-nav-label" />
           <button type="button" className={`couns-mobile-nav-item ${activeTab === "profile" ? "active" : ""}`} onClick={() => handleTabChange("profile")}>
             <span className="couns-mobile-nav-icon"><FaUser /></span>
             <span className="couns-mobile-nav-label">{t('my_profile')}</span>

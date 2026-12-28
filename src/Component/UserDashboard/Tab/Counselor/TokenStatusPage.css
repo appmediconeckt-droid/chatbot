@@ -95,7 +95,10 @@
   .token-status-page .appointment-datetime { font-size: 13px; }
 }
 @media (max-width: 1050px) {
-  .token-status-page .token-page-body { grid-template-columns: 245px minmax(0, 1fr); }
+  .token-status-page .token-page-body { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .token-status-page .token-detail-panel { min-height: 0; }
+  .token-status-page .token-detail-placeholder { min-height: 220px; }
+  .token-status-page .appointment-list { max-height: 270px; }
   .token-status-page .token-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .token-status-page .token-page-header { gap: 20px; padding: 0; }
 }

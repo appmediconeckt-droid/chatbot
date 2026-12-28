@@ -460,14 +460,17 @@ const CounselorTable = () => {
             const languages = normalizeArray(counselor.languages);
             const profilePhotoUrl = getProfilePhotoUrl(counselor.profilePhoto);
             const online = isCounselorOnline(counselor);
+            const isDoctor = counselor.role === "doctor" || counselor.accountType === "doctor";
+            const available = isDoctor ? online : online && counselor.consultationAvailable === true;
             const isStartingChat = String(startingChatId) === String(id);
             const presenceText = formatPresenceText(
               { isOnline: online, lastSeen: counselor.lastSeen },
               {
-                onlineText: t('online') || "Online",
-                offlineText: t('offline') || "Offline",
+                onlineText: isDoctor ? (t('online') || "Online") : "Available now",
+                offlineText: isDoctor ? (t('offline') || "Offline") : "Not available",
               },
             );
+            const availabilityText = isDoctor ? presenceText : available ? "Available now" : "Not available";
 
             return (
               <div key={id} className="counselor-card">
@@ -480,9 +483,9 @@ const CounselorTable = () => {
                     )}
                     <span
                       className={`presence-dot ${
-                        online ? "online" : "offline"
+                        available ? "online" : "offline"
                       }`}
-                      title={online ? t('online') : t('offline')}
+                      title={availabilityText}
                     />
                   </div>
                   <div className="counselor-basic">
@@ -490,16 +493,16 @@ const CounselorTable = () => {
                     <p className="counselor-specialization">
                       {specializations[0] || counselor.qualification || "Consultant"}
                     </p>
-                    <p className={`counselor-presence-text ${online ? "online" : "offline"}`}>
-                      {presenceText}
+                    <p className={`counselor-presence-text ${available ? "online" : "offline"}`}>
+                      {availabilityText}
                     </p>
                   </div>
                   <div
                     className={`availability-badge ${
-                      online ? "now" : ""
+                      available ? "now" : ""
                     }`}
                   >
-                    {presenceText}
+                    {availabilityText}
                   </div>
                 </div>
 

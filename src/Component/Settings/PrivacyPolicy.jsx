@@ -34,42 +34,42 @@ const PrivacyPolicy = ({ variant = "dashboard", role = "user", aiOnly = false })
   const { t } = isCounselor ? counselorTranslation : userTranslation;
   const [openSection, setOpenSection] = useState(null);
 
-  const [consentNotice, setConsentNotice] = useState("");
+  const [consentNotice, setConsentNotice] = useState(false);
 
   const sections = [
     {
       icon: <FaShieldAlt />,
-      title: "AI Privacy & Data Sharing",
+      title: t("privacy.aiContent.text1"),
       content: (
         <div className="privacy-ai-sharing">
-          <p><strong>AI Provider:</strong> OpenAI</p>
-          <p><strong>Current Consent:</strong> Status unavailable</p>
-          <p className="privacy-ai-note">Contact support to check or change your AI data sharing consent.</p>
+          <p><strong>{t("privacy.aiContent.text5")}</strong> OpenAI</p>
+          <p><strong>{t("privacy.aiContent.text6")}</strong> {t("privacy.aiContent.text7")}</p>
+          <p className="privacy-ai-note">{t("privacy.aiContent.text8")}</p>
           <div className="privacy-ai-actions">
-            <button type="button" onClick={() => setConsentNotice("Consent status cannot currently be retrieved in this app. Please contact support@humaeli.com to confirm your status.")}>Refresh consent status</button>
-            <a href="#privacy-ai-processing" onClick={() => setOpenSection(1)}>View Privacy Policy</a>
-            <a href={`mailto:${SUPPORT_EMAIL}?subject=Withdraw%20AI%20Consent&body=I%20would%20like%20to%20withdraw%20my%20consent%20for%20AI%20data%20sharing.%20Please%20confirm%20when%20this%20request%20has%20been%20processed.`}>Withdraw AI Consent</a>
-            <a href={`mailto:${SUPPORT_EMAIL}?subject=Chat%20or%20Account%20Data%20Deletion%20Request&body=I%20would%20like%20to%20request%20deletion%20of%20my%20chat%20or%20account%20data.%20Please%20help%20me%20verify%20my%20account%20and%20confirm%20the%20scope%20of%20deletion.`}>Request chat / account data deletion</a>
+            <button type="button" onClick={() => setConsentNotice(true)}>{t("privacy.aiContent.text9")}</button>
+            <a href="#privacy-ai-processing" onClick={() => setOpenSection(1)}>{t("privacy.aiContent.text10")}</a>
+            <a href={`mailto:${SUPPORT_EMAIL}?subject=Withdraw%20AI%20Consent&body=I%20would%20like%20to%20withdraw%20my%20consent%20for%20AI%20data%20sharing.%20Please%20confirm%20when%20this%20request%20has%20been%20processed.`}>{t("privacy.aiContent.text11")}</a>
+            <a href={`mailto:${SUPPORT_EMAIL}?subject=Chat%20or%20Account%20Data%20Deletion%20Request&body=I%20would%20like%20to%20request%20deletion%20of%20my%20chat%20or%20account%20data.%20Please%20help%20me%20verify%20my%20account%20and%20confirm%20the%20scope%20of%20deletion.`}>{t("privacy.aiContent.text12")}</a>
           </div>
-          <p className="privacy-ai-note">Consent withdrawal and deletion links open an email request to Humaeli support. Changes take effect after your request is processed.</p>
-          {consentNotice && <p role="status" className="privacy-ai-note">{consentNotice}</p>}
+          <p className="privacy-ai-note">{t("privacy.aiContent.text13")}</p>
+          {consentNotice && <p role="status" className="privacy-ai-note">{t("privacy.aiContent.text3")}</p>}
         </div>
       ),
     },
     {
       id: "privacy-ai-processing",
       icon: <FaComments />,
-      title: "AI Assistant and AI Provider Data Processing",
+      title: t("privacy.aiContent.text2"),
       content: (
         <div className="privacy-ai-processing-copy">
-          <h3>What is sent and where it goes</h3>
-          <p>When you use an AI feature, your message is sent to Humaeli's backend and then to the AI provider configured for that service so it can generate a response. The text assistant may receive your current message, up to 10 recent conversation turns (up to 20 messages), language, and relevant safety context. For signed-in users, the prompt may also include your account role, anonymous display name, age, gender, and location or situation details that are relevant to the conversation. If you ask for a counsellor recommendation, relevant counsellor profile and availability details may be used. Do not include information you do not want processed by Humaeli and its AI provider.</p>
-          <h3>AI providers</h3>
-          <p>The text AI provider depends on Humaeli's server configuration and may be OpenAI, Google Gemini, or Groq; if a configured provider fails, the service may fall back to OpenAI. AI voice sessions use OpenAI Realtime, including audio transcription and generated audio. These providers process submitted data to deliver the AI feature under their applicable service terms and privacy practices. The AI provider may process data outside your country.</p>
-          <h3>Storage and deletion</h3>
-          <p>Humaeli stores AI chat messages and replies in its application database for signed-in accounts. The current service does not automatically expire AI chat history. You can delete an individual saved AI chat turn using the available delete control, or request account deletion through the account deletion flow or by contacting <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Starting a fresh conversation or refreshing the screen does not itself delete saved history. Deletion from Humaeli does not immediately delete copies already processed by an AI provider, and limited copies may remain in backups or records kept where legally required.</p>
-          <h3>Your choice</h3>
-          <p>AI features are used when you choose to send a message or start an AI session. You can avoid AI features and continue to use other available app features. If you do not want location or other personal details included in an AI conversation, do not provide them in your message; you may also manage device location permission in your device settings. Contact Humaeli support to ask questions, request deletion, or raise a privacy concern.</p>
+          <h3>{t("privacy.aiContent.text15")}</h3>
+          <p>{t("privacy.aiContent.text16")}</p>
+          <h3>{t("privacy.aiContent.text17")}</h3>
+          <p>{t("privacy.aiContent.text18")}</p>
+          <h3>{t("privacy.aiContent.text19")}</h3>
+          <p>{t("privacy.aiContent.text20")} <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>{t("privacy.aiContent.text21")}</p>
+          <h3>{t("privacy.aiContent.text22")}</h3>
+          <p>{t("privacy.aiContent.text23")}</p>
         </div>
       ),
     },

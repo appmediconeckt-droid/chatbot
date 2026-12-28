@@ -1,5 +1,9 @@
 ﻿/* Compact navigation for phones and tablets. */
 @media (max-width: 1050px) {
+  .humaeli main {
+    padding-top: 0 !important;
+  }
+
   .humaeli .header,
   .humaeli .header.header-scrolled {
     height: 64px !important;
@@ -415,7 +419,13 @@
   .humaeli section.faq .faq-intro {
     width: 100% !important;
     min-width: 0 !important;
-    min-height: clamp(380px, 62vw, 560px) !important;
+    max-width: 520px !important;
+    min-height: 0 !important;
+    aspect-ratio: 2 / 3;
+    margin-inline: auto !important;
+  }
+  .humaeli section.faq .faq-illustration {
+    object-fit: contain;
   }
   .humaeli section.faq .faq-copy {
     padding: clamp(26px, 4vw, 38px) !important;

@@ -1,3 +1,4 @@
+import { PortalText } from '../../common/PortalTranslation';
 import HelpFeedback from "../../common/HelpFeedback";
 import { subscribeSocketRefresh } from "../../../hooks/useSocketRefresh";
 import useSocketRefresh from "../../../hooks/useSocketRefresh";
@@ -915,7 +916,7 @@ export default function UserDashboard() {
 
 
   const allMenuItems = [
-    { id: "Dashboard", icon: <FaThLarge />, label: "Dashboard" },
+    { id: "Dashboard", icon: <FaThLarge />, label: <PortalText text="Dashboard" /> },
     { id: CONSULTANTS_TAB_ID, icon: <FaUserMd />, label: t("consultants") },
     { id: "MyAppointments", icon: <FaCalendarAlt />, label: t('appointments') },
     { id: "Chat", icon: <FaCommentDots />, label: t('chat') },
@@ -1280,10 +1281,10 @@ export default function UserDashboard() {
             <div><strong>{t("protected")}</strong><p>{t("data_is_secure")}</p></div>
               </div>
               <div className="ud-protected-points">
-                <span>âŠ™ {t("privacy.encryptedChats")}</span>
-                <span>âŠ™ {t("privacy.otpVerified")}</span>
-                <span>âŠ™ {t("privacy.anonymousConsultation")}</span>
-                <span>âŠ™ {t("privacy.secureWallet")}</span>
+                <span>{t("privacy.encryptedChats")}</span>
+                <span>{t("privacy.otpVerified")}</span>
+                <span>{t("privacy.anonymousConsultation")}</span>
+                <span>{t("privacy.secureWallet")}</span>
               </div>
             </section>
 
@@ -1522,7 +1523,7 @@ export default function UserDashboard() {
                 </div>
               </div>
               <div className="ud-sidebar-menu">
-                {allMenuItems.map((item) => (
+                {allMenuItems.filter((item) => item.id !== "settings").map((item) => (
                   <React.Fragment key={item.id}>
                     <button
                       onClick={() => handleMenuItemClick(item.id)}
@@ -1533,10 +1534,16 @@ export default function UserDashboard() {
                     </button>
                   </React.Fragment>
                 ))}
+                <HelpFeedback className="ud-sidebar-item" iconClassName="ud-sidebar-icon" textClassName="ud-sidebar-text" />
+                <button
+                  className={`ud-sidebar-item ${active === "settings" ? "ud-active" : ""}`}
+                  onClick={handleSettingsClick}
+                >
+                  <span className="ud-sidebar-icon"><FaCog /></span>
+                  <span className="ud-sidebar-text">{t('settings')}</span>
+                </button>
               </div>
-              <HelpFeedback className="ud-sidebar-item" iconClassName="ud-sidebar-icon" textClassName="ud-sidebar-text" />
               <div className="ud-sidebar-actions">
-                <LanguageSelector lang={lang} setLang={setLang} t={t} />
                 <button
                   className="ud-sidebar-item ud-profile-action"
                   onClick={handleProfileClick}
@@ -1546,6 +1553,7 @@ export default function UserDashboard() {
                   </span>
                   <span className="ud-sidebar-text">{t('my_profile')}</span>
                 </button>
+                <LanguageSelector lang={lang} setLang={setLang} t={t} />
               </div>
                 <button
                   className="ud-sidebar-item ud-logout"
@@ -1598,7 +1606,7 @@ export default function UserDashboard() {
               )}
               {normalizeDashboardTab(active) === CONSULTANTS_TAB_ID && (
                 <div>
-                  <CounselorRequestChat initialSearch={targetCounselor} onOpenConversation={handleOpenCounselorConversation} />
+                  <CounselorRequestChat initialSearch={targetCounselor} onOpenConversation={handleOpenCounselorConversation} onOpenAI={() => { setNewMessage("My consultant is unavailable right now. Can you support me and help me find another available consultant?"); setChatOpen(true); }} />
                 </div>
               )}
               {active === "MyAppointments" && <div><MyAppointments /></div>}

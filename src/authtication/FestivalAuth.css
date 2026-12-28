@@ -71,4 +71,40 @@
     height: min(800px, calc(100dvh - 48px));
     min-height: 0;
   }
+
+  .us-wrapper.us-default-login .us-container.us-login-layout {
+    grid-template-columns: 1fr 1.2fr;
+    width: 100%;
+    max-width: 1200px;
+  }
+  .us-wrapper.us-default-login .us-login-layout .us-brand { display: flex; }
+  .us-wrapper.us-default-login .us-login-layout .us-logo-img {
+    height: clamp(72px, 9vw, 100px);
+    object-fit: cover;
+    object-position: center;
+  }
+  .us-wrapper.us-default-login .us-form-header .us-form-logo { display: none; }
+
+  .us-wrapper.us-default-signup .us-container.us-signup-layout {
+    grid-template-columns: 1.2fr 1fr;
+    direction: rtl;
+    width: 100%;
+    max-width: 1200px;
+  }
+  .cs-wrapper.cs-default-signup .cs-container {
+    grid-template-columns: 1fr 1.2fr;
+    width: 100%;
+    max-width: 1200px;
+  }
+  .us-wrapper.us-default-signup .us-brand,
+  .cs-wrapper.cs-default-signup .cs-brand { display: flex; }
+  .us-wrapper.us-default-signup .us-brand { direction: ltr; }
+  .us-wrapper.us-default-signup .us-logo-img,
+  .cs-wrapper.cs-default-signup .cs-logo-img {
+    height: clamp(72px, 9vw, 100px);
+    object-fit: cover;
+    object-position: center;
+  }
+  .us-wrapper.us-default-signup .us-form-header .us-form-logo,
+  .cs-wrapper.cs-default-signup .cs-form-header .cs-form-logo { display: none; }
 }

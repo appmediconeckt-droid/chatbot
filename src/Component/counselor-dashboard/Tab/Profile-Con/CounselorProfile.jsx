@@ -16,7 +16,8 @@ import { API_BASE_URL } from '../../../../axiosConfig';
 import { captureAndSendLocation } from '../../../../authtication/locationHelper';
 import { useCounselorTranslation } from '../../../../i18n/LanguageContext';
 import { PHONE_COUNTRIES, splitPhoneNumber } from '../../../PatientProfile/PatientProfile';
-import { EDUCATION_OPTIONS, SPECIALIZATION_OPTIONS } from '../../../../utils/professionalOptions.js';
+import { EDUCATION_OPTIONS } from '../../../../utils/professionalOptions.js';
+import useSpecializationOptions from '../../../../utils/useSpecializationOptions.js';
 import {
     FaBriefcase,
     FaCalendarAlt,
@@ -184,6 +185,10 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
     const [editedData, setEditedData] = useState(counselor);
     const [newLanguage, setNewLanguage] = useState('');
     const [newSpecialization, setNewSpecialization] = useState('');
+    const { options: specializationOptions, addOption: addSpecializationOption } = useSpecializationOptions();
+    const [customSpecialization, setCustomSpecialization] = useState('');
+    const [specializationError, setSpecializationError] = useState('');
+    const [addingSpecialization, setAddingSpecialization] = useState(false);
     const [newConsultationMode, setNewConsultationMode] = useState('');
     const [newCertification, setNewCertification] = useState({
         name: '',
@@ -332,6 +337,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     consultationMode: Array.isArray(userData.consultationMode) ? userData.consultationMode : [],
                     isActive: userData.isActive || true,
                     profileCompleted: userData.profileCompleted || false,
+                    feeReview: userData.feeReview || { status: 'pending' },
                     profileCompletion: getProfileCompletion({ ...userData, role: 'counsellor' }),
                     age: userData.age || null,
                     gender: userData.gender || '',
@@ -683,14 +689,24 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
     };
 
     // Specialization handlers
-    const handleAddSpecialization = () => {
-        if (newSpecialization.trim() && !editedData.specialization.includes(newSpecialization.trim())) {
+    const handleAddSpecialization = async () => {
+        setSpecializationError('');
+        let selected = newSpecialization;
+        if (selected === 'Other') {
+            if (!customSpecialization.trim()) { setSpecializationError('Please enter your specialization'); return; }
+            setAddingSpecialization(true);
+            try { selected = await addSpecializationOption(customSpecialization); }
+            catch (error) { setSpecializationError(error.response?.data?.message || 'Could not add specialization. Please try again.'); return; }
+            finally { setAddingSpecialization(false); }
+        }
+        if (selected.trim() && !editedData.specialization.some(value => value.toLowerCase() === selected.trim().toLowerCase())) {
             setEditedData(prev => ({
                 ...prev,
-                specialization: [...prev.specialization, newSpecialization.trim()]
+                specialization: [...prev.specialization, selected.trim()]
             }));
-            setNewSpecialization('');
         }
+        setNewSpecialization('');
+        setCustomSpecialization('');
     };
 
     const handleRemoveSpecialization = (specToRemove) => {
@@ -1480,21 +1496,24 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                                         className={`${COUNSELOR_PROFILE_CLASS}__input`}
                                     >
                                         <option value="">Select specialization</option>
-                                        {SPECIALIZATION_OPTIONS
+                                        {specializationOptions
                                             .filter((option) => !editedData.specialization.includes(option))
                                             .map((option) => (
                                                 <option key={option} value={option}>{option}</option>
                                             ))}
+                                        <option value="Other">Other</option>
                                     </select>
+                                    {newSpecialization === 'Other' && <input type="text" value={customSpecialization} onChange={(e) => setCustomSpecialization(e.target.value)} className={`${COUNSELOR_PROFILE_CLASS}__input`} placeholder="Enter your specialization" maxLength={100} aria-label="Your specialization" />}
                                     <button
                                         type="button"
                                         onClick={handleAddSpecialization}
                                         className={`${COUNSELOR_PROFILE_CLASS}__add-btn`}
-                                        disabled={!newSpecialization}
+                                        disabled={!newSpecialization || addingSpecialization || (newSpecialization === 'Other' && !customSpecialization.trim())}
                                     >
                                         + {t('add')}
                                     </button>
                                 </div>
+                                {specializationError && <span role="alert">{specializationError}</span>}
                             </div>
                         ) : (
                             counselor?.specialization?.join(', ') || 'Not specified'
@@ -1837,6 +1856,8 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     <div className={`${COUNSELOR_PROFILE_CLASS}__card`}>
                         <h3 className={`${COUNSELOR_PROFILE_CLASS}__card-title`}>Checkup Fee ({currencyForCountry(editedData.address?.country) || "select country"})</h3>
                         {isEditing ? <input className={`${COUNSELOR_PROFILE_CLASS}__input`} aria-label="Checkup Fee" type="number" min="0" max="9999999.99" step={currencyForCountry(editedData.address?.country) ? 10 ** -currencyDigits(currencyForCountry(editedData.address.country)) : "any"} value={editedData.consultationFee ?? ''} onChange={e => handleInputChange('consultationFee', e.target.value)} placeholder="Enter your fee per checkup" /> : <p>{counselor?.consultationFee != null && counselor.consultationFee !== '' ? formatFee(counselor.consultationFee, feeCurrency(counselor)) : 'Not set'}</p>}
+                        <p role="status">Fee review: {counselor?.feeReview?.status || 'pending'}. Your fee and location are reviewed by the admin before your profile is visible to users.{counselor?.feeReview?.note ? ` Admin note: ${counselor.feeReview.note}` : ''}</p>
+                        {counselor?.feeReview?.marketMin != null && counselor?.feeReview?.marketMax != null && <p>Admin-reviewed market range: {formatFee(counselor.feeReview.marketMin, feeCurrency(counselor))} – {formatFee(counselor.feeReview.marketMax, feeCurrency(counselor))}</p>}
                     </div>
                     {/* Experience */}
                     <div className={`${COUNSELOR_PROFILE_CLASS}__card`}>

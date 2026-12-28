@@ -31,7 +31,7 @@ export default function SmartQRCode({ embedded = false }) {
     <section className="landing-app-download" aria-label="Download the Humaeli app">
       <div className="landing-app-download-card">
         <div className="landing-app-copy">
-          <h2>Your Mental Wellness <span>Our Daily Support</span></h2>
+          <h2>Your Mental Wellness <span> Daily Support</span></h2>
           <p>Connect with consultants and manage your wellness journey — just a tap away.</p>
           <div className="landing-app-stores">
             <a href="https://apps.apple.com/in/app/humaeli/id6796962978" aria-label="Download Humaeli on the App Store"><FaApple aria-hidden="true" /><span><small>Download on the</small><strong>App Store</strong></span></a>

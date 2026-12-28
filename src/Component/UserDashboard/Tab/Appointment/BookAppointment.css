@@ -2325,7 +2325,8 @@
   font-weight: 600;
 }
 
-.booking-field-card-unique input {
+.booking-field-card-unique input,
+.booking-field-card-unique select {
   width: 100%;
   padding: 0;
   border: 0;
@@ -2334,6 +2335,19 @@
   color: #344054;
   font: inherit;
   font-size: 12px;
+}
+
+.booking-field-card-unique select {
+  appearance: auto;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.booking-appointment-modal-unique .booking-field-card-unique select:focus,
+.booking-appointment-modal-unique .booking-field-card-unique select:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 
 .booking-appointment-modal-unique .booking-field-card-unique input:focus,

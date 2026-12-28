@@ -158,6 +158,12 @@
 .counselor-appointments-reference .couns-table-text { min-width:140px; max-width:240px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .counselor-appointments-reference .couns-appointments-table .status-badge-stitch { display:inline-flex; white-space:nowrap; line-height:1.4; }
 .counselor-appointments-reference .couns-table-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; min-width:175px; }
+.counselor-appointments-reference .apt-reject-dialog { width:min(560px, calc(100vw - 32px)); }
+.counselor-appointments-reference .apt-alternative-time { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
+.counselor-appointments-reference .apt-alternative-time label, .counselor-appointments-reference .apt-reject-reason { display:grid; gap:6px; color:#173e37; font-size:13px; font-weight:600; }
+.counselor-appointments-reference .apt-alternative-time input, .counselor-appointments-reference .apt-reject-reason textarea { width:100%; box-sizing:border-box; border:1px solid #cbded8; border-radius:8px; padding:10px; font:inherit; font-weight:400; background:#fff; }
+.counselor-appointments-reference .apt-reject-reason textarea { resize:vertical; min-height:92px; }
+.counselor-appointments-reference .apt-reject-dialog .stitch-btn-reject:disabled { opacity:.5; cursor:not-allowed; }
 .counselor-appointments-reference .couns-table-actions :is(.stitch-btn-accept, .stitch-btn-reject, .apt-view-details) { min-height:36px; padding:8px 10px; margin:0; font-size:12px; }
 .counselor-appointments-reference .couns-table-actions .apt-view-details { width:100%; }
 .counselor-appointments-reference .couns-appointments-table .couns-appointments-empty { padding:40px 20px; text-align:center; color:#7184a8; }

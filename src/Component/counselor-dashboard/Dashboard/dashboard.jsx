@@ -372,6 +372,7 @@ import {
   FaUserMd,
   FaFilePrescription,
   FaThLarge,
+  FaClock,
 } from "react-icons/fa";
 import useVibration from "../../../hooks/useVibration";
 import useRingtone from "../../../hooks/useRingtone";
@@ -391,6 +392,8 @@ import useCallManagement from "./hooks/useCallManagement";
 import usePendingRequests from "./hooks/usePendingRequests";
 
 import CounselorSidebar from "./components/CounselorSidebar";
+import ConsultantAvailabilityToggle from "./components/ConsultantAvailabilityToggle";
+import ConsultantAvailabilitySchedule from "./components/ConsultantAvailabilitySchedule";
 import {
   MobileHeader,
   MobileMenuOverlay,
@@ -603,6 +606,7 @@ export default function CounselorDashboard() {
     { id: "messages", icon: <FaComments />, label: t('chats'), badge: pendingRequests.length },
     ...(canReviewPrescriptions ? [{ id: "prescriptions", icon: <FaFilePrescription />, label: t('prescriptions'), badge: 0 }] : []),
     { id: "appointments", icon: <FaCalendarAlt />, label: t('appointments') },
+    { id: "availability", icon: <FaClock />, label: "Availability slots", badge: 0 },
     { id: "sessions", icon: <FaVideo />, label: t('sessions'), badge: 0 },
     { id: "call_history", icon: <FaHistory />, label: t('call_history'), badge: 0 },
     ...(!isPsychiatrist ? [{ id: "psychiatrists", icon: <FaUserMd />, label: t('psychiatrists'), badge: 0 }] : []),
@@ -802,6 +806,7 @@ export default function CounselorDashboard() {
       )}
 
       <div className={`couns-main-content ${activeTab === "call_history" ? "couns-main-content--calls" : ""} ${isMobile ? "mobile" : ""}`} style={{ backgroundColor: activeTab === "dashboard" ? festivalSurface : undefined }}>
+        {!isMobile && <header className="couns-availability-header"><strong>Consultant dashboard</strong><ConsultantAvailabilityToggle /></header>}
         <Suspense fallback={<TabLoading />}>
         {activeTab === "dashboard" && (
           <div hidden={activeTab !== "dashboard"} className={`couns-tab-content ${festivalSurface ? 'festival-dashboard-surface' : ''}`}>
@@ -824,6 +829,7 @@ export default function CounselorDashboard() {
             loading={appointmentsLoading || loading}
           /></div>
         )}
+        {activeTab === "availability" && <ConsultantAvailabilitySchedule />}
 
        {activeTab === "sessions" && (
   <div hidden={activeTab !== "sessions"}><SessionsTab
@@ -885,7 +891,7 @@ export default function CounselorDashboard() {
 
         {activeTab === "notifications" && (
           <div hidden={activeTab !== "notifications"} className="couns-tab-content">
-            <NotificationsPage role="counsellor" onOpenNotification={(item) => handleTabChange(item.type === "appointment" ? "appointments" : item.type === "call" || item.type === "message" || item.type === "chat" ? "messages" : "sessions")} />
+            <NotificationsPage role="counsellor" onOpenNotification={(item) => handleTabChange(item.data?.type === "CONSULTATION_FEE_REVIEW" ? "profile" : item.type === "appointment" ? "appointments" : item.type === "call" || item.type === "message" || item.type === "chat" ? "messages" : "sessions")} />
           </div>
         )}
 

@@ -297,16 +297,8 @@ class TranslationService {
               ? value : await this.translate(text, targetLang, sourceLang);
             results[index] = this.validTranslation(text, translated) ? translated : text;
             this.cacheTranslation(text, targetLang, sourceLang, results[index]);
+            onProgress?.([{ index, original: text, translated: results[index] }]);
           }));
-        }
-        if (typeof onProgress === 'function') {
-          onProgress(
-            chunk.map(({ text, index }) => ({
-              index,
-              original: text,
-              translated: results[index] || text,
-            })),
-          );
         }
       }
     };

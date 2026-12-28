@@ -122,11 +122,12 @@ export default function DoctorLayout() {
         <p className="doctor-sidebar-label"><PortalText text={"DOCTOR PANEL"} /></p>
         <PortalElement as="nav" aria-label="Doctor navigation">
           {doctorMenuItems.map(({ path, icon, text }) => <NavLink key={path} to={path} className={({ isActive }) => `doctor-nav-link ${isActive || (path === "/patient-sms" && location.pathname.startsWith("/patient-chat/")) ? "active" : ""}`}><i className={`fa-solid ${icon}`} aria-hidden="true" /><span><PortalText text={text} /></span></NavLink>)}
-        </PortalElement>
-        <HelpFeedback className="doctor-nav-link doctor-feedback-button" />
-        <div className="doctor-sidebar-footer"><div className="doctor-sidebar-language"><LanguageSelector lang={lang} setLang={setLang} t={t} /></div>
-          <NavLink to="/doctorprofile" className="doctor-nav-link"><i className="fa-solid fa-user-doctor" aria-hidden="true" /><PortalText text={" My Profile"} /></NavLink>
           <NavLink to="/setting" className="doctor-nav-link"><i className="fa-solid fa-gear" aria-hidden="true" /><PortalText text={" Settings"} /></NavLink>
+          <HelpFeedback className="doctor-nav-link doctor-feedback-button" />
+        </PortalElement>
+        <div className="doctor-sidebar-footer">
+          <NavLink to="/doctorprofile" className="doctor-nav-link"><i className="fa-solid fa-user-doctor" aria-hidden="true" /><PortalText text={" My Profile"} /></NavLink>
+          <div className="doctor-sidebar-language"><LanguageSelector lang={lang} setLang={setLang} t={t} /></div>
         </div>
           <button type="button" className="doctor-nav-link doctor-logout-button" onClick={() => setShowLogoutConfirm(true)} disabled={loggingOut} aria-haspopup="dialog">
             <FaSignOutAlt aria-hidden="true" /><span><PortalText text={"Logout"} /></span>

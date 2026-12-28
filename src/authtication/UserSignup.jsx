@@ -58,7 +58,7 @@ const getLatestBirthDate = (minimumAge) => {
   return formatDateInputValue(date);
 };
 
-const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival }) => {
+const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival, onBackToRole }) => {
   const ownFestival = useFestivalTheme('public', true, !sharedFestival);
   const { theme: festivalTheme, loading: festivalLoading } = sharedFestival || ownFestival;
   const navigate = useNavigate();
@@ -880,7 +880,7 @@ const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival }) => 
   if (festivalLoading) return <div className="festival-auth-loading" role="status">Loading…</div>;
 
   return (
-    <div className={`us-wrapper ${festivalAuthStyle ? 'festival-auth' : ''}`} style={festivalAuthStyle}>
+    <div className={`us-wrapper ${festivalAuthStyle ? 'festival-auth' : isLogin ? 'us-default-login' : 'us-default-signup'}`} style={festivalAuthStyle}>
       <FestivalAuthVideo theme={festivalTheme} enabled={Boolean(festivalAuthStyle)} />
       {notification.show && (
         <div className={`us-notification us-notification-${notification.type}`}>
@@ -932,11 +932,18 @@ const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival }) => 
         </div>
 
         <div className="us-form-section">
-          {isMobile && (
+          {(isMobile || onBackToRole) && (
             <button
               type="button"
               className="us-mobile-text-back"
-              onClick={() => navigate(-1)}
+              onClick={() => {
+                if (onBackToRole) return onBackToRole();
+                if (window.history.state?.idx > 0) {
+                  navigate(-1);
+                } else {
+                  navigate(isLogin ? "/" : "/login", { replace: true });
+                }
+              }}
             >
               ← Back
             </button>

@@ -298,7 +298,7 @@ export default function useAppointments(activeTab) {
   }, [getCounselorChats, hydrateAppointmentAvatars]);
 
   // ✅ Handle update appointment status
-  const handleUpdateAppointmentStatus = useCallback(async (id, status) => {
+  const handleUpdateAppointmentStatus = useCallback(async (id, status, reason = "") => {
     try {
       const token = getAuthToken();
       if (!token) {
@@ -308,7 +308,7 @@ export default function useAppointments(activeTab) {
 
       await axios.patch(
         `${API_BASE_URL}/api/appointments/${id}/status`,
-        { status },
+        { status, ...(reason ? { reason, cancellation_reason: reason } : {}) },
         { headers: { Authorization: `Bearer ${token}` } },
       );
       

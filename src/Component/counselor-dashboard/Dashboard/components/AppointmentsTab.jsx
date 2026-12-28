@@ -21,6 +21,10 @@ export default function AppointmentsTab({
   const [pageSize, setPageSize] = React.useState(10);
   React.useEffect(() => { setPage(1); }, [statusFilter, selectedStatus, searchTerm, selectedDate, pageSize]);
   const [detailAppointment, setDetailAppointment] = React.useState(null);
+  const [rejectAppointment, setRejectAppointment] = React.useState(null);
+  const [rejectReason, setRejectReason] = React.useState("");
+  const [alternativeDate, setAlternativeDate] = React.useState("");
+  const [alternativeTime, setAlternativeTime] = React.useState("");
   const detailDialogRef = React.useRef(null);
   React.useEffect(() => {
     if (!detailAppointment) return;
@@ -187,7 +191,7 @@ export default function AppointmentsTab({
                       <td><div className="couns-table-actions">
                         {apt.status === "pending" && <>
                           <button className="stitch-btn-accept" type="button" onClick={() => handleUpdateAppointmentStatus(apt._id, "confirmed")}><FaCheck aria-hidden="true" />{t("accept")}</button>
-                          <button className="stitch-btn-reject" type="button" onClick={() => handleUpdateAppointmentStatus(apt._id, "canceled")}><FaTimes aria-hidden="true" />{t("reject")}</button>
+                          <button className="stitch-btn-reject" type="button" onClick={() => { setRejectAppointment(apt); setRejectReason(""); setAlternativeDate(""); setAlternativeTime(""); }}><FaTimes aria-hidden="true" />{t("reject")}</button>
                         </>}
                         <button type="button" className="apt-view-details" onClick={() => setDetailAppointment(apt)}>{t("View Details")}</button>
                       </div></td>
@@ -235,6 +239,7 @@ export default function AppointmentsTab({
           </section>
         </div>
       )}
+      {rejectAppointment && <div className="apt-detail-backdrop" onClick={() => setRejectAppointment(null)}><section className="apt-detail-dialog apt-reject-dialog" role="dialog" aria-modal="true" onClick={event => event.stopPropagation()}><h2>Suggest another time</h2><p>The user will receive your reason and the next time you can consult.</p><div className="apt-alternative-time"><label>Available date<input type="date" min={new Date().toISOString().slice(0, 10)} value={alternativeDate} onChange={event => setAlternativeDate(event.target.value)} required /></label><label>Available from<input type="time" value={alternativeTime} onChange={event => setAlternativeTime(event.target.value)} required /></label></div><label className="apt-reject-reason">Message to user<textarea value={rejectReason} onChange={event => setRejectReason(event.target.value)} placeholder="Example: Consultant is currently not available, please select the next availability." rows={4} /></label><div className="couns-table-actions"><button type="button" className="stitch-btn-reject" disabled={!alternativeDate || !alternativeTime} onClick={() => { const readableDate = new Date(`${alternativeDate}T${alternativeTime}`).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); const message = `${rejectReason.trim() || "Consultant is currently not available, please select the next availability."} I can consult you on ${readableDate}. Please select this or another available slot.`; handleUpdateAppointmentStatus(rejectAppointment._id, "canceled", message); setRejectAppointment(null); }}>Cancel and send time</button><button type="button" onClick={() => setRejectAppointment(null)}>Keep request</button></div></section></div>}
     </div>
   );
 }

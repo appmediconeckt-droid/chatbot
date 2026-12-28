@@ -6503,7 +6503,7 @@ html {
   object-position: center center;
 }
 
-@media (min-width: 561px) {
+@media (min-width: 901px) {
   .humaeli section.features .features-showcase {
     grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) !important;
     align-items: center !important;
@@ -6516,6 +6516,22 @@ html {
 
   .humaeli section.features .features-content {
     align-self: center !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .humaeli section.features .features-showcase {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .humaeli section.features .features-image-wrap {
+    height: auto;
+    line-height: 0;
+  }
+
+  .humaeli section.features .features-image-wrap video {
+    height: auto;
+    object-fit: contain;
   }
 }
 .footer-venture-logo {

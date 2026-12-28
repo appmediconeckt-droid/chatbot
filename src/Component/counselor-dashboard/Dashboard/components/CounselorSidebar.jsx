@@ -87,7 +87,7 @@ export default function CounselorSidebar({
               )}
             </button>
           ))}
-          <HelpFeedback className="couns-sidebar-item" iconClassName="couns-sidebar-icon" textClassName="couns-sidebar-text" />
+          <HelpFeedback scope="counselor" className="couns-sidebar-item" iconClassName="couns-sidebar-icon" textClassName="couns-sidebar-text" />
         </nav>
 
         {/* Actions Section */}

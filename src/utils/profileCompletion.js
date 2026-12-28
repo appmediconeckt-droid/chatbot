@@ -33,6 +33,9 @@ export const getProfileCompletion = (data = {}) => {
       ["consultationMode", "At least one consultation mode", hasItems(data.consultationMode)],
       ["certifications", "Certification with uploaded document", Array.isArray(data.certifications) && data.certifications.some((cert) => hasText(cert?.name) && (hasText(cert?.documentUrl) || hasText(cert?.documentPublicId)))],
     );
+    if (String(data.role || '').toLowerCase() !== 'doctor') {
+      checks.push(['consultationFee', 'Checkup fee', data.consultationFee !== null && data.consultationFee !== undefined && String(data.consultationFee).trim() !== '' && Number.isFinite(Number(data.consultationFee)) && Number(data.consultationFee) >= 0]);
+    }
   }
   const fields = checks.map(([key, label, complete]) => ({ key, label, complete: Boolean(complete) }));
   const completedFields = fields.filter((field) => field.complete).length;

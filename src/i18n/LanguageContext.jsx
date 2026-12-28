@@ -167,6 +167,12 @@ async function translateMissingMessages(lang, localeMessages, onProgress) {
     if (!localizedValue || typeof localizedValue !== 'string') return true;
     return localizedValue.trim().toLocaleLowerCase()
       === englishValue.trim().toLocaleLowerCase();
+  }).sort(([a], [b]) => {
+    // These visible sidebar and privacy controls should not wait for the
+    // entire application catalog to finish translating.
+    const priority = (key) => key.startsWith('privacy.aiContent.')
+      || key === 'prescriptions' || key === 'feedback_support_menu';
+    return Number(priority(b)) - Number(priority(a));
   });
   if (!missingEntries.length) return {};
 
@@ -587,6 +593,9 @@ const TRANSLATION_KEY_ALIASES = {
 
 const getSemanticAliases = (key) => {
   const normalized = String(key || "").toLocaleLowerCase();
+  // These are full policy statements, so a generic “Privacy” label is not
+  // a meaningful substitute while their translations are loading.
+  if (normalized.startsWith("privacy.aicontent.")) return [];
   if (normalized.startsWith("sessions.")) {
     if (/no.?sessions|empty/.test(normalized)) return ["no_sessions_for_date", "sessions"];
     if (/refresh/.test(normalized)) return ["refresh_messages", "sessions"];
@@ -648,6 +657,17 @@ function makeT(lang, translations) {
           === englishValue.trim().toLocaleLowerCase();
 
       if (localizedValue && !isEnglishCopy) return localizedValue;
+
+      // A previously translated message is available synchronously, without
+      // waiting for the background catalog request to reach this key again.
+      if (lang !== 'en-US' && typeof englishValue === 'string') {
+        const cached = translationService.cache.get(
+          translationService.getCacheKey(englishValue, lang, 'en-US'),
+        );
+        if (translationService.validTranslation(englishValue, cached) && cached !== englishValue) {
+          return cached;
+        }
+      }
 
       const aliases = TRANSLATION_KEY_ALIASES[lookupKey]
         || getSemanticAliases(lookupKey);
@@ -751,7 +771,7 @@ export function useDoctorTranslation() {
 export function usePortalLanguage(scope = 'patient') {
   const ctx = useContext(LanguageContext);
   if (!ctx) throw new Error('usePortalLanguage must be used within LanguageProvider');
-  const lang = scope === 'doctor' ? ctx.doctorLang : scope === 'receptionist' ? ctx.receptionistLang : ctx.userLang;
-  const setLang = scope === 'doctor' ? ctx.setDoctorLang : scope === 'receptionist' ? ctx.setReceptionistLang : ctx.setUserLang;
+  const lang = scope === 'doctor' ? ctx.doctorLang : scope === 'receptionist' ? ctx.receptionistLang : scope === 'counselor' ? ctx.counselorLang : ctx.userLang;
+  const setLang = scope === 'doctor' ? ctx.setDoctorLang : scope === 'receptionist' ? ctx.setReceptionistLang : scope === 'counselor' ? ctx.setCounselorLang : ctx.setUserLang;
   return { lang, messages: ctx.translations[lang] || {}, setLang, t: makeT(lang, ctx.translations) };
 }
