@@ -12,6 +12,8 @@ import { API_BASE_URL } from "../../axiosConfig";
 import { captureAndSendLocation } from "../../authtication/locationHelper";
 import { useUserTranslation } from "../../i18n/LanguageContext";
 import AvatarBuilder from "./AvatarBuilder";
+import CameraCapture from "../common/CameraCapture/CameraCapture";
+import { PROFILE_PHOTO_ACCEPT, profilePhotoError } from "../../utils/profilePhotoFile";
 import { getDefaultAvatarUrl } from "../../utils/defaultAvatar";
 import {
   FaCamera,
@@ -82,7 +84,7 @@ const PatientProfile = () => {
   const [selectedAvatarPayload, setSelectedAvatarPayload] = useState(null);
   const [showAvatarBuilder, setShowAvatarBuilder] = useState(false);
   const photoInputRef = useRef(null);
-  const cameraInputRef = useRef(null);
+  const [showCamera, setShowCamera] = useState(false);
   const [isUpdatingLocation, setIsUpdatingLocation] = useState(false);
   const [showNotification, setShowNotification] = useState({
     show: false,
@@ -511,17 +513,10 @@ const PatientProfile = () => {
     );
   };
 
-  const handlePhotoPicked = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      showNotificationMessage("Please choose an image file.", "error");
-      event.target.value = "";
-      return;
-    }
-    if (file.size > 6 * 1024 * 1024) {
-      showNotificationMessage("Choose an image smaller than 6 MB.", "error");
-      event.target.value = "";
+  const choosePhoto = (file) => {
+    const invalid = profilePhotoError(file);
+    if (invalid) {
+      showNotificationMessage(invalid, "error");
       return;
     }
     setProfileImage(URL.createObjectURL(file));
@@ -529,7 +524,12 @@ const PatientProfile = () => {
     setProfileImageRemoved(false);
     setSelectedAvatarPayload(null);
     showNotificationMessage("Photo selected. Click Save Changes to update your profile.", "success");
+  };
+
+  const handlePhotoPicked = (event) => {
+    const file = event.target.files?.[0];
     event.target.value = "";
+    if (file) choosePhoto(file);
   };
 
   const handleAvatarSelect = async (avatar) => {
@@ -949,9 +949,8 @@ const PatientProfile = () => {
                     )}
                   </div>
                   <div className="upload-actions">
-                    <input ref={photoInputRef} type="file" accept="image/*" onChange={handlePhotoPicked} hidden />
-                    <input ref={cameraInputRef} type="file" accept="image/*" capture="user" onChange={handlePhotoPicked} hidden />
-                    <button type="button" className="upload-btn" onClick={() => cameraInputRef.current?.click()}>
+                    <input ref={photoInputRef} type="file" accept={PROFILE_PHOTO_ACCEPT} onChange={handlePhotoPicked} hidden />
+                    <button type="button" className="upload-btn" onClick={() => setShowCamera(true)}>
                       Take a Photo
                     </button>
                     <button type="button" className="upload-btn" onClick={() => photoInputRef.current?.click()}>
@@ -975,7 +974,7 @@ const PatientProfile = () => {
                       </button>
                     )}
                   </div>
-                  <small>Choose an avatar, take a photo, or upload an image. Save Changes to apply it.</small>
+                  <small>Choose an avatar, take a photo, or upload an image. Save Changes to apply it. Consultants and doctors you contact can see this picture.</small>
                 </div>
               </div>
 
@@ -1277,6 +1276,7 @@ const PatientProfile = () => {
         </div>
       )}
 
+      {showCamera && <CameraCapture onCapture={choosePhoto} onClose={() => setShowCamera(false)} />}
       {showAvatarBuilder && (
         <AvatarBuilder
           userName={editFormData.name || patientData.personalInfo.name}

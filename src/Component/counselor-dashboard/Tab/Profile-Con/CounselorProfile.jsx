@@ -12,6 +12,8 @@ import { getDefaultAvatarUrl, isPreviewAvatarUrl } from "../../../../utils/defau
 
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import AvatarBuilder from '../../../PatientProfile/AvatarBuilder';
+import { avatarFile, avatarUrlOf } from '../../../../utils/profilePhotoFile';
 import './CounselorProfile.css';
 import { API_BASE_URL } from '../../../../axiosConfig';
 import { captureAndSendLocation } from '../../../../authtication/locationHelper';
@@ -90,6 +92,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
     const [profileLoaded, setProfileLoaded] = useState(false);
     const [isUpdatingLocation, setIsUpdatingLocation] = useState(false);
     const [showPhotoModal, setShowPhotoModal] = useState(false);
+    const [showAvatarBuilder, setShowAvatarBuilder] = useState(false);
     const [cameraMode, setCameraMode] = useState(false);
     const [cameraError, setCameraError] = useState('');
     const [isCameraReady, setIsCameraReady] = useState(false);
@@ -503,6 +506,35 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
             } finally {
                 setLoading(false);
             }
+        }
+    };
+
+    const handleAvatarSelect = async (avatar) => {
+        const avatarUrl = avatarUrlOf(avatar);
+        if (!avatarUrl) return;
+        try {
+            const file = await avatarFile(avatarUrl);
+            if (file) {
+                await handleProfilePhotoUpload(file);
+                return;
+            }
+            setLoading(true);
+            setError('');
+            const formData = new FormData();
+            formData.append('avatarUrl', avatarUrl);
+            const response = await updateCounselorProfile(formData);
+            if (!response.data?.success) throw new Error(response.data?.message || 'Failed to save avatar');
+            const savedPhoto = response.data.user?.profilePhoto;
+            const profilePhotoUrl = (typeof savedPhoto === 'string' ? savedPhoto : savedPhoto?.url) || avatarUrl;
+            setCounselor(prev => ({ ...prev, profilePhoto: savedPhoto || null, profilePhotoUrl }));
+            setEditedData(prev => ({ ...prev, profilePhoto: null, profilePhotoUrl }));
+            setSuccessMessage('Avatar saved successfully!');
+            window.dispatchEvent(new CustomEvent('profile-updated', { detail: { role: 'counselor' } }));
+            setTimeout(() => setSuccessMessage(''), 3000);
+        } catch (avatarError) {
+            setError(avatarError.response?.data?.message || avatarError.message || 'Failed to save avatar. Please try again.');
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -1146,6 +1178,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
 
     // Single Photo Modal with Camera Support
     const PhotoUploadModal = () => {
+        if (showAvatarBuilder) return <AvatarBuilder userName="consultant" onSelect={handleAvatarSelect} onClose={() => setShowAvatarBuilder(false)} />;
         if (!showPhotoModal) return null;
 
         return (
@@ -1258,6 +1291,17 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                                         <div>
                                             <div className={`${COUNSELOR_PROFILE_CLASS}__modal-option-title`}>Take Photo with Camera</div>
                                             <div className={`${COUNSELOR_PROFILE_CLASS}__modal-option-desc`}>Capture a new photo using your camera</div>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        onClick={() => { closePhotoModal(); setShowAvatarBuilder(true); }}
+                                        className={`${COUNSELOR_PROFILE_CLASS}__modal-option-btn`}
+                                    >
+                                        <span className={`${COUNSELOR_PROFILE_CLASS}__modal-option-icon`}>🙂</span>
+                                        <div>
+                                            <div className={`${COUNSELOR_PROFILE_CLASS}__modal-option-title`}>Create Avatar</div>
+                                            <div className={`${COUNSELOR_PROFILE_CLASS}__modal-option-desc`}>Choose or generate an avatar</div>
                                         </div>
                                     </button>
 

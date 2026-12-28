@@ -4,6 +4,10 @@ import { usePortalTranslator, PortalText, PortalElement } from "../../common/Por
 import { formatPhoneWithCountryCode } from '../../../utils/phoneDisplay.js';
 import { getProfileCompletion, getLocalPhoneMaxLength, limitPhoneDigits, normalizePhoneNumber } from "../../../utils/profileCompletion";
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
+import AvatarBuilder from "../../PatientProfile/AvatarBuilder.jsx";
+import CameraCapture from "../../common/CameraCapture/CameraCapture.jsx";
+import { PROFILE_PHOTO_ACCEPT, avatarFile, avatarUrlOf, profilePhotoError } from "../../../utils/profilePhotoFile.js";
 import { useDoctorUser } from "../doctorApi.js";
 import axios from "../../../axiosConfig.js";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -63,6 +67,8 @@ export default function DoctorProfileFlow() {
   const authUser = useDoctorUser();
   const [savedProfileData, setSavedProfileData] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [photoDialog, setPhotoDialog] = useState("");
   const [certificateFile, setCertificateFile] = useState(null);
   const [certificateName, setCertificateName] = useState('');
   const [profile, setProfile] = useState({
@@ -217,15 +223,33 @@ export default function DoctorProfileFlow() {
     validateProfessional(profileData);
   };
 
+  const choosePhoto = (file) => {
+    const invalid = profilePhotoError(file);
+    setProfileError(invalid);
+    if (invalid) return;
+    setPhotoFile(file);
+    setAvatarUrl("");
+    const photo = URL.createObjectURL(file);
+    setProfile((current) => ({ ...current, photo }));
+  };
+
   const handlePhotoUpload = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      setPhotoFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfile({ ...profile, photo: reader.result });
-      };
-      reader.readAsDataURL(file);
+    e.target.value = "";
+    if (file) choosePhoto(file);
+  };
+
+  const handleAvatarSelect = async (avatar) => {
+    const url = avatarUrlOf(avatar);
+    if (!url) return;
+    try {
+      const file = await avatarFile(url);
+      if (file) { choosePhoto(file); return; }
+      setPhotoFile(null);
+      setAvatarUrl(url);
+      setProfile((current) => ({ ...current, photo: url }));
+    } catch {
+      setProfileError("The avatar could not be prepared. Please try again.");
     }
   };
 
@@ -258,6 +282,7 @@ export default function DoctorProfileFlow() {
     setEditFormData({});
     if (savedProfileData) setProfile(mapApiProfile(savedProfileData));
     setPhotoFile(null);
+    setAvatarUrl("");
     setCertificateFile(null);
     setCertificateName('');
     setIsEditMode(false);
@@ -381,6 +406,7 @@ export default function DoctorProfileFlow() {
         formData.append(key, typeof value === 'object' ? JSON.stringify(value) : value ?? '');
       }
       if (photoFile) formData.append('profilePhoto', photoFile);
+      else if (avatarUrl) formData.append('avatarUrl', avatarUrl);
       const certificates = savedProfileData?.certifications || [];
       certificates.forEach((cert, index) => {
         for (const key of ['_id', 'name', 'issuedBy', 'issueDate', 'expiryDate', 'documentUrl', 'documentPublicId', 'documentName']) {
@@ -397,6 +423,7 @@ export default function DoctorProfileFlow() {
       if (!response.data.success || !saved) throw new Error(response.data.message || "Profile update failed");
       setSavedProfileData(saved);
       setProfile(mapApiProfile(saved));
+      setAvatarUrl("");
       setPhotoFile(null);
       setCertificateFile(null);
       setCertificateName('');
@@ -620,9 +647,13 @@ export default function DoctorProfileFlow() {
               </span>
             </div>
             <div><strong><PortalText text="Profile photo" /></strong><p><PortalText text="Add a clear photo so patients can recognise you." /></p>
-              <button type="button" className="doctor-edit-upload-button" onClick={() => document.getElementById('photoInput').click()}><PortalText text="Change photo" /></button>
+              <button type="button" className="doctor-edit-upload-button" onClick={() => document.getElementById('photoInput').click()}><PortalText text="Upload Photo" /></button>
+              <button type="button" className="doctor-edit-upload-button" onClick={() => setPhotoDialog("camera")}><PortalText text="Take a Photo" /></button>
+              <button type="button" className="doctor-edit-upload-button" onClick={() => setPhotoDialog("avatar")}><PortalText text="Create Avatar" /></button>
+              {photoDialog === "camera" && <CameraCapture onCapture={choosePhoto} onClose={() => setPhotoDialog("")} />}
+              {photoDialog === "avatar" && createPortal(<AvatarBuilder userName="doctor" onSelect={handleAvatarSelect} onClose={() => setPhotoDialog("")} />, document.body)}
             </div>
-            <input id="photoInput" type="file" className="d-none" accept="image/*" onChange={handlePhotoUpload} />
+            <input id="photoInput" type="file" className="d-none" accept={PROFILE_PHOTO_ACCEPT} onChange={handlePhotoUpload} />
           </div>
           <div className="doctor-edit-fields">
           <div className="row mt-3">

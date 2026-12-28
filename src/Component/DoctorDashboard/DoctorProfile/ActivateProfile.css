@@ -909,7 +909,7 @@
 .doctor-profile-edit-form .doctor-edit-avatar { position: relative; flex-shrink: 0; display: grid; place-items: center; width: 72px; height: 72px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: #e9eff8; color: #6684a8; box-shadow: 0 0 0 1px #dce5f0; font-size: 32px; }
 .doctor-profile-edit-form .doctor-edit-avatar-image { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: 50%; }
 .doctor-profile-edit-form .doctor-edit-avatar-image img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; object-fit: cover; object-position: center; border-radius: 50%; }
-.doctor-profile-edit-form .doctor-edit-upload-button { padding: 5px 10px; border: 1px solid #d4e0ef; border-radius: 6px; background: #fff; color: #2563a6; font-size: 11px; font-weight: 600; cursor: pointer; }
+.doctor-profile-edit-form .doctor-edit-upload-button { margin: 0 6px 6px 0; padding: 5px 10px; border: 1px solid #d4e0ef; border-radius: 6px; background: #fff; color: #2563a6; font-size: 11px; font-weight: 600; cursor: pointer; }
 .doctor-profile-edit-form .doctor-edit-upload-button:hover { background: #edf4ff; }
 .doctor-profile-edit-form .doctor-edit-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
 .doctor-profile-edit-form .doctor-edit-fields > .row { display: contents; }

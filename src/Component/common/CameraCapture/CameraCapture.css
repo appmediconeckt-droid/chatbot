@@ -8,7 +8,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1100;
+  /* Above the Edit Profile modal (10050). */
+  z-index: 10100;
   padding: 20px;
 }
 
@@ -149,7 +150,7 @@
 
 .camera-view {
   width: 100%;
-  height: 400px;
+  height: min(400px, 50vh);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -213,4 +214,9 @@
   .camera-view {
     height: 300px;
   }
+}
+
+.camera-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
