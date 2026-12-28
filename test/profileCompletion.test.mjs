@@ -14,6 +14,8 @@ const completeProfessional = () => ({
   specialization: ['Psychiatry'], experience: 0, qualification: 'MBBS', aboutMe: 'Doctor bio',
   languages: ['Hindi'], consultationMode: ['online'],
   certifications: [{ name: 'Degree', documentUrl: '/degree.pdf' }],
+  aadhaarNumber: '123456789012', panNumber: 'ABCDE1234F',
+  permanentAddress: { line1: 'Street', city: 'Delhi', state: 'Delhi', pincode: '110001', country: 'India' },
 });
 
 globalThis.localStorage ??= { getItem: () => null, setItem: () => {} };
@@ -46,7 +48,7 @@ function ProfilePreview({ saved, draft }) {
 
 test('missing server completion metadata still renders a complete local draft as 100%', () => {
   const html = renderToStaticMarkup(React.createElement(ProfilePreview, {
-    saved: null, draft: { ...completeProfessional(), role: 'counsellor' },
+    saved: null, draft: { ...completeProfessional(), role: 'counsellor', consultationFee: 500 },
   }));
   assert.match(html, /<strong>100%<\/strong>/);
   assert.doesNotMatch(html, /progressbar|<p|Reload your profile/);
@@ -70,7 +72,7 @@ test('progress bar stays visible when API completion metadata is missing', () =>
   assert.doesNotMatch(html, /0% complete/);
 });
 
-test('doctor profile reaches 100% without Aadhaar, PAN or permanent address', () => {
+test('doctor profile with every backend-required field reaches 100%', () => {
   const data = completeProfessional();
   const completion = getProfileCompletion(data);
   const html = renderToStaticMarkup(React.createElement(Progress, { completion }));
@@ -80,7 +82,7 @@ test('doctor profile reaches 100% without Aadhaar, PAN or permanent address', ()
 });
 
 test('completed counselor profile hides all details even while editing or preview is unavailable', () => {
-  const completion = getProfileCompletion({ ...completeProfessional(), role: 'counsellor' });
+  const completion = getProfileCompletion({ ...completeProfessional(), role: 'counsellor', consultationFee: 500 });
   const html = renderToStaticMarkup(React.createElement(Progress, { completion, editing: true, error: true }));
   assert.match(html, /Profile Completion/);
   assert.match(html, /<strong>100%<\/strong>/);
@@ -106,5 +108,20 @@ test('remaining supported fields still count toward completion', () => {
     assert.ok(getProfileCompletion(draft).percentage < 100);
   }
   assert.equal(getProfileCompletion(full).percentage, 100);
-  assert.ok(!getProfileCompletion(full).fields.some(({ key }) => ['aadhaarNumber', 'panNumber', 'permanentAddress'].includes(key)));
+});
+
+test('doctor completion follows the backend rule for identity and address', () => {
+  const doctor = completeProfessional();
+  for (const [key, value] of [['aadhaarNumber', '123'], ['panNumber', 'ABC'], ['permanentAddress', '']]) {
+    assert.equal(getProfileCompletion({ ...doctor, [key]: value }).isComplete, false, key);
+  }
+  assert.equal(getProfileCompletion({ ...doctor, address: {} }).isComplete, true);
+  assert.equal(getProfileCompletion({ ...doctor, permanentAddress: 'Old one-line address' }).isComplete, true);
+});
+
+test('counsellor completion needs the current address but no identity details', () => {
+  const { aadhaarNumber, panNumber, permanentAddress, ...rest } = completeProfessional();
+  const counsellor = { ...rest, role: 'counsellor', consultationFee: 500 };
+  assert.equal(getProfileCompletion(counsellor).isComplete, true);
+  assert.equal(getProfileCompletion({ ...counsellor, address: {} }).isComplete, false);
 });

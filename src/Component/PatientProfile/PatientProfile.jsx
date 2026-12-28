@@ -12,6 +12,7 @@ import { API_BASE_URL } from "../../axiosConfig";
 import { captureAndSendLocation } from "../../authtication/locationHelper";
 import { useUserTranslation } from "../../i18n/LanguageContext";
 import AvatarBuilder from "./AvatarBuilder";
+import { getDefaultAvatarUrl } from "../../utils/defaultAvatar";
 import {
   FaCamera,
   FaEdit,
@@ -48,21 +49,6 @@ const calculateAge = (dateOfBirth) => {
   if (!hasHadBirthdayThisYear) age -= 1;
   return age >= 0 ? age : "";
 };
-
-const getDefaultAvatar = (gender, age, seed) => {
-  const normalizedGender = String(gender || "other").toLowerCase();
-  const ageGroup = Number(age) >= 60 ? "senior" : Number(age) < 18 ? "youth" : Number(age) >= 40 ? "adult" : "young-adult";
-  const params = new URLSearchParams({
-    seed: `${seed || "humaeli-user"}-${normalizedGender}-${ageGroup}`,
-    backgroundColor: "e8f5ed",
-    radius: "50",
-    size: "256",
-    top: normalizedGender === "female" ? "longHair" : normalizedGender === "male" ? "shortHair" : "shortHairShortFlat",
-  });
-  if (ageGroup === "senior") params.set("hairColor", "b6b6b6");
-  return `https://api.dicebear.com/9.x/avataaars/png?${params.toString()}`;
-};
-
 
 export { PHONE_COUNTRIES } from '../../utils/phoneCountries.js';
 
@@ -255,11 +241,11 @@ const PatientProfile = () => {
 
       if (response.data.success && response.data.user) {
         const userData = response.data.user;
-        const profilePhotoUrl = getProfilePhotoUrl(userData) || getDefaultAvatar(
-          userData.gender,
-          userData.age ?? calculateAge(userData.dateOfBirth),
-          userData._id || userData.id || userData.email,
-        );
+        const profilePhotoUrl = getProfilePhotoUrl(userData) || getDefaultAvatarUrl({
+          gender: userData.gender,
+          age: userData.age ?? calculateAge(userData.dateOfBirth),
+          seed: userData._id || userData.id,
+        });
 
         const formattedData = {
           personalInfo: {

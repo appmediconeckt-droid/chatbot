@@ -7,6 +7,7 @@ import { formatPhoneWithCountryCode } from '../../../../utils/phoneDisplay.js';
 import useProfileCompletion from "../../../../hooks/useProfileCompletion";
 import { getProfileCompletion, getLocalPhoneLengths, getLocalPhoneMaxLength, limitPhoneDigits } from "../../../../utils/profileCompletion";
 import ProfileCompletion from "../../../common/ProfileCompletion";
+import { getDefaultAvatarUrl, isPreviewAvatarUrl } from "../../../../utils/defaultAvatar";
 
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -139,6 +140,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
         specialization: [],
         experience: 0,
         consultationFee: "",
+        consultationFees: { chat: "", voice: "", video: "" },
         education: '',
         email: '',
         phoneNumber: '',
@@ -296,7 +298,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     localStorage.setItem("userData", JSON.stringify(userData));
                 }
 
-                let profilePhotoUrl = 'https://via.placeholder.com/150x150?text=Profile';
+                let profilePhotoUrl = getDefaultAvatarUrl({ gender: userData.gender, age: calculateAgeFromDateOfBirth(userData.dateOfBirth), seed: userData._id });
                 if (userData.profilePhoto) {
                     if (typeof userData.profilePhoto === 'string') {
                         profilePhotoUrl = userData.profilePhoto;
@@ -318,6 +320,11 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                         (userData.specialization ? [userData.specialization] : []),
                     experience: userData.experience || 0,
                     consultationFee: userData.consultationFee ?? "",
+                    consultationFees: {
+                        chat: userData.consultationFees?.chat ?? userData.consultationFee ?? "",
+                        voice: userData.consultationFees?.voice ?? userData.consultationFee ?? "",
+                        video: userData.consultationFees?.video ?? userData.consultationFee ?? "",
+                    },
                     consultationCurrency: userData.consultationCurrency,
                     education: userData.education || userData.qualification || '',
                     email: userData.email || '',
@@ -656,7 +663,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
             if (!response.data?.success) {
                 throw new Error(response.data?.message || 'Failed to remove profile photo');
             }
-            const profilePhotoUrl = 'https://via.placeholder.com/150x150?text=Profile';
+            const profilePhotoUrl = getDefaultAvatarUrl({ gender: counselor?.gender, age: calculateAgeFromDateOfBirth(counselor?.dateOfBirth), seed: counselor?._id });
             setCounselor(prev => ({ ...prev, profilePhoto: null, profilePhotoUrl }));
             setEditedData(prev => ({ ...prev, profilePhoto: null, profilePhotoUrl }));
             setSuccessMessage('Profile photo removed');
@@ -997,11 +1004,11 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                 PHONE_COUNTRIES.find(({ code }) => code === phoneCountry) || PHONE_COUNTRIES[0];
             formData.append('phoneCountryCode', selectedPhoneCountry.dial);
             formData.append('qualification', editedData.qualification || editedData.education);
-            if (editedData.consultationFee !== '' && editedData.consultationFee != null) {
-                if (!validFee(editedData.consultationFee, currencyForCountry(editedData.address?.country))) throw new Error('Enter a valid checkup fee for your profile country.');
-                formData.append('consultationFee', editedData.consultationFee);
-                formData.append('consultationCurrency', currencyForCountry(editedData.address?.country));
-            }
+            const consultationFees = editedData.consultationFees || {};
+            const consultationCurrency = currencyForCountry(editedData.address?.country);
+            if (['chat', 'voice', 'video'].some(mode => !validFee(consultationFees[mode], consultationCurrency))) throw new Error('Enter a valid chat, voice and video fee for your profile country.');
+            formData.append('consultationFees', JSON.stringify({ chat: Number(consultationFees.chat), voice: Number(consultationFees.voice), video: Number(consultationFees.video) }));
+            formData.append('consultationCurrency', consultationCurrency);
             formData.append('experience', editedData.experience.toString());
             formData.append('location', editedData.location);
             formData.append('aboutMe', editedData.aboutMe);
@@ -1131,7 +1138,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
         phoneNumber: getCompletePhoneNumber(),
         phoneCountryCode: (PHONE_COUNTRIES.find(({ code }) => code === phoneCountry) || PHONE_COUNTRIES[0]).dial,
         profilePhoto: editedData.profilePhoto instanceof File ? 'pending-upload' :
-            (editedData.profilePhotoUrl?.includes('via.placeholder.com') ? null : editedData.profilePhotoUrl),
+            (isPreviewAvatarUrl(editedData.profilePhotoUrl) ? null : editedData.profilePhotoUrl),
         certifications: (editedData.certifications || []).map((cert) => ({
             ...cert, documentUrl: cert.document instanceof File ? 'pending-upload' : cert.documentUrl,
         })),
@@ -1854,8 +1861,12 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     </div>
 
                     <div className={`${COUNSELOR_PROFILE_CLASS}__card`}>
-                        <h3 className={`${COUNSELOR_PROFILE_CLASS}__card-title`}>Checkup Fee ({currencyForCountry(editedData.address?.country) || "select country"})</h3>
-                        {isEditing ? <input className={`${COUNSELOR_PROFILE_CLASS}__input`} aria-label="Checkup Fee" type="number" min="0" max="9999999.99" step={currencyForCountry(editedData.address?.country) ? 10 ** -currencyDigits(currencyForCountry(editedData.address.country)) : "any"} value={editedData.consultationFee ?? ''} onChange={e => handleInputChange('consultationFee', e.target.value)} placeholder="Enter your fee per checkup" /> : <p>{counselor?.consultationFee != null && counselor.consultationFee !== '' ? formatFee(counselor.consultationFee, feeCurrency(counselor)) : 'Not set'}</p>}
+                        <h3 className={`${COUNSELOR_PROFILE_CLASS}__card-title`}>Consultation fees ({currencyForCountry(editedData.address?.country) || "select country"})</h3>
+                        {isEditing ? <div className="consultation-mode-fees">
+                            {['chat', 'voice', 'video'].map(mode => <label key={mode}>{mode.charAt(0).toUpperCase() + mode.slice(1)}<input className={`${COUNSELOR_PROFILE_CLASS}__input`} aria-label={`${mode} consultation fee`} type="number" min="0" max="9999999.99" step={currencyForCountry(editedData.address?.country) ? 10 ** -currencyDigits(currencyForCountry(editedData.address.country)) : "any"} value={editedData.consultationFees?.[mode] ?? ''} onChange={e => setEditedData(previous => ({ ...previous, consultationFees: { ...previous.consultationFees, [mode]: e.target.value } }))} placeholder={`${mode} fee for 30 minutes`} /></label>)}
+                        </div> : <div className="consultation-mode-fees">
+                            {['chat', 'voice', 'video'].map(mode => <p key={mode}><strong>{mode.charAt(0).toUpperCase() + mode.slice(1)}</strong>{formatFee(counselor?.consultationFees?.[mode] ?? counselor?.consultationFee ?? 0, feeCurrency(counselor))} / 30 min</p>)}
+                        </div>}
                         <p role="status">Fee review: {counselor?.feeReview?.status || 'pending'}. Your fee and location are reviewed by the admin before your profile is visible to users.{counselor?.feeReview?.note ? ` Admin note: ${counselor.feeReview.note}` : ''}</p>
                         {counselor?.feeReview?.marketMin != null && counselor?.feeReview?.marketMax != null && <p>Admin-reviewed market range: {formatFee(counselor.feeReview.marketMin, feeCurrency(counselor))} – {formatFee(counselor.feeReview.marketMax, feeCurrency(counselor))}</p>}
                     </div>

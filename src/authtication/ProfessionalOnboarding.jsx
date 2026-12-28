@@ -1,10 +1,11 @@
 import { useState } from "react";
 import axios from "axios";
-import { FaArrowLeft, FaCheck, FaTimes } from "react-icons/fa";
+import { FaArrowLeft, FaCheck, FaEye, FaEyeSlash, FaTimes } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../axiosConfig";
-import { logoHorizontal } from "../assets/brandAssets";
+import footerHorizontalLogo from "../assets/humaeli-logo-horizontal-cropped.png";
 import { isStrongPassword, STRONG_PASSWORD_ERROR } from "../utils/passwordStrength";
+import LicenceUpload from "./LicenceUpload";
 import "./ProfessionalOnboarding.css";
 
 const categories = {
@@ -48,6 +49,8 @@ const calculateAge = (dateOfBirth) => {
 
 export default function ProfessionalOnboarding({ onBackToRole }) {
   const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -90,7 +93,7 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
     }
     if (step === 2) {
       if (!data.country || !data.timezone) return "Choose your country and time zone.";
-      if (!data.languages.length || !data.ageGroups.length || !data.onlineModes.length) return "Choose languages, age groups, and at least one online mode.";
+      if (!data.languages.length || !data.ageGroups.length || (!isDoctor && !data.onlineModes.length)) return isDoctor ? "Choose languages and target age groups." : "Choose languages, age groups, and at least one online mode.";
       if (!data.addressLine1.trim() || !data.city.trim() || !data.state.trim() || !data.pincode.trim()) return "Enter your complete practice address, including address line, city, state and pincode.";
     }
     return "";
@@ -131,7 +134,7 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
         location: `${data.city}, ${data.state}`, consultationMode: "online,offline",
         languages: data.languages.join(","), aboutMe: `${data.designation} | ${data.category}. Licence: ${data.licenseNumber}, issued by ${data.issuedBy}.`,
         emailVerificationToken, professionalCategory: data.category === "Other" ? data.otherCategory.trim() : data.category, professionalDesignation: data.designation === "Other" ? data.otherDesignation.trim() : data.designation,
-        country: data.country, timezone: data.timezone, targetAgeGroups: data.ageGroups.join(","), onlineModes: data.onlineModes.join(","),
+        country: data.country, timezone: data.timezone, targetAgeGroups: data.ageGroups.join(","), onlineModes: isDoctor ? "" : data.onlineModes.join(","),
         practiceType: "both", address: JSON.stringify({ line1: data.addressLine1, line2: data.addressLine2, city: data.city, state: data.state, pincode: data.pincode, country: data.country }),
       };
       Object.entries(fields).forEach(([key, value]) => body.append(key, String(value)));
@@ -152,7 +155,7 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
 
   return (
     <main className="pro-onboard-page">
-      <header className="pro-onboard-header"><img src={logoHorizontal} alt="Humaeli" /><span>{String(step + 1).padStart(2, "0")} · {step === 0 ? "Account" : step === 1 ? "Professional profile" : "Practice setup"}</span><span>English</span></header>
+      <header className="pro-onboard-header"><img src={footerHorizontalLogo} alt="Humaeli" /><span>{String(step + 1).padStart(2, "0")} · {step === 0 ? "Account" : step === 1 ? "Professional profile" : "Practice setup"}</span><span>English</span></header>
       <section className="pro-onboard-shell">
         <aside className="pro-onboard-side">
           <div className="pro-onboard-eyebrow"> PROFESSIONAL ONBOARDING</div>
@@ -172,8 +175,8 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
             <label>Gender *<select value={data.gender} onChange={(e) => update("gender", e.target.value)}><option value="">Choose your gender</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
             <label>Email *<div className="pro-onboard-inline"><input type="email" value={data.email} onChange={(e) => { update("email", e.target.value); setEmailVerified(false); setEmailVerificationToken(""); }} placeholder="you@example.com" autoComplete="email" /><button type="button" onClick={sendCode} disabled={busy || emailVerified}>{emailVerified ? "Verified ✓" : "Email code"}</button></div></label>
             <label>Phone *<input type="tel" value={data.phoneNumber} onChange={(e) => update("phoneNumber", e.target.value)} placeholder="+91 98220 45117" autoComplete="tel" /></label>
-            <label>Password *<input type="password" value={data.password} onChange={(e) => update("password", e.target.value)} autoComplete="new-password" /></label>
-            <label>Confirm password *<input type="password" value={data.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)} autoComplete="new-password" /></label>
+            <label>Password *<div className="pro-onboard-password"><input type={showPassword ? "text" : "password"} value={data.password} onChange={(e) => update("password", e.target.value)} placeholder="Create a password" aria-label="Password" autoComplete="new-password" /><button type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <FaEyeSlash /> : <FaEye />}</button></div></label>
+            <label>Confirm password *<div className="pro-onboard-password"><input type={showConfirmPassword ? "text" : "password"} value={data.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)} placeholder="Re-enter your password" aria-label="Confirm password" autoComplete="new-password" /><button type="button" onClick={() => setShowConfirmPassword((shown) => !shown)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}>{showConfirmPassword ? <FaEyeSlash /> : <FaEye />}</button></div></label>
           </div>}
           {step === 1 && <div className="pro-onboard-fields">
             <div className="pro-onboard-two"><label>Professional category *<select value={data.category} onChange={(e) => { update("category", e.target.value); update("designation", e.target.value === "Other" ? "Other" : categories[e.target.value][0]); update("qualification", ""); }}><option value="">Choose a category</option>{categoryOptions.map((item) => <option key={item}>{item}</option>)}<option value="Other">Other</option></select></label><label>Current designation *<select value={data.designation} onChange={(e) => { update("designation", e.target.value); update("qualification", ""); }}><option value="">Choose a designation</option>{designationOptions.map((item) => <option key={item}>{item}</option>)}<option value="Other">Other</option></select></label></div>
@@ -184,13 +187,13 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
             <label>Add specialization<div className="pro-onboard-inline"><input value={data.otherSpecialization} onChange={(e) => update("otherSpecialization", e.target.value)} placeholder="Add another specialization" /><button type="button" onClick={() => { const value = data.otherSpecialization.trim(); if (value && !data.selectedSpecializations.includes(value)) update("selectedSpecializations", [...data.selectedSpecializations, value]); update("otherSpecialization", ""); }}>Add</button></div></label>
             <div className="pro-onboard-two"><label>Licence / registration no. *<input value={data.licenseNumber} onChange={(e) => update("licenseNumber", e.target.value)} /></label><label>Issued by *<input value={data.issuedBy} onChange={(e) => update("issuedBy", e.target.value)} placeholder="Board or institution" /></label></div>
             <div className="pro-onboard-two"><label>Qualification *<select value={data.qualification} onChange={(e) => update("qualification", e.target.value)}><option value="">Choose qualification</option>{qualificationOptions.map((item) => <option key={item}>{item}</option>)}</select></label>{data.qualification === "Other" && <label>Add qualification *<input value={data.otherQualification} onChange={(e) => update("otherQualification", e.target.value)} placeholder="Enter degree or certification" /></label>}<label>Experience *<input type="number" min="0" value={data.experience} onChange={(e) => update("experience", e.target.value)} placeholder="Years" /></label></div>
-            <label>Licence / registration document<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => update("licenseDocument", e.target.files?.[0] || null)} /></label>{data.licenseDocument && <div className="pro-onboard-hint">Selected: {data.licenseDocument.name}</div>}
+            <LicenceUpload file={data.licenseDocument} onChange={(file) => update("licenseDocument", file)} />
           </div>}
           {step === 2 && <div className="pro-onboard-fields">
             <div className="pro-onboard-two"><label>Country *<select value={data.country} onChange={(e) => update("country", e.target.value)}>{["India", "United States", "United Kingdom", "Canada", "Australia", "South Africa", "United Arab Emirates", "Latin America"].map((country) => <option key={country}>{country}</option>)}</select></label><label>Time zone *<input value={data.timezone} onChange={(e) => update("timezone", e.target.value)} /></label></div>
             <ChoiceGroup title="Languages spoken *" items={languages} selected={data.languages} onToggle={(item) => toggle("languages", item)} />
             <ChoiceGroup title="Target age group *" items={ageGroups} selected={data.ageGroups} onToggle={(item) => toggle("ageGroups", item)} />
-            <ChoiceGroup title="Online modes *" items={onlineModes} selected={data.onlineModes} onToggle={(item) => toggle("onlineModes", item)} />
+            {!isDoctor && <ChoiceGroup title="Online modes *" items={onlineModes} selected={data.onlineModes} onToggle={(item) => toggle("onlineModes", item)} />}
             <div className="pro-onboard-label">Practice address *</div>
             <label>Address line 1 *<input value={data.addressLine1} onChange={(e) => update("addressLine1", e.target.value)} placeholder="Building, street, locality" autoComplete="address-line1" /></label>
             <label>Address line 2<input value={data.addressLine2} onChange={(e) => update("addressLine2", e.target.value)} placeholder="Apartment, suite, landmark (optional)" autoComplete="address-line2" /></label>

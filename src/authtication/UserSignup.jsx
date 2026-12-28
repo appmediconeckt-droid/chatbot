@@ -3,6 +3,8 @@ import { getLocalPhoneLengths, getLocalPhoneMaxLength, limitPhoneDigits } from '
 import React, { useState, useEffect } from "react";
 import {
   FaEnvelope,
+  FaEye,
+  FaEyeSlash,
   FaLock,
   FaUser,
   FaPhone,
@@ -1080,10 +1082,10 @@ const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival, onBac
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="us-password-toggle"
+                      className="us-password-toggle" aria-label={showPassword ? "Hide password" : "Show password"}
                       disabled={isLoading}
                     >
-                      {showPassword ? "Hide" : "Show"}
+                      {showPassword ? <FaEyeSlash /> : <FaEye />}
                     </button>
                   </div>
                   {errors.password && (
@@ -1291,10 +1293,10 @@ const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival, onBac
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="us-password-toggle"
+                      className="us-password-toggle" aria-label={showPassword ? "Hide password" : "Show password"}
                       disabled={isLoading}
                     >
-                      {showPassword ? "Hide" : "Show"}
+                      {showPassword ? <FaEyeSlash /> : <FaEye />}
                     </button>
                   </div>
                   {errors.password && (
@@ -1323,10 +1325,10 @@ const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival, onBac
                       onClick={() =>
                         setShowConfirmPassword(!showConfirmPassword)
                       }
-                      className="us-password-toggle"
+                      className="us-password-toggle" aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                       disabled={isLoading}
                     >
-                      {showConfirmPassword ? "Hide" : "Show"}
+                      {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
                     </button>
                   </div>
                   {errors.confirmPassword && (

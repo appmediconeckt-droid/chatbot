@@ -1,0 +1,21 @@
+.beta-prompt-overlay { position: fixed; inset: 0; z-index: 20000; display: flex; padding: 16px; overflow-y: auto; background: #0b1e2db3; }
+.beta-prompt { position: relative; box-sizing: border-box; width: min(460px, 100%); margin: auto; padding: 24px; border-radius: 18px; background: #fff; color: #1e3345; box-shadow: 0 20px 70px #0b253e40; text-align: center; outline: none; }
+.beta-prompt-close { position: absolute; top: 12px; inset-inline-end: 12px; display: inline-flex; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: #5e6d7b; cursor: pointer; }
+.beta-prompt-logo { display: block; width: 150px; height: auto; margin: 0 auto 14px; }
+.beta-prompt-notice { margin: 0 0 18px; padding: 10px 14px; border-radius: 10px; background: #e8f6f4; color: #0d555c; font-size: 14px; line-height: 1.5; }
+.beta-prompt h2 { margin: 0 0 12px; color: #0d555c; font-size: 20px; font-weight: 700; }
+.beta-prompt-form { display: grid; gap: 12px; }
+.beta-prompt-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.beta-prompt-types button { padding: 8px 14px; border: 1px solid #bfcbd0; border-radius: 999px; background: #fff; color: #253949; font-size: 13px; cursor: pointer; }
+.beta-prompt-types button[aria-pressed="true"] { border-color: #087f83; background: #087f83; color: #fff; }
+.beta-prompt textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #bfcbd0; border-radius: 8px; background: #fff; color: #253949; font: inherit; font-size: 16px; resize: vertical; }
+.beta-prompt-note, .beta-prompt-error, .beta-prompt-thanks { margin: 0; font-size: 13px; color: #5e6d7b; }
+.beta-prompt-error { color: #b42318; }
+.beta-prompt-thanks { font-size: 15px; color: #1e3345; }
+.beta-prompt-actions { display: flex; gap: 10px; }
+.beta-prompt-actions button { flex: 1; }
+.beta-prompt-later, .beta-prompt-submit { padding: 11px 18px; border: 1px solid #087f83; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.beta-prompt-later { background: #fff; color: #087f83; }
+.beta-prompt-submit { background: #087f83; color: #fff; }
+.beta-prompt button:disabled { opacity: .6; cursor: wait; }
+.beta-prompt :is(button, textarea):focus-visible { outline: 3px solid #79c9c0; outline-offset: 2px; }

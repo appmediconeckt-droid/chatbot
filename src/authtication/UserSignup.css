@@ -510,6 +510,20 @@
   transition: background 0.2s;
 }
 
+.us-password-toggle svg {
+  display: block;
+  font-size: 18px;
+}
+
+.us-password-wrapper .us-input::placeholder {
+  color: #7b8494;
+  opacity: 1;
+}
+
+.us-password-wrapper .us-input::-ms-reveal {
+  display: none;
+}
+
 .us-password-toggle:hover {
   background: rgba(102, 126, 234, 0.1);
 }

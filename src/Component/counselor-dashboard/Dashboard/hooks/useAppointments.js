@@ -298,17 +298,17 @@ export default function useAppointments(activeTab) {
   }, [getCounselorChats, hydrateAppointmentAvatars]);
 
   // ✅ Handle update appointment status
-  const handleUpdateAppointmentStatus = useCallback(async (id, status, reason = "") => {
+  const handleUpdateAppointmentStatus = useCallback(async (id, status, reason = "", nextAvailability = null) => {
     try {
       const token = getAuthToken();
       if (!token) {
         console.error("No auth token found");
-        return;
+        return "Please log in again.";
       }
 
       await axios.patch(
         `${API_BASE_URL}/api/appointments/${id}/status`,
-        { status, ...(reason ? { reason, cancellation_reason: reason } : {}) },
+        { status, ...(reason ? { reason, cancellation_reason: reason } : {}), ...(nextAvailability ? { next_availability: nextAvailability } : {}) },
         { headers: { Authorization: `Bearer ${token}` } },
       );
       
@@ -318,9 +318,13 @@ export default function useAppointments(activeTab) {
       } else if (activeTab === 'sessions') {
         await fetchSessionAppointments(sessionSelectedDate);
       }
+      return "";
     } catch (err) {
       console.error("Error updating appointment status:", err);
-      alert("Failed to update appointment status.");
+      const message = err.response?.data?.message || "Failed to update appointment status.";
+      // The cancel dialog shows the returned message itself.
+      if (!nextAvailability) alert(message);
+      return message;
     }
   }, [selectedDate, sessionSelectedDate, activeTab, fetchAppointments, fetchSessionAppointments]);
 

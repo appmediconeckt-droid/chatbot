@@ -13,14 +13,14 @@ export default function ConsultantReferenceCard({ consultant, t, chatState, onCh
     {!featured && <span className={`cr-status ${isAvailable ? "online" : ""}`}><i />{availabilityLabel}</span>}
     <div className="cr-details">
       <h3>{consultant.name}</h3>
-      <p className={`cr-role ${consultant.role === "doctor" ? "doctor" : ""}`}>{featured ? consultant.qualification || consultant.specialization : consultant.role === "doctor" ? t("Doctor") : t("Consultant")}</p>
+      <p className={`cr-role ${consultant.role === "doctor" ? "doctor" : ""}`}>{consultant.role === "doctor" ? t("Doctor") : t("Consultant")}</p>
       <div className="cr-tags">{expertise.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}{expertise.length > 3 && <span>+{expertise.length - 3}</span>}</div>
       <div className="cr-stats"><span><FaBriefcase />{consultant.experience} {t("experience").toLowerCase()}</span><span><FaStar /><strong>{consultant.rating > 0 ? Number(consultant.rating).toFixed(1) : t("new")}</strong>{consultant.ratingCount > 0 && <small>({consultant.ratingCount}{featured ? ` ${t("reviews")}` : ""})</small>}</span>{featured && <span><FaUsers />{consultant.totalSessions || 0}+ {t("sessions")}</span>}</div>
     </div>
     {featured && <blockquote className="cr-quote"><FaQuoteLeft /><p>{t("A safe space to help you heal, grow and be your best self.")}</p></blockquote>}
     <div className="cr-actions">
-      {!chatState?.hidden && <button type="button" className="cr-chat" disabled={chatState?.disabled} title={chatState?.title} onClick={() => onChat(consultant)}><FaRegComment />{chatState?.text || t("chat_now")}{featured && <FaArrowRight />}</button>}
-      <button type="button" className="cr-book" onClick={() => onBook(consultant)}><FaCalendarAlt />{t("book_appointment")}{featured && <FaArrowRight />}</button>
+      {consultant.role !== "doctor" && !chatState?.hidden && <button type="button" className="cr-chat" disabled={chatState?.disabled} title={chatState?.title} onClick={() => onChat(consultant)}><FaRegComment />{chatState?.text || t("chat_now")}{featured && <FaArrowRight />}</button>}
+      <button type="button" className="cr-book" disabled={consultant.canBook === false} title={consultant.canBook === false ? "Appointments open after the consultant's profile review is approved." : undefined} onClick={() => onBook(consultant)}><FaCalendarAlt />{t("book_appointment")}{featured && <FaArrowRight />}</button>
     </div>
   </article>;
 }

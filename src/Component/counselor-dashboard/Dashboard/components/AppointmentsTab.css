@@ -163,6 +163,12 @@
 .counselor-appointments-reference .apt-alternative-time label, .counselor-appointments-reference .apt-reject-reason { display:grid; gap:6px; color:#173e37; font-size:13px; font-weight:600; }
 .counselor-appointments-reference .apt-alternative-time input, .counselor-appointments-reference .apt-reject-reason textarea { width:100%; box-sizing:border-box; border:1px solid #cbded8; border-radius:8px; padding:10px; font:inherit; font-weight:400; background:#fff; }
 .counselor-appointments-reference .apt-reject-reason textarea { resize:vertical; min-height:92px; }
+.counselor-appointments-reference .apt-availability-window { grid-template-columns:1fr 1fr; }
+.counselor-appointments-reference .apt-availability-window label { min-width:0; }
+.counselor-appointments-reference .apt-availability-window label:first-child { grid-column:1 / -1; }
+.counselor-appointments-reference .apt-cancel-error { margin:10px 0 0; color:#b42318; font-size:13px; }
+.counselor-appointments-reference .apt-reject-dialog .couns-table-actions { margin-top:16px; }
+.counselor-appointments-reference .apt-keep-request { min-height:36px; padding:8px 12px; border:1px solid #cbded8; border-radius:8px; background:#fff; color:#173e37; font-size:12px; cursor:pointer; }
 .counselor-appointments-reference .apt-reject-dialog .stitch-btn-reject:disabled { opacity:.5; cursor:not-allowed; }
 .counselor-appointments-reference .couns-table-actions :is(.stitch-btn-accept, .stitch-btn-reject, .apt-view-details) { min-height:36px; padding:8px 10px; margin:0; font-size:12px; }
 .counselor-appointments-reference .couns-table-actions .apt-view-details { width:100%; }

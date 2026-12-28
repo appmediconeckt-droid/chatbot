@@ -2485,3 +2485,4 @@
     min-width: 0;
   }
 }
+.consultation-mode-fees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.consultation-mode-fees label{display:grid;gap:6px;color:#526176;font-size:12px;font-weight:650}.consultation-mode-fees p{display:flex;flex-direction:column;gap:4px;margin:0;padding:10px;border:1px solid #dce5ef;border-radius:10px;background:#f8fafc;color:#334155}.consultation-mode-fees p strong{color:#64748b;font-size:11px}@media(max-width:640px){.consultation-mode-fees{grid-template-columns:1fr}}

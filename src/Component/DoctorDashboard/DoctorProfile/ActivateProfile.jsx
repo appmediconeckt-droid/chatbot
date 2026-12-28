@@ -9,6 +9,7 @@ import axios from "../../../axiosConfig.js";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./ActivateProfile.css";
+import ProfileCompletion from "../../common/ProfileCompletion.jsx";
 import DoctorPrescriptionSignature from "./DoctorPrescriptionSignature.jsx";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
 import { EDUCATION_OPTIONS, SPECIALIZATION_OPTIONS } from "../../../utils/professionalOptions.js";
@@ -19,7 +20,9 @@ const PERSONAL_REQUIRED_FIELDS = [
   "mobile",
   "dob",
   "gender",
-  "currentAddress",
+  "aadhaarNumber",
+  "panNumber",
+  "permanentAddress",
 ];
 
 const PROFESSIONAL_REQUIRED_FIELDS = [
@@ -30,6 +33,13 @@ const PROFESSIONAL_REQUIRED_FIELDS = [
   "expertise",
 ];
 
+const CONSULTATION_MODES = [["online", "Online"], ["offline", "Offline"]];
+
+const parseConsultationModes = (value) => {
+  const modes = String(value || "").split(",").map((item) => item.trim().toLowerCase());
+  return CONSULTATION_MODES.map(([mode]) => mode).filter((mode) => modes.includes(mode) || modes.includes("both"));
+};
+
 const hasProfileValue = (value) => {
   if (Array.isArray(value)) {
     return value.some((item) => String(item ?? "").trim() !== "");
@@ -37,8 +47,16 @@ const hasProfileValue = (value) => {
   return value !== null && value !== undefined && String(value).trim() !== "";
 };
 
+const isCompletePermanentAddress = (value) =>
+  Boolean(value && typeof value === "object" && ["line1", "city", "state", "pincode", "country"].every((key) => String(value[key] || "").trim()));
+
 const isSectionComplete = (profileData, requiredFields) =>
-  requiredFields.every((field) => hasProfileValue(profileData?.[field]));
+  requiredFields.every((field) => {
+    if (field === "aadhaarNumber") return /^\d{12}$/.test(String(profileData?.aadhaarNumber || "").replace(/[ -]/g, ""));
+    if (field === "panNumber") return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(String(profileData?.panNumber || "").trim().toUpperCase());
+    if (field === "permanentAddress") return isCompletePermanentAddress(profileData?.permanentAddress);
+    return hasProfileValue(profileData?.[field]);
+  });
 
 export default function DoctorProfileFlow() {
   const translateUi = usePortalTranslator();
@@ -55,6 +73,9 @@ export default function DoctorProfileFlow() {
     dob: "",
     gender: "",
     currentAddress: "",
+    aadhaarNumber: "",
+    panNumber: "",
+    permanentAddress: { line1: "", line2: "", city: "", state: "", pincode: "", country: "India" },
     photo: null,
 
     // PROFESSIONAL DETAILS
@@ -114,6 +135,10 @@ export default function DoctorProfileFlow() {
     const languages = value("languages", "known_languages", "language");
     const expertise = value("expertise", "specialization", "speciality", "specialization_name");
     const gender = String(value("gender") || "").toLowerCase();
+    const rawPermanentAddress = source.permanentAddress ?? fallback.permanentAddress ?? {};
+    const permanentAddress = typeof rawPermanentAddress === "string"
+      ? { line1: rawPermanentAddress, line2: "", city: "", state: "", pincode: "", country: "India" }
+      : { line1: "", line2: "", city: "", state: "", pincode: "", country: "India", ...(rawPermanentAddress || {}) };
 
     return {
       name: value("full_name", "fullName", "name"),
@@ -124,6 +149,9 @@ export default function DoctorProfileFlow() {
       gender: gender ? `${gender.charAt(0).toUpperCase()}${gender.slice(1)}` : "",
       currentAddress: value("address")?.line1 || value("current_address", "currentAddress") || "",
       address: source.address || { line1: '', city: '', state: '', pincode: '', country: 'India' },
+      aadhaarNumber: value("aadhaarNumber", "aadharNumber", "adharNumber", "aadhaar", "aadhar", "adhar"),
+      panNumber: value("panNumber", "pan").toUpperCase(),
+      permanentAddress,
       consultationMode: Array.isArray(source.consultationMode) ? source.consultationMode.join(', ') : source.consultationMode || '',
       photo: getImageUrl(source.profilePhoto?.url || (typeof source.profilePhoto === "string" ? source.profilePhoto : "") || value("profileImage", "profilePic", "profile_pic", "profile_image", "profile_photo")),
       qualification: value("qualification", "medical_degree", "degree"),
@@ -335,6 +363,15 @@ export default function DoctorProfileFlow() {
       setProfileError("Please verify the changed email address and phone number before saving.");
       return;
     }
+    if (draftProfile.aadhaarNumber && !/^\d{12}$/.test(draftProfile.aadhaarNumber)) {
+      setProfileError("Aadhaar number must contain 12 digits."); return;
+    }
+    if (draftProfile.panNumber && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(draftProfile.panNumber)) {
+      setProfileError("Enter a valid PAN number, for example ABCDE1234F."); return;
+    }
+    if (certificateName.trim() && !certificateFile) {
+      setProfileError("Choose the certificate document to upload."); return;
+    }
     try {
       setSavingProfile(true);
       setProfileError("");
@@ -375,16 +412,27 @@ export default function DoctorProfileFlow() {
     }
   };
 
+  // Keep an older one-line address as it is until the doctor fills the new fields.
+  const permanentAddressForApi = (address) => {
+    const saved = savedProfileData?.permanentAddress;
+    const untouched = typeof saved === "string" && saved.trim() && address?.line1 === saved
+      && !["line2", "city", "state", "pincode"].some((key) => address[key]);
+    return untouched ? saved : address;
+  };
+
   const toApiProfile = (data) => ({
     role: 'doctor',
     fullName: data.name, email: data.email, phoneNumber: data.mobile,
     phoneCountryCode: data.phoneCountryCode || '+91',
     dateOfBirth: data.dob, gender: String(data.gender || '').toLowerCase(),
     address: { ...data.address, line1: data.currentAddress },
+    aadhaarNumber: String(data.aadhaarNumber || "").replace(/[ -]/g, ""),
+    panNumber: String(data.panNumber || "").trim().toUpperCase(),
+    permanentAddress: permanentAddressForApi(data.permanentAddress),
     qualification: data.qualification, experience: data.experience,
     languages: String(data.languages || '').split(',').map((item) => item.trim()).filter(Boolean),
     specialization: String(data.expertise || '').split(',').map((item) => item.trim()).filter(Boolean),
-    consultationMode: String(data.consultationMode || '').split(',').map((item) => item.trim()).filter(Boolean),
+    consultationMode: parseConsultationModes(data.consultationMode),
     aboutMe: data.about,
     profilePhoto: photoFile ? 'pending-upload' : data.photo,
     certifications: [...(savedProfileData?.certifications || []), ...(certificateFile ? [{ name: certificateName, documentUrl: 'pending-upload' }] : [])],
@@ -405,6 +453,25 @@ export default function DoctorProfileFlow() {
   const statusPersonal = sectionComplete(false);
   const statusProfessional = sectionComplete(true);
 
+  // Patients see a doctor only when the profile is complete and an admin has
+  // approved the clinic fee, so tell the doctor which step is still pending.
+  const feeStatus = savedProfileData?.feeReview?.status || "pending";
+  const visibility = !savedCompletion ? null
+    : !savedCompletion.isComplete ? ["warning", "Patients cannot see your profile yet. Fill the remaining details in Edit Profile and save."]
+    : savedProfileData.profileCompleted === false ? ["warning", "All details are filled. Open Edit Profile and click Save Changes once to activate your profile."]
+    : feeStatus === "rejected" ? ["danger", "Your clinic fee was rejected by the admin. Update the clinic fee to send it for review again."]
+    : feeStatus !== "approved" ? ["info", "Your profile is complete. Patients will see it after you add a clinic with a fee and the admin approves that fee."]
+    : ["success", "Your profile is complete and visible to patients."];
+  const renderCompletion = () => savedCompletion && (
+    <div className="mb-3">
+      <ProfileCompletion completion={visibleCompletion} editing={isEditMode} />
+      {!isEditMode && <div className={`alert alert-${visibility[0]} mt-2 mb-0`} role="status">
+        <PortalText text={visibility[1]} />
+        {feeStatus === "rejected" && savedProfileData.feeReview?.note && <div>{savedProfileData.feeReview.note}</div>}
+      </div>}
+    </div>
+  );
+
   // Render Professional Profile View
   const renderProfileView = () => {
     const sections = [
@@ -418,6 +485,9 @@ export default function DoctorProfileFlow() {
           { label: "Date of Birth", key: "dob" },
           { label: "Gender", key: "gender" },
           { label: "Current Address", key: "currentAddress" },
+          { label: "Aadhaar Number", key: "aadhaarNumber" },
+          { label: "PAN Number", key: "panNumber" },
+          { label: "Permanent Address", key: "permanentAddress" },
         ]
       },
       {
@@ -429,6 +499,8 @@ export default function DoctorProfileFlow() {
           { label: "Languages", key: "languages" },
           { label: "About", key: "about" },
           { label: "Expertise", key: "expertise" },
+          { label: "Consultation Modes", key: "consultationMode" },
+          { label: "Certificates", key: "certificates" },
         ]
       }
     ];
@@ -472,6 +544,7 @@ export default function DoctorProfileFlow() {
         </aside>
 
         <div className="profile-tables">
+          {renderCompletion()}
           {sections.map((section) => (
             <div key={section.id} className="profile-section-card">
               <div className="section-header">
@@ -489,7 +562,7 @@ export default function DoctorProfileFlow() {
                   <div key={field.key} className={`profile-field ${['currentAddress', 'about', 'expertise'].includes(field.key) ? 'doctor-overview-field-wide' : ''}`}>
                     <span className="field-label"><PortalText text={field.label} /></span>
                     <span className="field-value">
-                      {field.key === 'expertise' && profile.expertise ? <span className="doctor-overview-specialties">{String(profile.expertise).split(',').map(item => item.trim()).filter(Boolean).map((item, index) => <span className="doctor-overview-specialty" key={`${item}-${index}`}>{item}</span>)}</span> : field.key === 'experience' && profile.experience !== '' && profile.experience != null ? <>{profile.experience} <PortalText text="Years" /></> : (field.key === "currentAddress" ? formatAddress({ ...profile.address, line1: profile.currentAddress }) : field.key === "mobile" ? formatPhoneWithCountryCode(profile.mobile, profile.phoneCountryCode) : profile[field.key]) || <PortalText text={"Not set"} />}
+                      {field.key === 'certificates' ? (savedProfileData?.certifications || []).map((cert) => cert.name).filter(Boolean).join(', ') || <PortalText text="Not set" /> : field.key === 'expertise' && profile.expertise ? <span className="doctor-overview-specialties">{String(profile.expertise).split(',').map(item => item.trim()).filter(Boolean).map((item, index) => <span className="doctor-overview-specialty" key={`${item}-${index}`}>{item}</span>)}</span> : field.key === 'experience' && profile.experience !== '' && profile.experience != null ? <>{profile.experience} <PortalText text="Years" /></> : field.key === "currentAddress" ? formatAddress({ ...profile.address, line1: profile.currentAddress }) || <PortalText text={"Not set"} /> : field.key === "permanentAddress" ? formatAddress(profile.permanentAddress) || <PortalText text={"Not set"} /> : field.key === "aadhaarNumber" ? (profile.aadhaarNumber ? `•••• •••• ${profile.aadhaarNumber.slice(-4)}` : <PortalText text={"Not set"} />) : field.key === "panNumber" ? (profile.panNumber ? `${profile.panNumber.slice(0, 2)}***${profile.panNumber.slice(-2)}` : <PortalText text={"Not set"} />) : field.key === "mobile" ? formatPhoneWithCountryCode(profile.mobile, profile.phoneCountryCode) : profile[field.key] || <PortalText text={"Not set"} />}
                     </span>
                   </div>
                 ))}
@@ -516,6 +589,8 @@ export default function DoctorProfileFlow() {
           >
             <i className="bi bi-arrow-left me-1"></i><PortalText text={"Back to View"} /></button>
         </div>
+
+        {renderCompletion()}
 
         {/* Progress Tracker */}
         <PortalElement as="div" className="progress-track" role="list" aria-label="Profile sections">
@@ -670,6 +745,40 @@ export default function DoctorProfileFlow() {
             ))}
           </div>
 
+          <div className="row mt-3">
+            <div className="col-md-6 mb-3">
+              <label className="form-label" htmlFor="doctor-aadhaar-number"><PortalText text="Aadhaar Number" /></label>
+              <input id="doctor-aadhaar-number" className="form-input form-control" type="text" inputMode="numeric" autoComplete="off" maxLength={14} value={profile.aadhaarNumber || ""}
+                onChange={(event) => setProfile((previous) => ({ ...previous, aadhaarNumber: event.target.value.replace(/\D/g, "").slice(0, 12) }))} placeholder="12 digit Aadhaar number" />
+              <small className="text-muted"><PortalText text="Used for account verification and kept private." /></small>
+            </div>
+            <div className="col-md-6 mb-3">
+              <label className="form-label" htmlFor="doctor-pan-number"><PortalText text="PAN Number" /></label>
+              <input id="doctor-pan-number" className="form-input form-control" type="text" autoComplete="off" maxLength={10} value={profile.panNumber || ""}
+                onChange={(event) => setProfile((previous) => ({ ...previous, panNumber: event.target.value.toUpperCase().slice(0, 10) }))} placeholder="ABCDE1234F" />
+            </div>
+          </div>
+
+          <div className="row mt-3">
+            <div className="col-md-12 mb-2 d-flex flex-wrap align-items-center gap-3"><strong><PortalText text="Permanent Address" /></strong>
+              <button type="button" className="doctor-edit-upload-button" onClick={() => setProfile((previous) => ({ ...previous, permanentAddress: {
+                ...previous.permanentAddress, line1: previous.currentAddress || "",
+                ...Object.fromEntries(["line2", "city", "state", "pincode", "country"].map((key) => [key, previous.address?.[key] || ""])),
+              } }))}><PortalText text="Same as current address" /></button>
+            </div>
+            {[
+              ["line1", "Address line 1", true], ["line2", "Address line 2", false],
+              ["city", "City", true], ["state", "State", true],
+              ["pincode", "PIN Code", true], ["country", "Country", true],
+            ].map(([field, label, required]) => (
+              <div className="col-md-6 mb-3" key={`permanent-${field}`}>
+                <label className="form-label" htmlFor={`doctor-permanent-${field}`}><PortalText text={label} />{required ? " *" : ""}</label>
+                <input id={`doctor-permanent-${field}`} className="form-input form-control" type="text" value={profile.permanentAddress?.[field] || ""} required={required}
+                  onChange={(event) => setProfile((previous) => ({ ...previous, permanentAddress: { ...previous.permanentAddress, [field]: event.target.value } }))} />
+              </div>
+            ))}
+          </div>
+
 
 
 
@@ -756,9 +865,17 @@ export default function DoctorProfileFlow() {
 
           <div className="row mt-3">
             <div className="col-md-12 mb-3">
-              <label className="form-label" htmlFor="doctor-consultation-mode"><PortalText text={"Consultation Modes"} /></label>
-              <PortalElement as="input" id="doctor-consultation-mode" className="form-input form-control" value={profile.consultationMode || ''}
-                placeholder="online, offline" onChange={(event) => setProfile({ ...profile, consultationMode: event.target.value })} />
+              <div className="form-label" id="doctor-consultation-mode"><PortalText text={"Consultation Modes"} /></div>
+              <div className="d-flex gap-4" role="group" aria-labelledby="doctor-consultation-mode">
+                {CONSULTATION_MODES.map(([mode, label]) => {
+                  const selected = parseConsultationModes(profile.consultationMode);
+                  return <label key={mode} className="d-inline-flex align-items-center gap-2">
+                    <input type="checkbox" checked={selected.includes(mode)} onChange={(event) => setProfile({ ...profile,
+                      consultationMode: (event.target.checked ? [...selected, mode] : selected.filter((item) => item !== mode)).join(', ') })} />
+                    <PortalText text={label} />
+                  </label>;
+                })}
+              </div>
             </div>
             <div className="col-md-6 mb-3">
               <label className="form-label" htmlFor="doctor-certificate-name"><PortalText text={"Certificate Name"} /></label>

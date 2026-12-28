@@ -5,7 +5,7 @@ import UserSignup from "./UserSignup";
 import ProfessionalOnboarding from "./ProfessionalOnboarding";
 import "./Signup.css";
 import { useFestivalTheme } from "../Component/common/FestivalTheme";
-import { logoHorizontal } from "../assets/brandAssets";
+import footerHorizontalLogo from "../assets/humaeli-logo-horizontal-cropped.png";
 
 export default function Signup() {
   const [journey, setJourney] = useState(null);
@@ -17,7 +17,7 @@ export default function Signup() {
   return (
     <main className="signup-chooser-page">
       <header className="signup-chooser-header">
-        <img src={logoHorizontal} alt="Humaeli" />
+        <img src={footerHorizontalLogo} alt="Humaeli" />
         <div className="signup-chooser-controls"><span>01 · Choose role</span><span>English</span></div>
       </header>
       <section className="signup-chooser-card">
@@ -31,10 +31,10 @@ export default function Signup() {
         <div className="signup-chooser-content">
           <div className="signup-chooser-copy"><strong>Welcome to Humaeli</strong><h2>Who are you?</h2><p>Choose how you'd like to get started.</p></div>
           <button type="button" className="signup-chooser-option support" onClick={() => setJourney("support")}>
-            <span className="signup-chooser-option-icon"><FaUser /></span><span><b>I'm looking for support</b><small>Talk to a consultant or the AI companion.</small></span><FaArrowRight className="signup-chooser-arrow" />
+            <span className="signup-chooser-option-icon"><FaUser /></span><span><b>User / Patient</b><small>Find a mental wellness professional.</small></span><FaArrowRight className="signup-chooser-arrow" />
           </button>
           <button type="button" className="signup-chooser-option professional" onClick={() => setJourney("professional")}>
-            <span className="signup-chooser-option-icon"><FaUserMd /></span><span><b>I'm a wellness professional</b><small>Psychiatrists, psychologists, counsellors, coaches and wellness practitioners. Online, in a clinic, or both.</small></span><FaArrowRight className="signup-chooser-arrow" />
+            <span className="signup-chooser-option-icon"><FaUserMd /></span><span><b>Consultant</b><small>Doctors, therapists, counsellors and wellness professionals.</small></span><FaArrowRight className="signup-chooser-arrow" />
           </button>
           <div className="signup-chooser-note">Two roles, one platform. Doctors join as Consultants and select their professional designation.</div>
           <p className="signup-chooser-login">Already have an account? <Link to="/login">Log in</Link></p>

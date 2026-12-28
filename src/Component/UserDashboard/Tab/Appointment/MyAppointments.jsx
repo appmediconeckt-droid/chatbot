@@ -40,6 +40,8 @@ import { canCancelAppointment } from '../../../../utils/appointmentCancellation.
 import { groupAppointmentsByProvider } from './appointmentProviderGroups.js';
 import { getAppointmentDuration } from './appointmentDuration.js';
 import ProfileAvatar from '../../../common/ProfileAvatar.jsx';
+import CancellationNotice from './CancellationNotice.jsx';
+import ConsultantAppointmentBookingModal from './ConsultantAppointmentBookingModal.jsx';
 const MyAppointments = () => {
   const { t, lang } = useUserTranslation();
   const tr = (key, fallback) => {
@@ -69,6 +71,7 @@ const MyAppointments = () => {
   useEffect(() => { setHistoryPage(1); }, [selectedProviderKey, historySearch, historyStartDate, historyEndDate, activeTab, statusFilter, historyPageSize]);
   const [selectedApt, setSelectedApt] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [rebookAppointment, setRebookAppointment] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [selectedCounselorId, setSelectedCounselorId] = useState("");
   const [bookingDate, setBookingDate] = useState("");
@@ -594,7 +597,10 @@ const MyAppointments = () => {
 
           {selectedApt.priority === 'emergency' && <div className="user-emergency-notice"><strong><PortalText text={"Emergency appointment"} /></strong><p>{selectedApt.emergency_reason}</p></div>}
 
-          {!awaitingEmergency && <div className="appointment-detail-countdown">
+          {!getProfessionalRole(selectedApt).isDoctor && <CancellationNotice appointment={selectedApt} lang={lang}
+            onBookAgain={apt => { setShowModal(false); setRebookAppointment(apt); }} />}
+
+          {!awaitingEmergency && !['canceled', 'cancelled', 'rejected', 'completed'].includes(appointmentStatus) && <div className="appointment-detail-countdown">
             <span className="countdown-icon"><FaClock /></span>
             <div>
                   <small>{t("session_starts_in")}</small>
@@ -800,7 +806,8 @@ const MyAppointments = () => {
                     {showDoctorColumns && <><td><span className="uap-table-token">{appointmentToken != null ? appointmentToken : '--'}</span></td>
                     <td><strong>{apt.clinic_name || apt.clinic_id?.clinic_name || apt.clinic_id?.name || <PortalText text="Not provided" />}</strong></td></>}
                     <td><PortalText text={apt.appointment_type === 'walkin' ? 'Walk-in' : 'Online booking'} /></td>
-                    <td><span className={`user-appointment-status ${apt.status || "pending"}`}><i></i>{t(apt.status || "pending")}</span></td>
+                    <td><span className={`user-appointment-status ${apt.status || "pending"}`}><i></i>{t(apt.status || "pending")}</span>
+                      {!getProfessionalRole(apt).isDoctor && <CancellationNotice appointment={apt} lang={lang} onBookAgain={setRebookAppointment} />}</td>
                     <td>
                     {paymentNotice?.id === paymentId && <p role="status">{paymentNotice.message}</p>}
                     {clinicRatingLoadError?.id === apt._id && <p role="alert">{clinicRatingLoadError.message}</p>}
@@ -911,6 +918,9 @@ const MyAppointments = () => {
               })}
             </section>
           </div>, document.body)}
+        {rebookAppointment && createPortal(<ConsultantAppointmentBookingModal consultant={rebookAppointment.counselor}
+          initialDate={rebookAppointment.next_availability?.date}
+          onClose={() => { setRebookAppointment(null); void fetchAppointments(); }} />, document.body)}
         {emergencyAppointment && createPortal(<PatientEmergencyModal appointment={emergencyAppointment} token={token}
           onClose={() => setEmergencyAppointment(null)} onSent={(id, reason) => {
             setAppointments((rows) => rows.map((row) => row._id === id ? { ...row, priority: 'emergency', emergency_reason: reason } : row));

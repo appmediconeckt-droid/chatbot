@@ -4,6 +4,7 @@ import "./App.css";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import "../setupAxios";
 import ProtectedRoute from "./Component/common/ProtectedRoute";
+import BetaSuggestionPrompt from "./Component/common/BetaSuggestionPrompt";
 import { staffRoles } from "./authtication/staffRoles.js";
 import axiosInstance from "./axiosConfig";
 import { createSessionHeartbeat, hasRecentSessionActivity, recordSessionActivity } from "./services/sessionActivity.js";
@@ -286,6 +287,7 @@ function App() {
           />
         </Routes>
       </Suspense>
+      {isProtectedPage && <BetaSuggestionPrompt />}
     </>
   );
 }

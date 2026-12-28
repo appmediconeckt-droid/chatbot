@@ -1921,3 +1921,9 @@
 .appointment-detail-actions .appointment-detail-action.cancel:hover:not(:disabled) { background:#fee2e2; color:#991b1b; }
 .appointment-detail-actions .appointment-detail-action.cancel:disabled { opacity:.6; cursor:wait; }
 .appointment-detail-actions .appointment-detail-action.cancel:focus-visible { outline:2px solid #b91c1c; outline-offset:3px; }
+
+.user-cancellation-notice { box-sizing: border-box; max-width: 340px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid #fcd9a5; border-radius: 10px; background: #fffaf0; color: #5f3b07; font-size: 13px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.user-cancellation-notice p { margin: 0 0 6px; color: inherit; font-size: inherit; }
+.user-cancellation-notice p:last-child { margin-bottom: 0; }
+.user-cancellation-notice button { min-height: 34px; padding: 6px 14px; border: 0; border-radius: 8px; background: #0f766e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.appointment-detail-modal .user-cancellation-notice { max-width: none; margin: 0 0 20px; }

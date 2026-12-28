@@ -52,7 +52,7 @@ function HelpFeedbackContent({ className = '', icon, iconClassName = '', textCla
         <label><PortalText text='Priority' /><select value={form.priority} onChange={e => setForm({ ...form, priority: e.target.value })}><option value="LOW"><PortalText text="Low" /></option><option value="NORMAL"><PortalText text="Normal" /></option><option value="HIGH"><PortalText text="High" /></option></select></label>
         <label><PortalText text='Related Screen / Module (optional)' /><PortalElement as="input" maxLength={100} value={form.module} onChange={e => setForm({ ...form, module: e.target.value })} placeholder="For example, Video Call" /></label>
         <label><PortalText text='Attachment (optional)' /><input type="file" accept=".jpg,.jpeg,.png,.pdf,.mp4,image/jpeg,image/png,application/pdf,video/mp4" onChange={e => setAttachment(e.target.files?.[0] || null)} /><span className="help-feedback-note"><PortalText text='Upload a screenshot or video: JPG, PNG, PDF or MP4, up to 20 MB.' /></span></label>
-        <p className="help-feedback-note"><PortalText text='Please do not include passwords, OTPs, medical records or private consultation details in your description or attachment.' /></p>{error && <p role="alert" className="help-feedback-error">{error}</p>}
+        <p className="help-feedback-note"><PortalText text='Please do not include passwords, OTPs, medical records or private consultation details in your description or attachment.' /></p>{error && <p role="alert" className="help-feedback-error"><PortalText text={error} /></p>}
         <button type="submit" className="help-feedback-submit" disabled={busy}><PortalText text={busy ? 'Sending...' : 'Submit Request'} /></button>
       </form>}
     </div></dialog>, document.body)}</>;

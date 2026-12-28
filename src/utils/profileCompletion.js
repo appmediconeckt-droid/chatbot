@@ -8,10 +8,15 @@ const hasText = (value) => typeof value === "string" && value.trim().length > 0;
 const hasItems = (value) => Array.isArray(value) && value.some(hasText);
 const hasPhoto = (value) => hasText(value) || hasText(value?.url) || hasText(value?.secure_url) || hasText(value?.path);
 
+const ADDRESS_KEYS = ["line1", "city", "state", "pincode", "country"];
+const addressLabel = (key) => ({ line1: "street", pincode: "PIN code" }[key] || key);
+
 // Percentages describe persisted required fields, never a caller-supplied flag.
 export const getProfileCompletion = (data = {}) => {
   const dob = getAgeFromDateOfBirth(data.dateOfBirth);
   const address = data.address || {};
+  const isDoctor = String(data.role || '').trim().toLowerCase() === 'doctor';
+  const permanentAddress = data.permanentAddress;
   const checks = [
     ["fullName", "Full name", hasText(data.fullName)],
     ["email", "Email", hasText(data.email)],
@@ -19,10 +24,23 @@ export const getProfileCompletion = (data = {}) => {
     ["profilePhoto", "Profile photo", hasPhoto(data.profilePhoto)],
     ["dateOfBirth", "Valid date of birth", dob.valid && dob.age !== null],
     ["gender", "Gender", hasText(data.gender)],
-    ...["line1", "city", "state", "pincode", "country"].map((key) => [
-      `address.${key}`, `Address: ${key === "line1" ? "street" : key}`, hasText(address[key]),
-    ]),
   ];
+  // Mirrors the backend rule: doctors need identity details and a permanent
+  // address, everyone else needs a complete current address.
+  if (isDoctor) {
+    checks.push(
+      ["aadhaarNumber", "Aadhaar number (12 digits)", /^\d{12}$/.test(data.aadhaarNumber || "")],
+      ["panNumber", "Valid PAN number", /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(data.panNumber || "")],
+      // Older records store the whole address as one line of text.
+      ...ADDRESS_KEYS.map((key) => [
+        `permanentAddress.${key}`, `Permanent address: ${addressLabel(key)}`, hasText(permanentAddress) || hasText(permanentAddress?.[key]),
+      ]),
+    );
+  } else {
+    checks.push(...ADDRESS_KEYS.map((key) => [
+      `address.${key}`, `Address: ${key === "line1" ? "street" : key}`, hasText(address[key]),
+    ]));
+  }
   if (isProfessionalRole(data.role)) {
     checks.push(
       ["specialization", "At least one specialization", hasItems(data.specialization)],
@@ -33,7 +51,7 @@ export const getProfileCompletion = (data = {}) => {
       ["consultationMode", "At least one consultation mode", hasItems(data.consultationMode)],
       ["certifications", "Certification with uploaded document", Array.isArray(data.certifications) && data.certifications.some((cert) => hasText(cert?.name) && (hasText(cert?.documentUrl) || hasText(cert?.documentPublicId)))],
     );
-    if (String(data.role || '').toLowerCase() !== 'doctor') {
+    if (!isDoctor) {
       checks.push(['consultationFee', 'Checkup fee', data.consultationFee !== null && data.consultationFee !== undefined && String(data.consultationFee).trim() !== '' && Number.isFinite(Number(data.consultationFee)) && Number(data.consultationFee) >= 0]);
     }
   }
