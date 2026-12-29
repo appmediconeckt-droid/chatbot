@@ -55,7 +55,7 @@ const ForgotPassword = () => {
     } catch (error) {
       setError(
         error.response?.data?.message || 
-        "Something went wrong. Please try again."
+        "Could not reach the server. Please wait a few seconds and try again."
       );
     } finally {
       setIsLoading(false);

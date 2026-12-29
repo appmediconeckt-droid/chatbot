@@ -138,7 +138,7 @@ export default function usePendingRequests({ vibrate, onSessionExpired }) {
     } catch (error) {
       console.error("Error accepting request:", error);
       const errorMessage = axios.isAxiosError(error)
-        ? error.response?.data?.message || error.message
+        ? error.response?.data?.error || error.response?.data?.message || error.message
         : "Failed to accept request";
       showToastMessage(`Failed to accept request: ${errorMessage}`, "error");
     }

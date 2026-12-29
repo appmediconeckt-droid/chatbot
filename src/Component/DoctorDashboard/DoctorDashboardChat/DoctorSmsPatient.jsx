@@ -1280,6 +1280,8 @@ import {
   unwrapApiObject,
 } from "../doctorChatApi";
 import useCallSocket from "../useDoctorCallSocket";
+import SessionBar from '../../common/session/SessionBar';
+import useConsultationSession from '../../common/session/useConsultationSession';
 import useWebRTCCall from "../useDoctorCallMedia";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
 import "./DoctorSmsPatient.css";
@@ -2264,6 +2266,8 @@ function PatientList({ consultationOnly = false }) {
     [sourcePatients, selectedPatientId]
   );
 
+  const { session } = useConsultationSession(selectedPatient?.receiverId || selectedPatient?.id);
+
   const selectedMessages =
     messagesByPatient[selectedPatient?.id] ||
     (selectedPatient?.lastMessage && selectedPatient.lastMessage !== "No messages yet"
@@ -2780,6 +2784,8 @@ function PatientList({ consultationOnly = false }) {
               <PortalElement as="button" type="button" onClick={() => startCall("video")} title="Video call"><FaVideo /></PortalElement>
             </div>
           </div>
+
+          {selectedPatient && <SessionBar session={session} viewer="provider" />}
 
           <div className="sms-message-area" ref={messageAreaRef}>
             <div className="sms-date-chip">{selectedPatient ? <PortalText text={"Today"} /> : <PortalText text={"No conversation selected"} />}</div>

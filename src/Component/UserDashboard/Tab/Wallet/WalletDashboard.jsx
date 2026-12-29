@@ -5,34 +5,8 @@ import { useUserTranslation } from '../../../../i18n/LanguageContext';
 import html2pdf from 'html2pdf.js';
 import { getRecordedWalletTransactions } from '../../../../utils/walletTransactions.js';
 import { PortalText } from '../../../common/PortalTranslation';
+import { loadRazorpayScript } from '../../../../utils/razorpayCheckout';
 import './WalletDashboard.css';
-
-const RAZORPAY_SCRIPT_ID = 'razorpay-checkout-script';
-const loadRazorpayScript = () =>
-    new Promise((resolve, reject) => {
-        if (window.Razorpay) {
-            resolve(true);
-            return;
-        }
-
-        const existingScript = document.getElementById(RAZORPAY_SCRIPT_ID);
-        if (existingScript) {
-            existingScript.addEventListener('load', () => resolve(true), { once: true });
-            existingScript.addEventListener('error', () => reject(new Error('Unable to load Razorpay checkout')), { once: true });
-            return;
-        }
-
-        const script = document.createElement('script');
-        script.id = RAZORPAY_SCRIPT_ID;
-        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-        script.async = true;
-        script.onload = () => resolve(true);
-        script.onerror = () => {
-            script.remove();
-            reject(new Error('Unable to load Razorpay checkout. Check your connection and retry.'));
-        };
-        document.body.appendChild(script);
-    });
 
 const WalletDashboard = ({ userData }) => {
     const { t, lang } = useUserTranslation();

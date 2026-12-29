@@ -37,6 +37,8 @@
 .cr-sort select { min-height: 30px; max-width: 150px; padding: 5px 10px; border: 1px solid #e2ebfa; border-radius: 8px; background: #ffffffb8; color: #34456f; font-size: 10px; }
 .cr-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .cr-card { position: relative; display: grid; grid-template-columns: 64px minmax(0,1fr); align-content: start; gap: 0 14px; min-width: 0; min-height: 170px; padding: 14px; border: 1px solid #e5effc; border-radius: 14px; background: linear-gradient(135deg,#fff 65%,#f9fcff); box-shadow: 0 4px 16px #5680c009; }
+.cr-nearby-results { padding: 20px; border: 1px solid #e5effc; border-radius: 16px; background: #fff; }
+.cr-nearby-results > .no-results-unique[role="status"] { margin: 0 0 16px; padding: 0; text-align: left; }
 .cr-grid .cr-card:not(.cr-featured) { grid-template-rows: auto auto auto 1fr auto; align-content: stretch; }
 .cr-grid .cr-card:not(.cr-featured) .cr-stats { grid-row: 4; align-self: end; }
 .cr-grid .cr-card:not(.cr-featured) .cr-actions { grid-row: 5; }
@@ -157,3 +159,5 @@
 .cr-unavailable-actions { display: grid; gap: 9px; margin-top: 20px; }
 .cr-unavailable-actions button { border: 1px solid #009b6b; border-radius: 8px; padding: 10px 12px; background: white; color: #00664a; cursor: pointer; font-weight: 600; }
 .cr-unavailable-actions button:first-child { background: #009b6b; color: white; }
+.consultant-abm-length-title { margin-top: 18px; }
+.consultant-abm-lengths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

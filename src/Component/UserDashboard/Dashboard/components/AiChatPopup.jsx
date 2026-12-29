@@ -623,7 +623,7 @@ export default function AiChatPopup({
                           <span className="ud-ai-consultant-meta">
                             {consultant.experience || 0} yrs experience
                             {consultant.rating ? ` · ${consultant.rating}/5` : ""}
-                            {consultant.isOnline ? " · Online" : " · Book for later"}
+                            {(consultant.isAvailable ?? consultant.isOnline) ? " · Available" : " · Book for later"}
                           </span>
                           <span className="ud-ai-consultant-cta">View in Humaeli</span>
                         </button>

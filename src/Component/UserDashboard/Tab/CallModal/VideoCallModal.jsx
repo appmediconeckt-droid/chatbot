@@ -1,3 +1,4 @@
+import SessionTimeLeft from "../../../common/session/SessionTimeLeft";
 import { normalizeProfileImage as normalizeImage, profileImageValue, resolveProfileImage, remoteCallImage } from "../../../../utils/profileImage";
 import { isProfessionalRole } from "../../../../authtication/authSession.js";
 import React, {
@@ -965,6 +966,23 @@ const VideoCallModal = ({
     onCloseRef.current?.(details);
   }, [clearReconnectTimer]);
 
+  // Closing or reloading the page leaves the call, so its minutes must stop.
+  useEffect(() => {
+    if (!isOpen || !callId || isPendingCall || !localIdentityId) return undefined;
+    const leave = (event) => {
+      if (event.persisted) return;
+      const token = localStorage.getItem("accessToken") || localStorage.getItem("token") || "";
+      void fetch(`${API_BASE_URL}/api/video/calls/${callId}/end`, {
+        method: "PUT",
+        keepalive: true,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userId: localIdentityId }),
+      }).catch(() => {});
+    };
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  }, [callId, isOpen, isPendingCall, localIdentityId]);
+
   // The server ends the shared call for both participants. Stream's own
   // `call.ended` event is not guaranteed when the other participant ends it
   // through the backend API, so also close this modal from the authenticated
@@ -1770,6 +1788,8 @@ const VideoCallModal = ({
               Connected • {formatDuration(elapsedSeconds)}
             </div>
           )}
+
+          {showConnectedTimer && <SessionTimeLeft peerId={participantId(remoteParticipant)} />}
 
           {!loading && !error && isPendingCall && !showConnectingAnimation && (
             <p className="stream-modal-note">Waiting for call acceptance...</p>

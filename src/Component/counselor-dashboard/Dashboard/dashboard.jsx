@@ -369,7 +369,6 @@ import {
   FaUser,
   FaBell,
   FaHistory,
-  FaUserMd,
   FaFilePrescription,
   FaThLarge,
   FaClock,
@@ -414,7 +413,6 @@ const SessionsTab = lazy(() => import("./components/SessionsTab"));
 const VideoCallModal = lazy(() => import("../../UserDashboard/Tab/CallModal/VideoCallModal"));
 const CounselorEarnings = lazy(() => import("../Tab/Earnings/CounselorEarnings"));
 const NotificationsPage = lazy(() => import("../../common/Notifications/NotificationsPage"));
-const PsychiatristsDirectory = lazy(() => import("../Tab/Psychiatrists/PsychiatristsDirectory"));
 const PrescriptionReviews = lazy(() => import("../Tab/Prescriptions/PrescriptionReviews"));
 
 const TabLoading = () => (
@@ -581,7 +579,6 @@ export default function CounselorDashboard() {
       import("./components/SessionsTab"),
       import("../Tab/Earnings/CounselorEarnings"),
       import("../../common/Notifications/NotificationsPage"),
-      import("../Tab/Psychiatrists/PsychiatristsDirectory"),
       import("../Tab/Prescriptions/PrescriptionReviews"),
     ]);
     const idleId = window.requestIdleCallback
@@ -609,7 +606,6 @@ export default function CounselorDashboard() {
     { id: "availability", icon: <FaClock />, label: "Availability slots", badge: 0 },
     { id: "sessions", icon: <FaVideo />, label: t('sessions'), badge: 0 },
     { id: "call_history", icon: <FaHistory />, label: t('call_history'), badge: 0 },
-    ...(!isPsychiatrist ? [{ id: "psychiatrists", icon: <FaUserMd />, label: t('psychiatrists'), badge: 0 }] : []),
     // { id: "patients", icon: <FaUsers />, label: t('patients'), badge: 0 },
     { id: "earnings", icon: <FaMoneyBillWave />, label: t('earnings'), badge: 0 },
     // Profile moved to the sidebar actions group as "My Profile"
@@ -874,12 +870,6 @@ export default function CounselorDashboard() {
         {activeTab === "earnings" && (
           <div hidden={activeTab !== "earnings"} className="couns-tab-content">
             <CounselorEarnings />
-          </div>
-        )}
-
-        {activeTab === "psychiatrists" && (
-          <div hidden={activeTab !== "psychiatrists"} className="couns-tab-content">
-            <PsychiatristsDirectory />
           </div>
         )}
 

@@ -163,6 +163,8 @@
 .counselor-appointments-reference .apt-alternative-time label, .counselor-appointments-reference .apt-reject-reason { display:grid; gap:6px; color:#173e37; font-size:13px; font-weight:600; }
 .counselor-appointments-reference .apt-alternative-time input, .counselor-appointments-reference .apt-reject-reason textarea { width:100%; box-sizing:border-box; border:1px solid #cbded8; border-radius:8px; padding:10px; font:inherit; font-weight:400; background:#fff; }
 .counselor-appointments-reference .apt-reject-reason textarea { resize:vertical; min-height:92px; }
+.counselor-appointments-reference .apt-offer-time { display:flex; align-items:center; gap:8px; margin:14px 0; color:#173e37; font-size:13px; font-weight:600; cursor:pointer; }
+.counselor-appointments-reference .apt-offer-time input { width:16px; height:16px; margin:0; accent-color:#006b2c; }
 .counselor-appointments-reference .apt-availability-window { grid-template-columns:1fr 1fr; }
 .counselor-appointments-reference .apt-availability-window label { min-width:0; }
 .counselor-appointments-reference .apt-availability-window label:first-child { grid-column:1 / -1; }

@@ -1247,6 +1247,9 @@ const SMSList = ({ pendingRequests, setPendingRequests, fetchPendingRequests, in
           prev.filter((req) => req.id !== requestId)
         );
         fetchChats();
+      } else {
+        const data = await response.json().catch(() => ({}));
+        alert(data.error || "Could not accept the request. Please try again.");
       }
     } catch (err) {
       console.error("Error accepting request:", err);

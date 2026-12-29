@@ -1,3 +1,6 @@
+import { isAppointmentSessionOpen } from '../../../common/session/sessionState';
+import { completeSessionWith } from '../../../common/session/useConsultationSession';
+import { askSessionDetails } from '../../../common/session/SessionRequestDialog';
 import ProviderRating from './ProviderRating.jsx';
 import MyFollowUps from './MyFollowUps.jsx';
 import { payForAppointment, isOnlinePayment } from '../../../../utils/providerPayments.js';
@@ -433,16 +436,36 @@ const MyAppointments = () => {
   const getCounselorId = (apt) =>
     apt?.counselor?._id || apt?.counselor?.id || apt?.counselorId || apt?.doctor?._id || apt?.doctor?.id || apt?.doctor_id || apt?.doctorId;
 
+  // Chat, voice and video work from the appointment time until the user completes it.
+  const sessionOpen = (apt) => isAppointmentSessionOpen(apt, { doctor: getProfessionalRole(apt).isDoctor });
+
+  const handleCompleteSession = async (apt) => {
+    const providerId = getCounselorId(apt);
+    if (!providerId || !window.confirm("Complete this session? Chat and calls will close for both of you.")) return;
+    setActionLoading(`complete-${apt._id}`);
+    try {
+      await completeSessionWith(providerId);
+      setShowModal(false);
+      await fetchAppointments();
+    } catch (error) {
+      alert(error?.response?.data?.error || "Could not complete the session. Please try again.");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const handleChat = async (apt) => {
     const counselorId = getCounselorId(apt);
     if (!counselorId) return alert("Consultant information is unavailable.");
-    if (getProfessionalRole(apt).isDoctor) return; // no chat with doctors
+    if (getProfessionalRole(apt).isDoctor && !sessionOpen(apt)) return;
 
     try {
       setActionLoading(`chat-${apt._id}`);
+      const details = await askSessionDetails(counselorId, apt.counselor || {});
+      if (!details) return;
       const response = await axios.post(
         `${API_BASE_URL}/api/chat/start`,
-        { counselorId },
+        { counselorId, ...details },
         { headers: { Authorization: `Bearer ${token}` } },
       );
       const chatId = response.data?.chat?.id || response.data?.chatId;
@@ -457,16 +480,14 @@ const MyAppointments = () => {
         });
         return;
       }
-      alert(error?.response?.data?.message || "Unable to start chat. Please try again.");
+      alert(error?.response?.data?.error || error?.response?.data?.message || "Unable to start chat. Please try again.");
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleCall = async (apt, mode) => {
-    if (getProfessionalRole(apt).isDoctor) {
-      return;
-    }
+    if (!sessionOpen(apt)) return;
     const counselorId = getCounselorId(apt);
     const userId = localStorage.getItem("userId");
     if (!counselorId || !userId) return alert("Call information is unavailable. Please login again.");
@@ -507,7 +528,7 @@ const MyAppointments = () => {
       });
       setIsCallModalOpen(true);
     } catch (error) {
-      alert(error?.response?.data?.message || error.message || `Unable to start ${mode} call. Please try again.`);
+      alert(error?.response?.data?.error || error?.response?.data?.message || error.message || `Unable to start ${mode} call. Please try again.`);
     } finally {
       setActionLoading(null);
     }
@@ -655,8 +676,8 @@ const MyAppointments = () => {
                     {selectedApt.cancellationReason === 'NO_SHOW_24_HOURS' && <span><PortalText text="Automatically cancelled · No patient check-in was recorded within 24 hours." /></span>}
                   </section>}
 
-          {(!getProfessionalRole(selectedApt).isDoctor || canCancelAppointment(selectedApt)) && <div className="appointment-detail-actions">
-            {!getProfessionalRole(selectedApt).isDoctor && (
+          {(!getProfessionalRole(selectedApt).isDoctor || sessionOpen(selectedApt) || canCancelAppointment(selectedApt)) && <div className="appointment-detail-actions">
+            {sessionOpen(selectedApt) && (
             <button
               type="button"
               className="appointment-detail-action join"
@@ -670,7 +691,7 @@ const MyAppointments = () => {
             {canCancelAppointment(selectedApt) && <button type="button" className="appointment-detail-action cancel" disabled={Boolean(actionLoading)} onClick={() => cancelAppointment(selectedApt)}>
               <FaRegTimesCircle aria-hidden="true" /><PortalText text={actionLoading === `cancel-${selectedApt._id}` ? 'Cancelling...' : 'Cancel Appointment'} />
             </button>}
-            {!getProfessionalRole(selectedApt).isDoctor && (
+            {(!getProfessionalRole(selectedApt).isDoctor || sessionOpen(selectedApt)) && (
               <button
                 type="button"
                 className="appointment-detail-action secondary"
@@ -681,7 +702,7 @@ const MyAppointments = () => {
                 {actionLoading === `chat-${selectedApt._id}` ? t('loading') : t('chat')}
               </button>
             )}
-            {!getProfessionalRole(selectedApt).isDoctor && <button
+            {sessionOpen(selectedApt) && <button
               type="button"
               className="appointment-detail-action primary"
               onClick={() => handleCall(selectedApt, "voice")}
@@ -689,6 +710,9 @@ const MyAppointments = () => {
             >
               <FaPhoneAlt />
               {actionLoading === `voice-${selectedApt._id}` ? t('loading') : t('voice_call')}
+            </button>}
+            {sessionOpen(selectedApt) && <button type="button" className="appointment-detail-action secondary" disabled={Boolean(actionLoading)} onClick={() => handleCompleteSession(selectedApt)}>
+              <FaCheckCircle aria-hidden="true" /><PortalText text={actionLoading === `complete-${selectedApt._id}` ? 'Completing...' : 'Complete session'} />
             </button>}
           </div>}
         </div>
@@ -845,7 +869,7 @@ const MyAppointments = () => {
                       {canCancelAppointment(apt) && <button type="button" className="user-appointment-action secondary" disabled={Boolean(actionLoading)} onClick={() => cancelAppointment(apt)}>
                         <PortalText text={actionLoading === `cancel-${apt._id}` ? 'Cancelling...' : 'Cancel Appointment'} />
                       </button>}
-                      {!getProfessionalRole(apt).isDoctor && (
+                      {sessionOpen(apt) && (
                       <PortalElement as="button"
                         className="user-appointment-action icon"
                         onClick={() => handleCall(apt, "video")}
@@ -856,7 +880,7 @@ const MyAppointments = () => {
                         <FaVideo aria-hidden="true" />
                       </PortalElement>
                       )}
-                      {!getProfessionalRole(apt).isDoctor && (
+                      {sessionOpen(apt) && (
                       <PortalElement as="button"
                         className="user-appointment-action icon"
                         onClick={() => handleCall(apt, "voice")}
@@ -867,7 +891,10 @@ const MyAppointments = () => {
                         <FaPhoneAlt aria-hidden="true" />
                       </PortalElement>
                       )}
-                      {!getProfessionalRole(apt).isDoctor && (
+                      {sessionOpen(apt) && <button type="button" className="user-appointment-action secondary" disabled={Boolean(actionLoading)} onClick={() => handleCompleteSession(apt)}>
+                        <PortalText text={actionLoading === `complete-${apt._id}` ? 'Completing...' : 'Complete session'} />
+                      </button>}
+                      {(!getProfessionalRole(apt).isDoctor || sessionOpen(apt)) && (
                         <PortalElement as="button"
                           className="user-appointment-action icon"
                           onClick={() => handleChat(apt)}

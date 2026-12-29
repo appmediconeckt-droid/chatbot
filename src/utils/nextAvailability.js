@@ -1,5 +1,5 @@
 // The time a consultant offers when canceling. All values are India time.
-const MIN_MINUTES = 30;
+const MIN_MINUTES = 45;
 const REASON_CODES = ['NO_SHOW_24_HOURS', 'PATIENT_LATE', 'PATIENT_REQUEST', 'RECEPTIONIST_REQUEST'];
 const at = (date, time) => Date.parse(`${date}T${time}:00+05:30`);
 const label = value => {
@@ -13,7 +13,7 @@ export function nextAvailabilityError({ date, startTime, endTime }, now = Date.n
   if (!date || !startTime || !endTime) return 'Enter the date and the time from and until which you are available.';
   const start = at(date, startTime), end = at(date, endTime);
   if (!Number.isFinite(start) || !Number.isFinite(end)) return 'Enter a valid date and time.';
-  if (end - start < MIN_MINUTES * 60000) return 'The end time must be at least 30 minutes after the start time.';
+  if (end - start < MIN_MINUTES * 60000) return 'The end time must be at least 45 minutes after the start time.';
   if (end - now < MIN_MINUTES * 60000) return 'Choose an available time in the future.';
   return '';
 }

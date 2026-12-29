@@ -346,20 +346,23 @@ body {
 
 .couns-availability-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 24px; background: #fff; box-shadow: 0 2px 8px #152b2412; }
 .couns-header-actions, .couns-availability-control { display: flex; align-items: center; gap: 8px; }
-.couns-availability-control { position: relative; color: #174d3e; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.couns-availability-switch { width: 42px; height: 24px; padding: 3px; border: 0; border-radius: 14px; background: #a3aaa7; cursor: pointer; flex: none; }
-.couns-availability-switch.is-on { background: #00a85a; }
-.couns-availability-switch span { display: block; width: 18px; height: 18px; border-radius: 50%; background: white; transition: transform .2s; }
-.couns-availability-switch.is-on span { transform: translateX(18px); }
-.couns-availability-switch:focus-visible { outline: 3px solid #60b6ff; outline-offset: 2px; }
-.couns-availability-switch:disabled { opacity: .55; cursor: wait; }
-.couns-availability-error { position: absolute; z-index: 10; top: 100%; right: 0; max-width: 220px; padding: 6px; background: white; color: #a22; white-space: normal; }
-.couns-schedule-card { margin: 24px; padding: 24px; background: #fff; border-radius: 16px; box-shadow: 0 3px 16px #173e3712; color: #173e37; }
-.couns-schedule-card h1 { margin-top: 0; }
-.couns-schedule-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-.couns-schedule-form label { display: grid; gap: 5px; font-weight: 600; font-size: 13px; }
-.couns-schedule-form input, .couns-schedule-form select { min-height: 38px; padding: 7px; border: 1px solid #cbded8; border-radius: 7px; }
+.couns-schedule-card { box-sizing: border-box; margin: 24px; padding: 24px; background: #fff; border-radius: 16px; box-shadow: 0 3px 16px #173e3712; color: #173e37; }
+.couns-schedule-card .couns-schedule-header { margin: 0 0 20px; }
+.couns-schedule-card .couns-schedule-header h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.35; }
+.couns-schedule-card .couns-schedule-header p { margin: 6px 0 0; color: #58716b; font-size: 14px; line-height: 1.5; }
+.couns-schedule-form { display: grid; grid-template-columns: minmax(170px, 1.3fr) repeat(3, minmax(140px, 1fr)) auto; gap: 16px; align-items: end; padding: 18px; border: 1px solid #dcebe6; border-radius: 12px; background: #f8fcfa; }
+.couns-schedule-form label { display: grid; gap: 6px; min-width: 0; margin: 0; font-weight: 600; font-size: 13px; line-height: 1.4; }
+.couns-schedule-form input, .couns-schedule-form select { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0 12px; border: 1px solid #cbded8; border-radius: 8px; background-color: #fff; color: #173e37; font: inherit; font-size: 14px; font-weight: 400; }
+.couns-schedule-form select { appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23173e37' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; background-size: 12px 8px; cursor: pointer; }
+.couns-schedule-form :is(input, select):focus-visible { outline: 0; border-color: #009b6b; box-shadow: 0 0 0 3px #009b6b26; }
 .couns-schedule-form button, .couns-schedule-list button { min-height: 38px; padding: 8px 14px; border: 0; border-radius: 7px; background: #009b6b; color: #fff; cursor: pointer; }
+.couns-schedule-form button { height: 44px; padding: 0 24px; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.couns-schedule-form button:hover { background: #00845b; }
+.couns-schedule-form button:focus-visible { outline: 3px solid #60b6ff; outline-offset: 2px; }
+.couns-schedule-card .couns-schedule-message { margin: 14px 0 0; font-size: 14px; }
+@media (max-width: 1100px) { .couns-schedule-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .couns-schedule-form button { grid-column: 1 / -1; } }
+@media (max-width: 768px) { .couns-schedule-card { margin: 12px 0; padding: 16px; } .couns-schedule-card .couns-schedule-header h1 { font-size: 21px; } .couns-schedule-form { gap: 14px; padding: 14px; } }
+@media (max-width: 420px) { .couns-schedule-form { grid-template-columns: minmax(0, 1fr); } }
 .couns-schedule-list { display: grid; gap: 8px; margin-top: 20px; }
 .couns-schedule-list div { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px; background: #f1faf7; border-radius: 8px; }
 .couns-schedule-list button { background: #b63d42; min-height: 32px; }

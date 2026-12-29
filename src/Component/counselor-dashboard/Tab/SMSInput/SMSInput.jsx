@@ -3533,6 +3533,8 @@ import {
   getAnonymousUserDisplay,
 } from "../../../../utils/anonymousUser";
 import TranslatedMessage from "../../../common/TranslatedMessage";
+import SessionBar from "../../../common/session/SessionBar";
+import useConsultationSession from "../../../common/session/useConsultationSession";
 import { getCallHistoryTone } from "../../../common/callHistoryStyle";
 import { logoHorizontal } from "../../../../assets/brandAssets";
 
@@ -3866,6 +3868,12 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
       null
     );
   };
+
+  const { session } = useConsultationSession(getSelectedUserId());
+  // Only a known closed session blocks the conversation.
+  const callsClosed = Boolean(session) && !session.open;
+  const sessionClosed = callsClosed && session.status !== "pending";
+  const composerLocked = chatBlocked || sessionClosed;
 
   const getUserDetails = () => {
     const id = getSelectedUserId();
@@ -4478,7 +4486,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
   const handleSendMessage = async (e) => {
     e?.preventDefault?.();
     e?.stopPropagation?.();
-    if (chatBlocked || !message.trim() || !selectedUser || isSending) return;
+    if (composerLocked || !message.trim() || !selectedUser || isSending) return;
     const originalMessageText = message.trim();
     // Always persist and transmit exactly what the counselor typed.
     const messageText = originalMessageText;
@@ -5951,7 +5959,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
           <button
             className={`sms-call-btn sms-voice-call-btn ${initiatingCallType === "voice" ? "loading" : ""}`}
             onClick={handleVoiceCall}
-            disabled={isInitiatingCall}
+            disabled={isInitiatingCall || callsClosed}
             title={t("voice_call")}
             aria-label={t("voice_call")}
           >
@@ -5962,7 +5970,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
           <button
             className={`sms-call-btn sms-video-call-btn ${initiatingCallType === "video" ? "loading" : ""}`}
             onClick={handleVideoCall}
-            disabled={isInitiatingCall}
+            disabled={isInitiatingCall || callsClosed}
             title={t("video_call")}
             aria-label={t("video_call")}
           >
@@ -6109,6 +6117,7 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
       </div>
 
       {/* Input Form */}
+      <SessionBar session={session} viewer="provider" />
       {chatBlocked && <div role="status" className="call-error-banner">{blockedByCounselor ? "You blocked this chat." : "This chat is blocked by the user."}</div>}
       <div className="smsinput-form" role="group" aria-label={t("chat.typePlaceholder")}>
         <div className="smsinput-input-wrapper">
@@ -6152,24 +6161,24 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
           )}
           <input ref={fileInputRef} type="file" style={{ display: "none" }} onChange={handleFileSelected} />
           <input ref={cameraInputRef} type="file" capture="environment" style={{ display: "none" }} onChange={handleFileSelected} />
-          <button type="button" className="attach-btn" title={t("attach_file")} aria-label={t("attach_file")} disabled={isSending || chatBlocked} onClick={handleFileAttachClick}><FaPaperclip aria-hidden="true" /></button>
+          <button type="button" className="attach-btn" title={t("attach_file")} aria-label={t("attach_file")} disabled={isSending || composerLocked} onClick={handleFileAttachClick}><FaPaperclip aria-hidden="true" /></button>
           <input
             type="text"
             ref={messageInputRef}
             className="smsinput-input"
-            placeholder={chatBlocked ? "Messaging is blocked" : isSending ? t("sending") : t("chat.typePlaceholder")}
+            placeholder={chatBlocked ? "Messaging is blocked" : sessionClosed ? "Session is not open" : isSending ? t("sending") : t("chat.typePlaceholder")}
             value={message}
             onChange={(e) => {
               setMessage(e.target.value);
               updateMentionQuery(e.target.value, e.target.selectionStart);
             }}
             onKeyDown={handleInputKeyDown}
-            disabled={isSending || chatBlocked}
+            disabled={isSending || composerLocked}
           />
           <button
             type="button"
             className={`send-btn ${message.trim() && !isSending ? "active" : ""}`}
-            disabled={chatBlocked || !message.trim() || isSending}
+            disabled={composerLocked || !message.trim() || isSending}
             onClick={handleSendMessage}
             aria-label={isSending ? t("sending_message") : t("chat.sendMessage")}
             title={isSending ? t("sending") : t("chat.sendMessage")}

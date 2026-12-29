@@ -1,0 +1,38 @@
+.session-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid #cfe5dd; background: #eef8f4; color: #173e37; font-size: 13px; line-height: 1.4; }
+.session-bar--waiting { border-color: #f0dfb4; background: #fff9ea; color: #5c4610; }
+.session-bar--closed { border-color: #dde3e8; background: #f4f6f8; color: #3d4b57; }
+.session-bar__text { display: flex; flex-direction: column; flex: 1 1 220px; min-width: 0; }
+.session-bar__text strong { font-size: 14px; font-weight: 600; }
+.session-bar__error { color: #a32a30; }
+.session-bar__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.session-btn { min-height: 38px; padding: 8px 16px; border: 1px solid #00805a; border-radius: 8px; background: #00805a; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.session-btn:hover:not(:disabled) { background: #006b4b; }
+.session-btn:disabled { opacity: .6; cursor: wait; }
+.session-btn--plain { background: #fff; color: #00664a; }
+.session-btn--plain:hover:not(:disabled) { background: #eef8f4; }
+.session-btn:focus-visible { outline: 3px solid #60b6ff; outline-offset: 2px; }
+.session-dialog__overlay { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: rgba(10, 30, 26, .5); }
+.session-dialog { box-sizing: border-box; width: 100%; max-width: 460px; padding: 24px; border-radius: 16px; background: #fff; color: #173e37; font-family: inherit; outline: 0; box-shadow: 0 18px 50px rgba(0, 0, 0, .25); }
+.session-dialog h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; }
+.session-dialog p { margin: 4px 0 0; color: #58716b; font-size: 14px; line-height: 1.5; }
+.session-dialog fieldset { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
+.session-dialog legend { margin: 0 0 8px; padding: 0; font-size: 13px; font-weight: 600; }
+.session-dialog__options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.session-dialog__options label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; margin: 0; padding: 8px; border: 1px solid #cbded8; border-radius: 10px; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; }
+.session-dialog__options label.selected { border-color: #00805a; background: #eef8f4; box-shadow: inset 0 0 0 1px #00805a; }
+.session-dialog__options label:focus-within { outline: 3px solid #60b6ff; outline-offset: 2px; }
+.session-dialog__options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.session-dialog__options small { color: #58716b; font-size: 12px; font-weight: 400; }
+.session-dialog .session-dialog__note { margin-top: 18px; font-size: 13px; }
+.session-dialog__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+@media (max-width: 420px) { .session-dialog { padding: 18px; } .session-dialog__actions .session-btn { flex: 1; } }
+
+.smsinput-call-buttons .sms-call-btn:disabled, .chatActionBtn.chatVideoBtn:disabled, .chatActionBtn.chatAudioBtn:disabled { opacity: .35; cursor: not-allowed; }
+h3.consultant-abm-length-title { margin-top: 20px !important; }
+
+.session-dialog .session-dialog__wallet { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 18px; padding: 10px 12px; border: 1px solid #cfe5dd; border-radius: 10px; background: #eef8f4; color: #173e37; }
+.session-dialog .session-dialog__wallet--short { border-color: #f0dfb4; background: #fff9ea; color: #5c4610; }
+.session-dialog p.session-bar__error { color: #a32a30; }
+.session-time-left { position: absolute; top: 14px; left: 50%; z-index: 9; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(22, 27, 34, .86); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.session-time-left--low { background: #fff3cd; color: #5c4610; }
+.stream-modal-container:not(.stream-modal-container-voice) .session-time-left { top: 76px; left: 20px; transform: none; }

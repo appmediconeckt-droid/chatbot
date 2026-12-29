@@ -220,7 +220,7 @@ const HelpSupport = ({ role = "user" }) => {
             <li>
               <strong>How do I set up Two-Factor Authentication?</strong> Go to
               Settings → Security → Enable Two-Factor Authentication. You'll
-              receive a code via SMS or email for each login.
+              receive a code via WhatsApp or email for each login.
             </li>
             <li>
               <strong>My account seems compromised. What should I do?</strong>{" "}

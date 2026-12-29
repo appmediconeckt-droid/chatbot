@@ -323,7 +323,7 @@ export default function useAppointments(activeTab) {
       console.error("Error updating appointment status:", err);
       const message = err.response?.data?.message || "Failed to update appointment status.";
       // The cancel dialog shows the returned message itself.
-      if (!nextAvailability) alert(message);
+      if (status !== "canceled") alert(message);
       return message;
     }
   }, [selectedDate, sessionSelectedDate, activeTab, fetchAppointments, fetchSessionAppointments]);

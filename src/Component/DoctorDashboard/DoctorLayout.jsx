@@ -20,6 +20,7 @@ import "./doctorCards.css";
 import "./doctorMobileFilters.css";
 import DoctorIncomingCalls from "./DoctorIncomingCalls";
 import NotificationCenter from "../common/Notifications/NotificationCenter";
+import AvailabilityToggle from "../counselor-dashboard/Dashboard/components/ConsultantAvailabilityToggle";
 import { useFestivalTheme, festivalAssetUrl } from '../common/FestivalTheme';
 
 export default function DoctorLayout() {
@@ -158,7 +159,7 @@ export default function DoctorLayout() {
           <PortalElement as="button" className="doctor-menu-toggle" aria-label="Toggle doctor navigation" aria-controls="doctor-sidebar" aria-expanded={open} onClick={() => setOpen(!open)}><i className="fa-solid fa-bars" aria-hidden="true" /></PortalElement>
           {festivalTheme?.assets?.logo && <img key={festivalTheme.assets.logo} className="festival-header-logo" src={festivalAssetUrl(festivalTheme.assets.logo)} alt="Humaeli" onError={e => { e.currentTarget.style.display = 'none'; }} />}
           <span className="doctor-topbar-title"><PortalText text={"Doctor Portal"} /></span>
-          <div className="doctor-topbar-actions"><NotificationCenter role="doctor" dashboardMode={onDashboard} dashboardNotifications={dashboardSnapshot?.notifications} onViewAll={() => navigate("/doctor-notifications")} /><Link to="/doctorprofile">{doctorName}</Link></div>
+          <div className="doctor-topbar-actions"><AvailabilityToggle /><NotificationCenter role="doctor" dashboardMode={onDashboard} dashboardNotifications={dashboardSnapshot?.notifications} onViewAll={() => navigate("/doctor-notifications")} /><Link to="/doctorprofile">{doctorName}</Link></div>
         </header>
         <main className="doctor-page-content" data-card-theme={['/appointmentlist', '/walkinappointment'].includes(location.pathname.replace(/\/$/, '')) ? 'original' : 'shared'}><Outlet context={{ requestLogout: () => setShowLogoutConfirm(true), festivalTheme, setDashboardSnapshot }} /></main>
       </div>

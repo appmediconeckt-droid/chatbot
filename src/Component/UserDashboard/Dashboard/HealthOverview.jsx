@@ -1,3 +1,4 @@
+import { askSessionDetails } from '../../common/session/SessionRequestDialog';
 import { PortalText, PortalTemplate, usePortalLocale } from '../../common/PortalTranslation';
 import React, { useEffect, useState } from 'react';
 import { Activity, CalendarDays, ChevronRight, ClipboardList, Clock3, Droplets, Heart, MapPin, MessageCircle, Pill, Scale, Stethoscope, Wallet } from 'lucide-react';
@@ -103,9 +104,9 @@ export default function HealthOverview({ userData, onNavigate, onOpenConversatio
     setChatLoading(true);
     setChatError('');
     try {
-      const config = await axios.get('/api/chat/payment-config');
-      if (config.data?.enabled && !window.confirm(`A new chat request may reserve ₹${config.data.fees?.chat || 100} from your wallet. Continue?`)) return;
-      const response = await axios.post('/api/chat/start', { counselorId: providerId });
+      const details = await askSessionDetails(providerId, typeof provider === 'object' ? provider : {});
+      if (!details) return;
+      const response = await axios.post('/api/chat/start', { counselorId: providerId, ...details });
       const chatId = response.data?.chat?.id || response.data?.chat?._id || response.data?.chatId;
       if (!chatId) throw new Error('Chat is not available yet. Please try again.');
       onOpenConversation({ chatId, counselor: { ...(typeof provider === 'object' ? provider : {}), id: providerId } });

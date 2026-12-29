@@ -20,3 +20,14 @@ input[type="search"]:focus-visible,
   outline: 2px solid #00863a !important;
   outline-offset: 3px !important;
 }
+
+/* These fields render their own clear button, so hide the browser's built-in one. */
+.search-input-unique::-webkit-search-cancel-button,
+.location-input-unique::-webkit-search-cancel-button,
+.pch-search input::-webkit-search-cancel-button,
+.call-search-input::-webkit-search-cancel-button,
+.search-wrapper:has(> .search-clear) input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}

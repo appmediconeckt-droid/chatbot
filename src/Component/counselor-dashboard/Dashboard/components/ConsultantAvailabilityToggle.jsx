@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axiosInstance from "../../../../axiosConfig";
 import { subscribeSocketRefresh } from "../../../../hooks/useSocketRefresh";
+import "./ConsultantAvailabilityToggle.css";
 
 export default function ConsultantAvailabilityToggle() {
   const [available, setAvailable] = useState(null);

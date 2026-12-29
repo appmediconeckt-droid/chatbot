@@ -1,0 +1,10 @@
+.couns-availability-control { display: flex; align-items: center; gap: 8px; }
+.couns-availability-control { position: relative; color: #174d3e; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.couns-availability-switch { width: 42px; height: 24px; padding: 3px; border: 0; border-radius: 14px; background: #a3aaa7; cursor: pointer; flex: none; }
+.couns-availability-switch.is-on { background: #00a85a; }
+.couns-availability-switch span { display: block; width: 18px; height: 18px; border-radius: 50%; background: white; transition: transform .2s; }
+.couns-availability-switch.is-on span { transform: translateX(18px); }
+.couns-availability-switch:focus-visible { outline: 3px solid #60b6ff; outline-offset: 2px; }
+.couns-availability-switch:disabled { opacity: .55; cursor: wait; }
+.couns-availability-error { position: absolute; z-index: 10; top: 100%; right: 0; max-width: 220px; padding: 6px; background: white; color: #a22; white-space: normal; }
+@media (max-width: 380px) { .couns-availability-control { gap: 4px; font-size: 11px; } }

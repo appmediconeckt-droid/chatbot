@@ -1,3 +1,4 @@
+import { askSessionDetails } from '../../../common/session/SessionRequestDialog';
 import { subscribeSocketRefresh } from "../../../../hooks/useSocketRefresh";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -10,7 +11,6 @@ import AppointmentBookingModal from "../Appointment/AppointmentBookingModal";
 import StarRating from "../../../../components/StarRating";
 import { getProfessionalId, mergeUniqueProfessionals } from './professionalDirectoryMerge.js';
 import {
-  formatPresenceText,
   getPresence,
   getPresenceUserId,
   resolveOfflineLastSeen,
@@ -29,6 +29,9 @@ const normalizeArray = (value) => {
   if (typeof value === "string" && value.trim()) return [value.trim()];
   return [];
 };
+
+const professionalCity = (professional) =>
+  String(professional.address?.city || professional.city || professional.location || "").trim();
 
 const getProfilePhotoUrl = (profilePhoto) => {
   if (!profilePhoto) return null;
@@ -89,8 +92,6 @@ const hasCompleteProfessionalProfile = (professional = {}) => {
 
 // Keep this identical to the Chat tab: all API/socket payload shapes are
 // normalized in one place instead of requiring several duplicate flags.
-const isCounselorOnline = (counselor) => getPresence(counselor).isOnline;
-
 const CounselorTable = () => {
   const { t } = useUserTranslation();
   const navigate = useNavigate();
@@ -130,8 +131,11 @@ const CounselorTable = () => {
     try {
       setStartingChatId(counselorId);
 
+      const details = await askSessionDetails(counselorId, counselor);
+      if (!details) return;
       const response = await axiosInstance.post("/api/chat/start", {
         counselorId,
+        ...details,
       });
       const chatId = response.data?.chat?.id || response.data?.chatId;
       const serverCounselor = response.data?.chat?.counselor;
@@ -339,6 +343,7 @@ const CounselorTable = () => {
       name,
       counselor.qualification,
       counselor.location,
+      professionalCity(counselor),
       counselor.aboutMe,
       ...specializations,
       ...languages,
@@ -358,7 +363,7 @@ const CounselorTable = () => {
   });
 
   const sortedCounselors = [...filteredCounselors].sort((a, b) => {
-    if (sortBy === "online") return Number(b.isOnline) - Number(a.isOnline);
+    if (sortBy === "online") return Number(b.consultationAvailable === true) - Number(a.consultationAvailable === true);
     if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0);
     if (sortBy === "experience") return (b.experience || 0) - (a.experience || 0);
     return (a.fullName || a.name || "").localeCompare(b.fullName || b.name || "");
@@ -459,18 +464,10 @@ const CounselorTable = () => {
             const specializations = normalizeArray(counselor.specialization);
             const languages = normalizeArray(counselor.languages);
             const profilePhotoUrl = getProfilePhotoUrl(counselor.profilePhoto);
-            const online = isCounselorOnline(counselor);
-            const isDoctor = counselor.role === "doctor" || counselor.accountType === "doctor";
-            const available = isDoctor ? online : online && counselor.consultationAvailable === true;
+            // The provider's own switch decides this; closing the app does not.
+            const available = counselor.consultationAvailable === true;
             const isStartingChat = String(startingChatId) === String(id);
-            const presenceText = formatPresenceText(
-              { isOnline: online, lastSeen: counselor.lastSeen },
-              {
-                onlineText: isDoctor ? (t('online') || "Online") : "Available now",
-                offlineText: isDoctor ? (t('offline') || "Offline") : "Not available",
-              },
-            );
-            const availabilityText = isDoctor ? presenceText : available ? "Available now" : "Not available";
+            const availabilityText = available ? "Available now" : "Not available";
 
             return (
               <div key={id} className="counselor-card">
@@ -542,8 +539,8 @@ const CounselorTable = () => {
                     <span className="stat-value">{counselor.totalSessions || 0}</span>
                   </div>
                   <div className="stat-item">
-                    <span className="stat-label">{t('location')}</span>
-                    <span className="stat-value">{counselor.location || t('online')}</span>
+                    <span className="stat-label">City</span>
+                    <span className="stat-value">{professionalCity(counselor) || 'Not specified'}</span>
                   </div>
                 </div>
 

@@ -1,3 +1,6 @@
+import useConsultationSession from '../../../common/session/useConsultationSession';
+import SessionBar from '../../../common/session/SessionBar';
+import { askSessionDetails } from '../../../common/session/SessionRequestDialog';
 import { subscribeSocketRefresh } from "../../../../hooks/useSocketRefresh";
 import useSocketRefresh from "../../../../hooks/useSocketRefresh";
 import ParticipantPhoto from "../../../common/ParticipantPhoto";
@@ -183,6 +186,29 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
   const resolveCounselorId = () => currentCounselor?.id?.toString() || currentCounselor?._id?.toString() || counselorId || currentChat?.counselorId?.toString() || null;
 
   const peerCounselorId = resolveCounselorId();
+  const { session, reload: reloadSession, complete: completeSession } = useConsultationSession(peerCounselorId);
+  // Only a known closed session blocks the conversation.
+  const sessionClosed = Boolean(session) && !session.open && session.status !== "pending";
+  const callsClosed = Boolean(session) && !session.open;
+  const composerLocked = chatBlocked || sessionClosed;
+
+  const handleCompleteSession = async () => {
+    await completeSession();
+    if (!session?.doctor) triggerRatingPrompt();
+  };
+  const handleRequestSession = async () => {
+    try {
+      const details = await askSessionDetails(peerCounselorId, currentCounselor || {}, { allowRenew: true });
+      if (!details) return;
+      const token = localStorage.getItem("token") || localStorage.getItem("accessToken");
+      const renew = Boolean(session?.canRenew);
+      await axios.post(`${API_BASE_URL}/api/chat/${renew ? `session/${peerCounselorId}/renew` : "start"}`, { counselorId: peerCounselorId, ...details },
+        { headers: { Authorization: `Bearer ${token}` } });
+      await fetchMessagesFromAPI({ forceRefresh: true });
+    } catch (error) {
+      setCallError(error.response?.data?.error || "Could not request a session. Please try again.");
+    } finally { await reloadSession(); }
+  };
   useEffect(() => {
     if (!peerCounselorId) return;
     let active = true;
@@ -920,7 +946,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
   };
 
   const handleSendMessage = async () => {
-    if (chatBlocked || newMessage.trim() === "" || isSending) return;
+    if (composerLocked || newMessage.trim() === "" || isSending) return;
     const originalMessageText = newMessage.trim();
     // Always persist and transmit exactly what the user typed. Translation is
     // a recipient-side display concern and must never mutate stored chat data.
@@ -1018,7 +1044,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
   };
 
   const initiateStreamCall = async (requestedCallType = "video") => {
-    if (String(currentCounselor?.role || currentCounselor?.accountType || "").toLowerCase() === "doctor") return;
+    if (callsClosed) return;
     const normalizedMode = requestedCallType === "audio" || requestedCallType === "voice" ? "voice" : "video";
     if (!currentCounselor) {
       setCallError("Consultant information not available");
@@ -2285,16 +2311,16 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
             </div>
           </div>
           <div className="chatBoxHeaderRight">
-            {String(currentCounselor?.role || currentCounselor?.accountType || "").toLowerCase() !== "doctor" && <>
-            <button className={`chatActionBtn chatVideoBtn ${isInitiatingCall ? "disabled" : ""}`} onClick={handleVideoCall} disabled={isInitiatingCall} aria-label="Video call">
+            <>
+            <button className={`chatActionBtn chatVideoBtn ${isInitiatingCall || callsClosed ? "disabled" : ""}`} onClick={handleVideoCall} disabled={isInitiatingCall || callsClosed} aria-label="Video call">
               <span className="chatBtnIcon" aria-hidden="true">{initiatingCallType === "video" ? <FaSpinner className="spinning" /> : <FaVideo />}</span>
               <span className="chatBtnTooltip">{t('video_call_tooltip')}</span>
             </button>
-            <button className={`chatActionBtn chatAudioBtn ${isInitiatingCall ? "disabled" : ""}`} onClick={handleVoiceCall} disabled={isInitiatingCall} aria-label="Voice call">
+            <button className={`chatActionBtn chatAudioBtn ${isInitiatingCall || callsClosed ? "disabled" : ""}`} onClick={handleVoiceCall} disabled={isInitiatingCall || callsClosed} aria-label="Voice call">
               <span className="chatBtnIcon" aria-hidden="true">{initiatingCallType === "voice" ? <FaSpinner className="spinning" /> : <FaPhoneAlt />}</span>
               <span className="chatBtnTooltip">{t('voice_call_tooltip')}</span>
             </button>
-            </>}
+            </>
             <button type="button" className="chatActionBtn" onClick={() => handleMenuItemClick({ id: 1 })} disabled={isRefreshing} aria-label={isRefreshing ? "Refreshing chat" : "Refresh chat"} title="Refresh chat"><FaRedoAlt className={isRefreshing ? "spinning" : ""} aria-hidden="true" /></button>
             <div className="chatMoreOptions" ref={optionsRef}>
               <button className="chatActionBtn" onClick={() => setShowOptions(!showOptions)} aria-label="More options" aria-expanded={showOptions}>
@@ -2335,7 +2361,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
 
         {(isRefreshing || refreshNotice) && <div role="status" className="chat-refresh-notice">{isRefreshing ? "Refreshing chat..." : refreshNotice}</div>}
         {chatBlocked && <div role="status" className="call-error-banner">{blockedByUser ? "You blocked this chat. Use the menu to unblock it." : "This chat is blocked by the consultant."}</div>}
-        {renderChatStatusBanner()}
+        {session ? <SessionBar session={session} onComplete={handleCompleteSession} onRequest={handleRequestSession} /> : renderChatStatusBanner()}
 
         {callError && (
           <div className="call-error-banner">
@@ -2427,7 +2453,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
             <button 
               className="chatAttachBtn" 
               onClick={handleFileAttach} 
-              disabled={isSending || chatBlocked} 
+              disabled={isSending || composerLocked} 
               aria-label="Attach file"
             >
               <FaPaperclip className="chatCorrectAttachIcon" aria-hidden="true" />
@@ -2437,7 +2463,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
             <button 
               className="chatCameraBtn" 
               onClick={handleCameraClick} 
-              disabled={isSending || chatBlocked} 
+              disabled={isSending || composerLocked} 
               aria-label="Take photo"
             >
               <FaCamera className="camera-icon" />
@@ -2451,8 +2477,8 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
                 value={newMessage} 
                 onChange={handleInputChange} 
                 onKeyDown={handleKeyDown} 
-                placeholder={chatBlocked ? "Messaging is blocked" : "Type your message..."}
-                disabled={chatBlocked}
+                placeholder={chatBlocked ? "Messaging is blocked" : sessionClosed ? "Session is not open" : "Type your message..."}
+                disabled={composerLocked}
                 className="chatTextInput" 
                 autoComplete="off" 
                 enterKeyHint="send" 
@@ -2461,7 +2487,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
               <button 
                 className="chatEmojiBtn" 
                 onClick={() => setShowEmojiPicker(!showEmojiPicker)} 
-                disabled={chatBlocked}
+                disabled={composerLocked}
                 aria-label="Open emoji picker"
               >
                 <FaSmile className="chatCorrectEmojiIcon" aria-hidden="true" />
@@ -2472,7 +2498,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
             <button 
               onMouseDown={(e) => e.preventDefault()} 
               onClick={handleSendButtonClick} 
-              disabled={chatBlocked || !newMessage.trim() || isSending} 
+              disabled={composerLocked || !newMessage.trim() || isSending} 
               className="chatSendBtn" 
               aria-label="Send message"
             >
