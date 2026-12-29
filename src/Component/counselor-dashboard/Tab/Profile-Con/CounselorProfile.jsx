@@ -19,8 +19,7 @@ import { API_BASE_URL } from '../../../../axiosConfig';
 import { captureAndSendLocation } from '../../../../authtication/locationHelper';
 import { useCounselorTranslation } from '../../../../i18n/LanguageContext';
 import { PHONE_COUNTRIES, splitPhoneNumber } from '../../../PatientProfile/PatientProfile';
-import { EDUCATION_OPTIONS } from '../../../../utils/professionalOptions.js';
-import useSpecializationOptions from '../../../../utils/useSpecializationOptions.js';
+import { EDUCATION_OPTIONS, CONSULTANT_SPECIALIZATIONS, qualificationOptionsFor } from '../../../../utils/professionalOptions.js';
 import {
     FaBriefcase,
     FaCalendarAlt,
@@ -190,7 +189,8 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
     const [editedData, setEditedData] = useState(counselor);
     const [newLanguage, setNewLanguage] = useState('');
     const [newSpecialization, setNewSpecialization] = useState('');
-    const { options: specializationOptions, addOption: addSpecializationOption } = useSpecializationOptions();
+    const specializationOptions = CONSULTANT_SPECIALIZATIONS;
+    const [customEducation, setCustomEducation] = useState(false);
     const [customSpecialization, setCustomSpecialization] = useState('');
     const [specializationError, setSpecializationError] = useState('');
     const [addingSpecialization, setAddingSpecialization] = useState(false);
@@ -330,6 +330,8 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     },
                     consultationCurrency: userData.consultationCurrency,
                     education: userData.education || userData.qualification || '',
+                    professionalCategory: userData.professionalCategory || '',
+                    professionalDesignation: userData.professionalDesignation || '',
                     email: userData.email || '',
                     phoneNumber: userData.phoneNumber || userData.phone || '',
                     phoneCountryCode: userData.phoneCountryCode || '+91',
@@ -734,7 +736,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
         if (selected === 'Other') {
             if (!customSpecialization.trim()) { setSpecializationError('Please enter your specialization'); return; }
             setAddingSpecialization(true);
-            try { selected = await addSpecializationOption(customSpecialization); }
+            try { selected = customSpecialization.trim().replace(/\s+/g, ' '); }
             catch (error) { setSpecializationError(error.response?.data?.message || 'Could not add specialization. Please try again.'); return; }
             finally { setAddingSpecialization(false); }
         }
@@ -1022,6 +1024,10 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
             setError('Enter a valid phone number for the selected country.');
             return;
         }
+        if (customEducation && !editedData.education.trim()) {
+            setError('Enter your degree or certification.');
+            return;
+        }
         try {
             setLoading(true);
             setError('');
@@ -1035,7 +1041,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
             const selectedPhoneCountry =
                 PHONE_COUNTRIES.find(({ code }) => code === phoneCountry) || PHONE_COUNTRIES[0];
             formData.append('phoneCountryCode', selectedPhoneCountry.dial);
-            formData.append('qualification', editedData.qualification || editedData.education);
+            formData.append('qualification', editedData.education);
             const consultationFees = editedData.consultationFees || {};
             const consultationCurrency = currencyForCountry(editedData.address?.country);
             if (['chat', 'voice', 'video'].some(mode => !validFee(consultationFees[mode], consultationCurrency))) throw new Error('Enter a valid chat, voice and video fee for your profile country.');
@@ -1886,19 +1892,20 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     <div className={`${COUNSELOR_PROFILE_CLASS}__card`}>
                         <h3 className={`${COUNSELOR_PROFILE_CLASS}__card-title`}>{t('education')}</h3>
                         {isEditing ? (
-                            <select
+                            <><select
                                 value={editedData.education || ''}
-                                onChange={(e) => handleInputChange('education', e.target.value)}
+                                onChange={(e) => { setCustomEducation(e.target.value === 'Other'); handleInputChange('education', e.target.value === 'Other' ? '' : e.target.value); }}
                                 className={`${COUNSELOR_PROFILE_CLASS}__input`}
                             >
                                 <option value="">Select education</option>
-                                {editedData.education && !EDUCATION_OPTIONS.includes(editedData.education) && (
+                                {editedData.education && !(editedData.professionalCategory ? qualificationOptionsFor(editedData.professionalCategory, editedData.professionalDesignation) : EDUCATION_OPTIONS).includes(editedData.education) && (
                                     <option value={editedData.education}>{editedData.education}</option>
                                 )}
-                                {EDUCATION_OPTIONS.map((option) => (
+                                {(editedData.professionalCategory ? qualificationOptionsFor(editedData.professionalCategory, editedData.professionalDesignation) : EDUCATION_OPTIONS).map((option) => (
                                     <option key={option} value={option}>{option}</option>
                                 ))}
                             </select>
+                            {customEducation && <input type="text" className={`${COUNSELOR_PROFILE_CLASS}__input`} value={editedData.education} onChange={(e) => handleInputChange('education', e.target.value)} placeholder="Enter degree or certification" aria-label="Other education" />}</>
                         ) : (
                             <p>{counselor?.education || counselor?.qualification || 'Not specified'}</p>
                         )}

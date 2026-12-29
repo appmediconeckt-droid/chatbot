@@ -26,6 +26,9 @@ const timeLabel = (value) => {
 export default function ConsultantAppointmentBookingModal({ consultant, initialDate, onClose }) {
   const consultantId = consultant?._id || consultant?.id;
   const [availability, setAvailability] = useState([]);
+  const [bookedTimes, setBookedTimes] = useState([]);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const [refreshAvailability, setRefreshAvailability] = useState(0);
   const [loadingAvailability, setLoadingAvailability] = useState(true);
   const [selectedDate, setSelectedDate] = useState(initialDate || indiaToday());
   const [selectedTime, setSelectedTime] = useState("");
@@ -43,12 +46,15 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
       return undefined;
     }
     setLoadingAvailability(true);
+    setAvailabilityError("");
     axiosInstance.get(`/api/consultant-availability/${consultantId}`)
-      .then(({ data }) => { if (active) setAvailability(Array.isArray(data?.slots) ? data.slots : []); })
-      .catch(() => { if (active) setAvailability([]); })
+      .then(({ data }) => { if (active) { if (!Array.isArray(data?.slots) || !Array.isArray(data?.bookedTimes)) throw new Error("Invalid availability response"); setAvailability(data.slots); setBookedTimes(data.bookedTimes); } })
+      .catch(() => { if (active) setAvailabilityError("Could not load availability. Please try again."); })
       .finally(() => { if (active) setLoadingAvailability(false); });
     return () => { active = false; };
-  }, [consultantId]);
+  }, [consultantId, refreshAvailability]);
+
+  const isBooked = (date, time) => bookedTimes.some((slot) => slot.date === date && slot.time === time);
 
   const hasSchedule = availability.length > 0;
   const dates = useMemo(() => {
@@ -110,6 +116,14 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
       setError("Choose a date, time and add a short reason for the appointment.");
       return;
     }
+    if (availabilityError || loadingAvailability) {
+      setError("Please wait until availability has loaded.");
+      return;
+    }
+    if (isBooked(selectedDate, selectedTime)) {
+      setError("This time is already booked. Please choose another time.");
+      return;
+    }
     if (hasSchedule && !timeSlots.includes(selectedTime)) {
       setError("Choose one of the consultant's available slots.");
       return;
@@ -127,6 +141,7 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
       setComplete(true);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Could not book this appointment. Please choose another time and try again.");
+      if (requestError.response?.status === 409) { setSelectedTime(""); setRefreshAvailability((value) => value + 1); }
     } finally {
       setBusy(false);
     }
@@ -159,9 +174,10 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
 
             <div className="abm-card consultant-abm-calendar"><div className="consultant-abm-calendar-heading"><h3>Choose appointment date</h3><span>{new Date(`${selectedDate}T12:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" })}</span></div>
               <div className="abm-legend"><span className="abm-legend-item"><i className="abm-legend-dot available" /> Available</span><span className="abm-legend-item"><i className="abm-legend-dot unavailable" /> No slots</span><span className="abm-legend-item"><i className="abm-legend-dot selected" /> Selected</span></div>
-              {loadingAvailability ? <div className="abm-availability-state"><i className="fa-solid fa-spinner fa-spin" /> Loading consultant availability...</div> : <div className="abm-dates">{dates.map((date) => <button type="button" key={date.iso} disabled={!date.available} className={`abm-date ${date.available ? "available" : "unavailable"}${date.iso === selectedDate ? " selected" : ""}`} onClick={() => { setSelectedDate(date.iso); setSelectedTime(""); }}><span className="abm-date-day">{date.day}</span><span className="abm-date-num">{date.number}</span><span className="abm-date-slots">{hasSchedule ? `${date.count || 0} slots` : "Flexible"}</span></button>)}</div>}
+              {loadingAvailability ? <div className="abm-availability-state"><i className="fa-solid fa-spinner fa-spin" /> Loading consultant availability...</div> : availabilityError ? <div role="alert">{availabilityError} <button type="button" onClick={() => setRefreshAvailability((value) => value + 1)}>Retry</button></div> : <div className="abm-dates">{dates.map((date) => <button type="button" key={date.iso} disabled={!date.available} className={`abm-date ${date.available ? "available" : "unavailable"}${date.iso === selectedDate ? " selected" : ""}`} onClick={() => { setSelectedDate(date.iso); setSelectedTime(""); }}><span className="abm-date-day">{date.day}</span><span className="abm-date-num">{date.number}</span><span className="abm-date-slots">{hasSchedule ? `${date.count || 0} slots` : "Flexible"}</span></button>)}</div>}
               <div className="consultant-abm-time-area"><h4>{hasSchedule ? `Available times for ${selectedDateInfo?.day || "selected date"}, ${selectedDateInfo?.label || ""}` : "Choose a suitable time"}</h4>
-                {hasSchedule ? <div className="consultant-abm-times">{timeSlots.length ? timeSlots.map((time) => <button type="button" key={time} className={`abm-time${selectedTime === time ? " selected" : ""}`} onClick={() => setSelectedTime(time)}>{timeLabel(time)}</button>) : <p className="abm-availability-state">No consultant slots are scheduled for this date.</p>}</div> : <label className="consultant-abm-manual-time">Appointment time<input type="time" value={selectedTime} onChange={(event) => setSelectedTime(event.target.value)} /></label>}
+                {!loadingAvailability && !availabilityError && (hasSchedule ? <div className="consultant-abm-times">{timeSlots.length ? [...new Set(timeSlots)].map((time) => <button type="button" key={time} disabled={isBooked(selectedDate, time)} className={`abm-time${selectedTime === time ? " selected" : ""}`} onClick={() => setSelectedTime(time)}><span>{timeLabel(time)}</span><small>{isBooked(selectedDate, time) ? "Booked" : "Available"}</small></button>) : <p className="abm-availability-state">No consultant slots are scheduled for this date.</p>}</div> : <label className="consultant-abm-manual-time">Appointment time<input type="time" value={selectedTime} onChange={(event) => setSelectedTime(event.target.value)} />{selectedTime && <small role="status">{isBooked(selectedDate, selectedTime) ? "Booked — choose another time" : "Available"}</small>}</label>)}
+                {!loadingAvailability && !availabilityError && !hasSchedule && bookedTimes.some((slot) => slot.date === selectedDate) && <div className="consultant-abm-times" aria-label="Booked times">{[...new Set(bookedTimes.filter((slot) => slot.date === selectedDate).map((slot) => slot.time))].sort().map((time) => <button type="button" className="abm-time" disabled key={time}><span>{timeLabel(time)}</span><small>Booked</small></button>)}</div>}
               </div>
               <label className="consultant-abm-notes">What would you like help with?<textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Briefly describe what you would like to discuss" rows={3} /></label>
             </div>
@@ -169,7 +185,7 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
 
           <aside className="abm-summary"><h3 className="abm-summary-title">Booking summary</h3><div className="abm-summary-doctor">{displayName}</div><div className="abm-timeline">
             {[{ title: "Date & time", value: selectedTime ? `${selectedDateInfo?.day}, ${selectedDateInfo?.label} · ${timeLabel(selectedTime)}` : "Choose a date and time", icon: "fa-calendar" }, { title: "Location", value: location, icon: "fa-location-dot" }, { title: "Consultation mode", value: modes.find((item) => item.id === mode)?.label, icon: modes.find((item) => item.id === mode)?.icon }, { title: "Fee", value: `${formatFee(fee, currency)} / 30 min`, icon: "fa-credit-card" }].map((item) => <div className="abm-step" key={item.title}><div className="abm-step-icon"><i className={`fa-solid ${item.icon}`} /></div><div className="abm-step-body"><div className="abm-step-label">{item.title}</div><div className="abm-step-value">{item.value}</div></div></div>)}
-          </div><div className="abm-total"><span className="abm-total-label">Session fee</span><span className="abm-total-amount">{formatFee(fee, currency)}</span></div><small className="consultant-abm-duration">Fee shown for a 30-minute consultation.</small><button className="abm-confirm" type="button" onClick={book} disabled={busy || loadingAvailability || !selectedTime || !notes.trim()}>{busy ? "Sending request..." : "Confirm appointment request"}<i className="fa-solid fa-arrow-right" /></button></aside>
+          </div><div className="abm-total"><span className="abm-total-label">Session fee</span><span className="abm-total-amount">{formatFee(fee, currency)}</span></div><small className="consultant-abm-duration">Fee shown for a 30-minute consultation.</small><button className="abm-confirm" type="button" onClick={book} disabled={busy || loadingAvailability || !!availabilityError || !selectedTime || isBooked(selectedDate, selectedTime) || !notes.trim()}>{busy ? "Sending request..." : "Confirm appointment request"}<i className="fa-solid fa-arrow-right" /></button></aside>
         </div>
       </div>}
     </section>

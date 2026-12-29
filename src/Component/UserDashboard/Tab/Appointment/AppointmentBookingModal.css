@@ -673,6 +673,8 @@
   pointer-events: none !important;
   text-decoration: line-through !important;
 }
+.consultant-abm-times .abm-time:disabled { opacity: 1 !important; text-decoration: none !important; }
+.consultant-abm-times .abm-time:disabled small { color: #a33; }
 
 /* ===== Right Column: Booking Summary ===== */
 .abm-summary {

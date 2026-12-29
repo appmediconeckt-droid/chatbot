@@ -6,6 +6,7 @@ import { API_BASE_URL } from "../axiosConfig";
 import footerHorizontalLogo from "../assets/humaeli-logo-horizontal-cropped.png";
 import { isStrongPassword, STRONG_PASSWORD_ERROR } from "../utils/passwordStrength";
 import LicenceUpload from "./LicenceUpload";
+import { qualificationOptionsFor, CONSULTANT_SPECIALIZATIONS as specializations } from "../utils/professionalOptions.js";
 import "./ProfessionalOnboarding.css";
 
 const categories = {
@@ -22,17 +23,6 @@ const categoryDescriptions = {
   "Complementary wellness practitioners": "Mindfulness teachers, meditation instructors, yoga therapists and breathwork facilitators.",
   "Corporate and institutional wellness consultants": "EAP professionals, organizational psychologists, workplace wellness consultants and mental health trainers.",
 };
-const qualificationOptionsFor = (category, designation) => {
-  if (designation === "Psychiatrist") return ["MD Psychiatry", "DNB Psychiatry", "MBBS with Psychiatry specialization", "Other"];
-  if (designation === "Clinical psychologist") return ["MA Clinical Psychology", "MSc Clinical Psychology", "MPhil Clinical Psychology", "RCI recognized qualification", "Other"];
-  if (category === "Clinical mental health") return ["MA Psychology", "MSc Psychology", "PsyD", "Other"];
-  if (category === "Counselling professionals") return ["MA Counselling Psychology", "MSc Counselling Psychology", "PG Diploma in Counselling", "Other"];
-  if (category === "Preventive mental wellness coaches") return ["ICF accredited coaching certification", "Certified life coach", "Other"];
-  if (category === "Complementary wellness practitioners") return ["Certified practitioner training", "Yoga therapy certification", "Other"];
-  if (category === "Corporate and institutional wellness consultants") return ["Organizational Psychology degree", "EAP / workplace wellness certification", "Other"];
-  return ["Other"];
-};
-const specializations = ["Anxiety", "Depression", "OCD", "Sleep", "ADHD", "Stress", "Grief", "Relationships", "Parenting", "Emotional difficulties", "Life transitions"];
 const languages = ["English", "Hindi", "Marathi", "Spanish", "Arabic", "French", "Portuguese", "Urdu"];
 const ageGroups = ["Children", "Adolescents 15+", "Adults", "Seniors"];
 const onlineModes = ["Chat", "Voice", "Video"];
