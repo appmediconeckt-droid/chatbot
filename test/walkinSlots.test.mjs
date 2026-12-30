@@ -33,9 +33,18 @@ test('fallback hides elapsed slots and disables future bookings at any clinic', 
 });
 
 test('clinic/date blocks exclude availability and unrelated clinics are never offered', () => {
- assert.deepEqual(walkinSlotsFromRanges({ ranges: [range, { ...range, is_unavailable: true }] }, 'clinic-1', now).slots, []);
+ assert.deepEqual(walkinSlotsFromRanges({ ranges: [range, { ...range, start_time: '00:00:00', end_time: '23:59:00', is_unavailable: true }] }, 'clinic-1', now).slots, []);
  assert.deepEqual(walkinSlotsFromRanges({ ranges: [range], unavailableDates: [date] }, 'clinic-1', now).slots, []);
  assert.deepEqual(walkinSlotsFromRanges({ ranges: [range] }, 'clinic-2', now).slots, []);
+});
+
+test('a blocked time keeps its slots visible but unavailable', () => {
+ const early = new Date('2099-09-22T01:00:00Z');
+ const block = { ...range, start_time: '10:20', end_time: '10:45', is_unavailable: true };
+ assert.deepEqual(walkinSlotsFromRanges({ ranges: [range, block] }, 'clinic-1', early).slots.map(slot => [slot.time, slot.status, slot.available]), [
+  ['10:00:00', 'available', true], ['10:15:00', 'unavailable', false], ['10:30:00', 'unavailable', false], ['10:45:00', 'available', true],
+ ]);
+ assert.equal(walkinSlotsFromRanges({ ranges: [range, { ...block, clinic_id: 'clinic-2' }] }, 'clinic-1', early).slots.filter(slot => slot.available).length, 4);
 });
 
 test('weekly availability is used only on its configured weekday', () => {

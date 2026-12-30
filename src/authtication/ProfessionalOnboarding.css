@@ -22,3 +22,12 @@
 .pro-onboard-password input::-ms-reveal{display:none}
 .pro-onboard-password button{position:absolute;top:0;right:0;display:grid;place-items:center;width:44px;height:100%;padding:0;border:0;background:none;color:#4b6580;font-size:17px;cursor:pointer}
 .pro-onboard-password button:focus-visible{outline:2px solid #1472d2;outline-offset:-3px;border-radius:9px}
+.footer-venture-logo {
+  display: inline-block;
+  width: auto;
+  height: 1.5em;
+  vertical-align: middle;
+}
+/* Set from the country, shown in small text. */
+.pro-onboard-region { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; color: #64748b; font-size: 12px; font-weight: 400; }
+.pro-onboard-page .pro-onboard-region select { width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 4px; border: 0; background: transparent; color: inherit; font-size: 12px; text-decoration: underline; }

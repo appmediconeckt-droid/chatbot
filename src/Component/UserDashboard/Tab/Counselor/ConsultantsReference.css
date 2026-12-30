@@ -160,4 +160,3 @@
 .cr-unavailable-actions button { border: 1px solid #009b6b; border-radius: 8px; padding: 10px 12px; background: white; color: #00664a; cursor: pointer; font-weight: 600; }
 .cr-unavailable-actions button:first-child { background: #009b6b; color: white; }
 .consultant-abm-length-title { margin-top: 18px; }
-.consultant-abm-lengths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

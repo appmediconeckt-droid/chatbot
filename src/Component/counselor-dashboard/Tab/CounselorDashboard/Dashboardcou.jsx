@@ -7,8 +7,8 @@ import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import { indiaDay, appointmentDate, consultantDashboardData } from "./consultantDashboardData";
 import IncomingVideoRequest from "./IncomingVideoRequest";
 import "./ConsultantOverview.css";
+import { formatEarning } from "../../../../utils/earningsCurrency.js";
 
-const amount = number => `\u20b9${Number(number || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const mode = appointment => {
   const raw = String(appointment.sessionType || appointment.consultation_mode || appointment.consultationMode || appointment.mode || "").toLowerCase();
   return raw.includes("video") ? "Video" : /voice|audio|phone/.test(raw) ? "Audio" : raw.includes("chat") ? "Chat" : "Consultation";
@@ -20,6 +20,8 @@ export default function Dashboard({ counselorData, appointments, appointmentsLoa
   const [now, setNow] = useState(() => Date.now());
   const [earnings, setEarnings] = useState(null);
   const [earningsError, setEarningsError] = useState(false);
+  const [displayCurrency, setDisplayCurrency] = useState(null);
+  const amount = value => formatEarning(value, displayCurrency, { minimumFractionDigits: 0 });
   const today = indiaDay(now);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 60000); return () => window.clearInterval(timer); }, []);
   useEffect(() => {
@@ -30,6 +32,7 @@ export default function Dashboard({ counselorData, appointments, appointmentsLoa
         if (!live) return;
         const rows = Array.isArray(data.earnings) ? data.earnings : [];
         setEarnings(rows);
+        setDisplayCurrency(data.displayCurrency || null);
         setEarningsError(false);
       } catch { if (live) { setEarnings(null); setEarningsError(true); } }
     };

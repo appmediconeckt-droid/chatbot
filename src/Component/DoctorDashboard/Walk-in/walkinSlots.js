@@ -1,4 +1,5 @@
 import { buildSlotsFromAvailabilityRanges, timeToMinutes } from '../../UserDashboard/Tab/Appointment/appointmentSlotTokens.js';
+import { isSlotUnavailable, unavailableSlotsForDate, unavailableWindow } from '../../../utils/unavailableSlots.js';
 
 function indiaTimeParts(now) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -24,7 +25,8 @@ export function walkinSlotsFromRanges(data, clinicId, now = new Date()) {
   const date = `${parts.year}-${parts.month}-${parts.day}`;
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   const ranges = data.existingRanges || data.ranges || data.data || [];
-  const blocks = new Set(ranges.filter(range => Number(range.is_unavailable) === 1 && String(range.availability_date || range.date || '').slice(0, 10) === date).map(range => String(range.clinic_id || '')));
+  const partialBlocks = unavailableSlotsForDate(ranges.filter(range => Number(range.is_unavailable) === 1 && unavailableWindow(range)), date, clinicId);
+  const blocks = new Set(ranges.filter(range => Number(range.is_unavailable) === 1 && !unavailableWindow(range) && String(range.availability_date || range.date || '').slice(0, 10) === date).map(range => String(range.clinic_id || '')));
   const unavailable = (data.unavailableDates || []).some(item => {
     if (typeof item === 'string') return item.slice(0, 10) === date;
     return String(item.date || item.unavailable_date || '').slice(0, 10) === date && (!item.clinic_id || String(item.clinic_id) === String(clinicId));
@@ -39,8 +41,11 @@ export function walkinSlotsFromRanges(data, clinicId, now = new Date()) {
   const booked = new Set((data.bookedSlots || []).filter(slot => String(slot.date).slice(0, 10) === date).map(slot => timeToMinutes(slot.time)));
   return { date, slots: buildSlotsFromAvailabilityRanges({ ranges: applicable, isToday: true, nowMinutes: Number(parts.hour) * 60 + Number(parts.minute),
     formatMinutes: minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00`,
-  }).filter(slot => !slot.isPast).map(slot => ({ time: slot.time, duration: slot.duration, booked: booked.has(slot.minutes), available: !slot.disabled && !booked.has(slot.minutes),
-    status: booked.has(slot.minutes) ? 'booked' : slot.disabled ? 'expired' : 'available' })) };
+  }).filter(slot => !slot.isPast).map(slot => {
+    const isBooked = booked.has(slot.minutes), unavailable = isSlotUnavailable(slot.minutes, slot.duration, partialBlocks);
+    return { time: slot.time, duration: slot.duration, booked: isBooked, available: !slot.disabled && !isBooked && !unavailable,
+      status: isBooked ? 'booked' : slot.disabled ? 'expired' : unavailable ? 'unavailable' : 'available' };
+  }) };
 }
 
 export async function loadWalkinSlots(api, baseUrl, doctorId, clinicBooking, signal) {

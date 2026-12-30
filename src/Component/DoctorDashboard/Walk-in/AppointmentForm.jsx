@@ -230,7 +230,7 @@ export default function AppointmentForm({ clinicBooking = null }) {
                 aria-pressed={formData.appointmentTime === slot.time}
                 onClick={() => updateField({ target: { name: 'appointmentTime', value: slot.time } })}>
                 <span>{slot.time.slice(0, 5)}</span>
-                <small><PortalText text={slot.booked ? 'Booked' : slot.available ? 'Available' : 'Unavailable'} /></small>
+                <small><PortalText text={slot.booked ? 'Booked' : slot.available ? 'Available' : slot.status === 'unavailable' ? 'Unavailable for this time' : 'Unavailable'} /></small>
               </button>)}
             </div>
             {errors.appointmentTime && <p role="alert" className="qr-form-error">{translateUi(errors.appointmentTime)}</p>}

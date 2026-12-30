@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isAppointmentSessionOpen, minutesLeft, sessionSummary } from '../src/Component/common/session/sessionState.js';
+import { isAppointmentSessionOpen, minuteRateOf, minutesLeft, sessionPrompt, sessionSummary } from '../src/Component/common/session/sessionState.js';
 
 const now = Date.parse('2026-12-29T10:00:00Z');
 const visit = extra => ({ status: 'confirmed', consultation_mode: 'video', date: '2026-12-29T09:30:00Z', ...extra });
@@ -28,7 +28,8 @@ test('shows the talk time left, whatever the date', () => {
   assert.equal(sessionSummary(session, { now }).title, '32 of 45 min left');
   assert.equal(minutesLeft({ ...session, loadedAt: now - 120000 }, now), 32);
   assert.equal(minutesLeft({ ...session, counting: true, loadedAt: now - 120000 }, now), 30);
-  assert.equal(sessionSummary({ ...session, remainingSeconds: 290 }, { now }).title, 'Only 5 min left');
+  assert.equal(sessionSummary({ ...session, remainingSeconds: 290 }, { now }).title, '5 of 45 min left');
+  assert.equal(sessionSummary({ ...session, remainingSeconds: 110 }, { now }).title, 'Only 2 min left');
 });
 test('says what to do when the minutes are finished', () => {
   const used = { open: false, status: 'used_up', minutes: 45, remainingSeconds: 0 };
@@ -37,4 +38,24 @@ test('says what to do when the minutes are finished', () => {
   assert.equal(minutesLeft({ open: true }), null);
   assert.equal(sessionSummary({ open: false, status: 'completed' }, { now }).tone, 'closed');
   assert.equal(sessionSummary(null), null);
+});
+test('asks to continue or end two minutes before the time is over', () => {
+  const session = { open: true, minutes: 45, remainingSeconds: 130, walletBalance: 100, overtime: { rate: 10, accepted: false } };
+  assert.equal(sessionPrompt(session, now), null);
+  assert.deepEqual(sessionPrompt({ ...session, remainingSeconds: 120 }, now), { kind: 'continue', rate: 10, balance: 100, short: false, minutes: 2 });
+  // During a call the time runs on without a new answer from the server.
+  assert.equal(sessionPrompt({ ...session, counting: true, loadedAt: now - 15000 }, now).minutes, 2);
+  assert.equal(sessionPrompt({ ...session, remainingSeconds: 60, walletBalance: 5 }, now).short, true);
+  assert.equal(sessionPrompt({ ...session, remainingSeconds: 0, overtime: { rate: 10, accepted: false, waiting: true } }, now).minutes, 0);
+  // The consultant has no wallet balance in the state and is not asked.
+  assert.equal(sessionPrompt({ ...session, remainingSeconds: 60, walletBalance: undefined }, now), null);
+});
+test('asks for money only when the wallet runs low in per-minute time', () => {
+  const session = { open: true, remainingSeconds: null, walletBalance: 100, overtime: { rate: 10, accepted: true, active: true, minutes: 3, amount: 30 } };
+  assert.equal(sessionPrompt(session, now), null);
+  assert.equal(sessionPrompt({ ...session, walletBalance: 15 }, now).empty, false);
+  assert.equal(sessionPrompt({ ...session, walletBalance: 5, overtime: { ...session.overtime, needsPayment: true } }, now).empty, true);
+  assert.match(sessionSummary(session, { now }).detail, /3 min paid so far \(\u20b930\)/);
+  assert.equal(minuteRateOf({ consultationFee: 800, sessionMinutes: 45 }), 17.78);
+  assert.equal(minuteRateOf({ consultationFee: 800, perMinuteRate: 12 }), 12);
 });

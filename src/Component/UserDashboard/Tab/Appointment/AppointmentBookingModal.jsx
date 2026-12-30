@@ -6,6 +6,7 @@ import { PortalTemplate, PortalElement, PortalText } from "../../../common/Porta
 import { getClinicSchedule } from "./clinicSchedule.js";
 import { canSendEmergency, emergencyBookingPayload } from "./emergencyBooking.js";
 import { appointmentRecordToSlot, buildSlotsFromAvailabilityRanges, getScheduleTokenForTime, isActiveAppointmentRecord } from "./appointmentSlotTokens.js";
+import { isSlotUnavailable, unavailableSlotsForDate } from '../../../../utils/unavailableSlots.js';
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import axios from 'axios';
@@ -42,6 +43,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
   const [appointmentLocation, setAppointmentLocation] = useState(incoming?.location || '');
   const [availabilityRanges, setAvailabilityRanges] = useState([]);
   const [unavailableDates, setUnavailableDates] = useState([]);
+  const [unavailableSlots, setUnavailableSlots] = useState([]);
   const [bookedSlots, setBookedSlots] = useState([]);
   const [patientBookedSlots, setPatientBookedSlots] = useState([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
@@ -255,6 +257,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
         const ranges = response.data?.availableRanges || response.data?.existingRanges || response.data?.data || [];
         setAvailabilityRanges(ranges);
         setUnavailableDates(response.data?.unavailableDates || []);
+        setUnavailableSlots(response.data?.unavailableSlots || []);
         setBookedSlots(response.data?.bookedSlots || []);
       })
       .catch(() => {
@@ -268,12 +271,14 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
             if (cancelled) return;
             setAvailabilityRanges(res2.data?.existingRanges || res2.data?.availableRanges || res2.data?.data || []);
             setUnavailableDates(res2.data?.unavailableDates || []);
+            setUnavailableSlots(res2.data?.unavailableSlots || []);
             setBookedSlots(res2.data?.bookedSlots || []);
           })
           .catch(() => {
             if (!cancelled) {
               setAvailabilityRanges([]);
               setUnavailableDates([]);
+              setUnavailableSlots([]);
               setBookedSlots([]);
             }
           });
@@ -326,13 +331,17 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
     const isPastDate = date.iso < todayIndia;
 
     if (isPastDate) return [];
+    const blocks = unavailableSlotsForDate(unavailableSlots, date.iso, selectedClinicId);
 
     return buildSlotsFromAvailabilityRanges({
       ranges: applicableRanges,
       isToday,
       nowMinutes: nowMins,
       formatMinutes,
-    }).filter((slot) => !isBookedSlot(date.iso, slot.minutes));
+    }).filter((slot) => !isBookedSlot(date.iso, slot.minutes)).map((slot) =>
+      // Keep the time visible, but it cannot be booked.
+      isSlotUnavailable(slot.minutes, slot.duration, blocks) ? { ...slot, unavailable: true, disabled: true } : slot
+    );
   };
 
   // Calendar dates — next 7 days starting today
@@ -353,7 +362,8 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
       label: `${monthNames[d.getMonth()]} ${d.getDate()}`,
       iso,
       weekday: d.getDay(),
-      status: isAvailable ? 'available' : 'unavailable',
+      // Dates whose remaining slots are all closed can still be opened to see them.
+      status: isAvailable ? 'available' : daySlots.some((s) => s.unavailable && !s.isPast) ? 'limited' : 'unavailable',
     };
   });
   const calendarMonthLabel = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -365,7 +375,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
     if (!stillAvailable) {
       setSelectedDate(calendarDates.find((date) => date.status === 'available') || calendarDates[0] || null);
     }
-  }, [availabilityLoading, availabilityRanges, unavailableDates, selectedClinicId]);
+  }, [availabilityLoading, availabilityRanges, unavailableDates, unavailableSlots, selectedClinicId]);
 
   const legend = [
     { label: 'Available', className: 'available' },
@@ -381,12 +391,12 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
   const selectedDateAvailableCount = selectedDateAvailableSlots.length;
 
   useEffect(() => {
-    if (selectedTime && !selectedSlot) {
+    if (selectedTime && (!selectedSlot || selectedSlot.unavailable)) {
       setSelectedTime(null);
     }
   }, [selectedTime, selectedSlot]);
   const slotGroups = Array.from(
-    selectedDateAvailableSlots.reduce((groups, slot) => {
+    selectedDateSlots.filter((slot) => !slot.isPast && (slot.unavailable || !slot.disabled)).reduce((groups, slot) => {
       const key = slot.rangeIndex ?? `${slot.rangeStart || ''}-${slot.rangeEnd || ''}`;
       if (!groups.has(key)) {
         groups.set(key, {
@@ -425,6 +435,11 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
     if (selectedDate && selectedTime && hasClinics && appointmentLocation.trim()) {
       if (!selectedSlot || isBookedSlot(selectedDate.iso, selectedSlot.minutes)) {
         setBookError('This slot is already booked. Please select another time.');
+        setSelectedTime(null);
+        return;
+      }
+      if (selectedSlot.unavailable) {
+        setBookError('The doctor is unavailable for this time. Please select another time.');
         setSelectedTime(null);
         return;
       }
@@ -947,11 +962,11 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
                               <button
                                 key={slot.time}
                                 type="button"
-                                className={`abm-time ${selectedTime === slot.time ? 'selected' : ''} ${slot.disabled ? 'disabled' : ''}`} disabled={slot.disabled}
+                                className={`abm-time ${selectedTime === slot.time ? 'selected' : ''} ${slot.disabled ? 'disabled' : ''} ${slot.unavailable ? 'unavailable' : ''}`} disabled={slot.disabled}
                                 onClick={() => handleTimeSelect(slot)}
                               >
                                 <span>{slot.time}</span>
-                                <small><PortalText text={"Token "} />{slot.tokenNumber}</small>
+                                <small>{slot.unavailable ? <PortalText text={"Unavailable for this time"} /> : <><PortalText text={"Token "} />{slot.tokenNumber}</>}</small>
                               </button>
                             ))}
                           </div>

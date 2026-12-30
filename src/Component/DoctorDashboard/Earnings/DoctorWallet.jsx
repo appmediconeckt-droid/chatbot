@@ -5,14 +5,16 @@ import api from '../../../axiosConfig.js';
 import { subscribeSocketRefresh } from '../../../hooks/useSocketRefresh.js';
 import './DoctorWallet.css';
 import { matchesTransactionDate } from './transactionDate.js';
+import EarningsCurrencyNote from '../../common/EarningsCurrencyNote.jsx';
+import { formatEarning } from '../../../utils/earningsCurrency.js';
 
 
-const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value || 0);
 export default function DoctorWallet() {
   const translateUi = usePortalTranslator();
   const portalLocale = usePortalLocale();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const money = value => formatEarning(value, data?.displayCurrency);
 
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState('');
@@ -70,6 +72,7 @@ export default function DoctorWallet() {
     </aside>}
     {error && <p role="alert">{translateUi(error)}</p>}
     {!data && !error && <p role="status"><PortalText text={"Loading wallet..."} /></p>}
+    <EarningsCurrencyNote display={data?.displayCurrency} />
     {wallet && <><div className="dew-balances">{[['pending', 'Pending earnings'], ['available', 'Available balance'], ['processing', 'Settlement processing'], ['settled', 'Settled to bank'], ['platformFees', 'Platform fees'], ['held', 'Cancellation / refund review']].map(([key, title]) => <div key={key}><span>{<PortalText text={title} />}</span><strong>{money(wallet.summary[key])}</strong></div>)}</div>
     <h2><PortalText text={"Transaction history"} /></h2>
     <div className="dew-filters">

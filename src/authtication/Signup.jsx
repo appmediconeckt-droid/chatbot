@@ -3,6 +3,7 @@ import { FaArrowRight, FaCheck, FaUser, FaUserMd } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import UserSignup from "./UserSignup";
 import ProfessionalOnboarding from "./ProfessionalOnboarding";
+import mindCrawllerLogo from '../assets/mindcrawller logo icon without background.png';
 import "./Signup.css";
 import { useFestivalTheme } from "../Component/common/FestivalTheme";
 import footerHorizontalLogo from "../assets/humaeli-logo-horizontal-cropped.png";
@@ -40,7 +41,7 @@ export default function Signup() {
           <p className="signup-chooser-login">Already have an account? <Link to="/login">Log in</Link></p>
         </div>
       </section>
-      <footer className="signup-chooser-footer"><span>© Humaeli · Human Empowered Mental Wellness Support</span><span>Care that meets you where you are</span></footer>
+      <footer className="signup-chooser-footer"><span><img className="footer-venture-logo" src={mindCrawllerLogo} alt="" /> &nbsp; A venture of mindcrawller global private limited</span><span>Care that meets you where you are</span></footer>
     </main>
   );
 }

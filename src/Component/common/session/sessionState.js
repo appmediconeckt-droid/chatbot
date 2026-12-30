@@ -1,5 +1,11 @@
 export const SESSION_MINUTES = [45, 60];
-export const LOW_MINUTES = 5;
+// The consultant sets 45 or 60 minutes; 60 until they do.
+export const providerMinutes = provider => Number(provider?.sessionMinutes) === 45 ? 45 : 60;
+// The consultant's own per-minute price, or the session fee divided by its minutes.
+export const minuteRateOf = provider => Number((Number(provider?.perMinuteRate) > 0
+  ? Number(provider.perMinuteRate) : Number(provider?.consultationFee || 0) / providerMinutes(provider)).toFixed(2));
+// The user is asked to continue or end this many minutes before the time is over.
+export const LOW_MINUTES = 2;
 const EARLY_MS = 10 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const lower = value => String(value || '').trim().toLowerCase();
@@ -27,13 +33,41 @@ export function minutesLeft(session, now = Date.now()) {
   return Math.max(0, Math.ceil((session.remainingSeconds - running) / 60));
 }
 
+export const rupees = value => `\u20b9${Number(value || 0).toFixed(2).replace(/\.00$/, '')}`;
+
+// What the user has to decide now, or null. Only the user's own session state
+// carries a wallet balance, so nothing is asked on the consultant's screen.
+export function sessionPrompt(session, now = Date.now()) {
+  const overtime = session?.overtime;
+  if (!session?.open || !overtime || session.walletBalance == null) return null;
+  const { rate } = overtime;
+  const balance = Number(session.walletBalance);
+  const left = minutesLeft(session, now);
+  if (!overtime.accepted) {
+    if (left === null || left > LOW_MINUTES) return null;
+    return { kind: 'continue', rate, balance, short: balance < rate, minutes: overtime.waiting ? 0 : left };
+  }
+  if (balance >= rate * 2 || (!overtime.active && left > LOW_MINUTES)) return null;
+  return { kind: 'topup', rate, balance, short: true, empty: Boolean(overtime.needsPayment) && balance < rate };
+}
+
 export function sessionSummary(session, { viewer = 'user', now = Date.now() } = {}) {
   if (!session) return null;
   const length = session.minutes ? `${session.minutes} min session` : 'Session';
+  if (session.open && session.overtime?.active) {
+    const { rate, minutes, amount } = session.overtime;
+    return { tone: 'open', title: `${rupees(rate)}/min`, detail: viewer === 'user'
+      ? `${minutes} min paid so far (${rupees(amount)}). Your wallet is charged only for the time you talk.`
+      : `The user is paying per minute (${minutes} min so far).` };
+  }
+  if (session.open && session.overtime?.waiting) return { tone: 'waiting', title: 'Session time is over', detail: viewer === 'user'
+    ? `The chat stays open. Continue at ${rupees(session.overtime.rate)}/min or end the session.`
+    : 'The chat stays open. Waiting for the user to continue or end the session.' };
   if (session.open) {
     const left = minutesLeft(session, now);
     if (left === null) return { tone: 'open', title: `${length} in progress`, detail: 'Chat, voice and video are available.' };
-    if (left <= LOW_MINUTES) return { tone: 'waiting', title: `Only ${left} min left`, detail: 'Chat and calls close when the minutes are used.' };
+    if (left <= LOW_MINUTES) return { tone: 'waiting', title: `Only ${left} min left`, detail: !session.overtime ? 'Chat and calls close when the minutes are used.'
+      : session.overtime.accepted ? `Then ${rupees(session.overtime.rate)}/min.` : viewer === 'user' ? 'Then you can continue per minute or end the session.' : 'Then the user can continue per minute or end the session.' };
     return { tone: 'open', title: `${left} of ${session.minutes} min left`, detail: 'Only the time you talk is counted. Use it over any number of days.' };
   }
   if (session.status === 'used_up') return { tone: 'closed', title: 'Session minutes finished', detail: session.doctor

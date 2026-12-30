@@ -28,7 +28,7 @@
 @media (max-width: 420px) { .session-dialog { padding: 18px; } .session-dialog__actions .session-btn { flex: 1; } }
 
 .smsinput-call-buttons .sms-call-btn:disabled, .chatActionBtn.chatVideoBtn:disabled, .chatActionBtn.chatAudioBtn:disabled { opacity: .35; cursor: not-allowed; }
-h3.consultant-abm-length-title { margin-top: 20px !important; }
+p.consultant-abm-included { margin: 14px 0 0; color: #58716b; font-size: 14px; line-height: 1.5; }
 
 .session-dialog .session-dialog__wallet { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 18px; padding: 10px 12px; border: 1px solid #cfe5dd; border-radius: 10px; background: #eef8f4; color: #173e37; }
 .session-dialog .session-dialog__wallet--short { border-color: #f0dfb4; background: #fff9ea; color: #5c4610; }
@@ -36,3 +36,18 @@ h3.consultant-abm-length-title { margin-top: 20px !important; }
 .session-time-left { position: absolute; top: 14px; left: 50%; z-index: 9; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(22, 27, 34, .86); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .session-time-left--low { background: #fff3cd; color: #5c4610; }
 .stream-modal-container:not(.stream-modal-container-voice) .session-time-left { top: 76px; left: 20px; transform: none; }
+.session-dialog .session-dialog__price { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 16px; padding: 12px; border: 1px solid #cbded8; border-radius: 10px; color: #173e37; font-size: 15px; font-weight: 600; }
+
+.session-prompt { position: fixed; right: 20px; bottom: 96px; z-index: 10001; box-sizing: border-box; width: min(360px, calc(100vw - 32px)); padding: 18px; border: 1px solid #f0dfb4; border-radius: 14px; background: #fff; color: #173e37; box-shadow: 0 14px 40px rgba(0, 0, 0, .28); text-align: left; }
+.session-prompt h2 { margin: 0; color: #173e37; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.session-prompt p { margin: 6px 0 0; color: #3f5852; font-size: 14px; line-height: 1.5; }
+.session-prompt p.session-bar__error { color: #a32a30; }
+.session-prompt__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+@media (max-width: 480px) { .session-prompt { right: 16px; } .session-prompt__actions .session-btn { flex: 1; } }
+.session-dialog .session-plans { display: grid; gap: 8px; }
+.session-dialog .session-plans label { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 12px; border: 1px solid #cbded8; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.session-plans label.selected { border-color: #00805a; background: #eef8f4; box-shadow: inset 0 0 0 1px #00805a; }
+.session-plans label:focus-within { outline: 3px solid #60b6ff; outline-offset: 2px; }
+.session-plans input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.session-plans span { display: flex; flex-direction: column; font-weight: 600; }
+.session-plans small { color: #58716b; font-size: 12px; font-weight: 400; }

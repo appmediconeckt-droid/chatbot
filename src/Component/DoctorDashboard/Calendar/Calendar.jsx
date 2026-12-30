@@ -5,8 +5,10 @@ import { useDoctorUser } from "../doctorApi.js";
 import axios from "../../../axiosConfig.js";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./DoctorCalendar.css";
-import { dateAvailability, specificDatesForWeekdays } from "./availabilitySummary.js";
+import { dateAvailability, previewDates, specificDatesForWeekdays, weekDates } from "./availabilitySummary.js";
 import { API_BASE_URL, getAuthHeaders } from "../doctorApi.js";
+import { timeToMinutes } from "../../UserDashboard/Tab/Appointment/appointmentSlotTokens.js";
+import { isSlotUnavailable, slotsToWindows, unavailableWindow } from "../../../utils/unavailableSlots.js";
 
 
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -301,7 +303,7 @@ const DoctorCalendar = () => {
     end: "",
     duration: 15,
   });
-  const [slotPreview, setSlotPreview] = useState([]);
+  const [showSlotPreview, setShowSlotPreview] = useState(false);
   const [showAddTimeModal, setShowAddTimeModal] = useState(false);
   const [quickRanges, setQuickRanges] = useState({});
 
@@ -314,6 +316,10 @@ const DoctorCalendar = () => {
   const [unavailableReason, setUnavailableReason] = useState("");
   const [savingUnavailable, setSavingUnavailable] = useState(false);
   const [unavailableError, setUnavailableError] = useState("");
+  const [unavailableTime, setUnavailableTime] = useState({ start: "", end: "" });
+  const [unavailableScope, setUnavailableScope] = useState("date");
+  const [checkedSlots, setCheckedSlots] = useState([]);
+  const [keptBookings, setKeptBookings] = useState(0);
   const currentUser = authUser || getStoredAuthUser() || {};
   const doctorId = getDoctorId(currentUser);
   const availabilityStorageKey = `doctorAvailability:${doctorId || "doctor"}:${selectedClinic?.id || "clinic"}`;
@@ -412,6 +418,10 @@ const DoctorCalendar = () => {
           ? range.date
           : formatDateKey(date.getFullYear(), date.getMonth(), date.getDate());
         const info = nextDateMap[dateKey] || { ranges: [], blocked: false };
+        if (range.blocked && unavailableWindow(range)) {
+          nextDateMap[dateKey] = { ...info, unavailableSlots: sortAvailabilityRanges([...(info.unavailableSlots || []), range]) };
+          return;
+        }
         nextDateMap[dateKey] = {
           ...info,
           blocked: info.blocked || range.blocked,
@@ -509,6 +519,7 @@ const DoctorCalendar = () => {
           next[date] = {
             ...(next[date] || { ranges: [] }),
             blocked: Boolean(info?.blocked),
+            unavailableSlots: info?.unavailableSlots || [],
             reason: info?.reason || "",
           };
         });
@@ -568,11 +579,6 @@ const DoctorCalendar = () => {
     dateToCheck.setHours(0, 0, 0, 0);
 
     return dateToCheck < today;
-  };
-
-  const isPastDateKey = (dateKey) => {
-    const [year, month, day] = String(dateKey || "").split("-").map(Number);
-    return Boolean(year && month && day) && isPastDate(year, month - 1, day);
   };
 
   // Check if a date-time is in the past
@@ -1275,6 +1281,10 @@ const DoctorCalendar = () => {
     setNewRange({ start: "", end: "", duration: 15 });
     setUnavailableReason(availabilityDateMap[dateKey]?.reason || "");
     setUnavailableError("");
+    setUnavailableTime({ start: "", end: "" });
+    setUnavailableScope("date");
+    setCheckedSlots([]);
+    setKeptBookings(0);
     setSelectedDays([day]);
   };
 
@@ -1460,7 +1470,7 @@ const DoctorCalendar = () => {
         const arr = (info.ranges || []).filter((_, i) => i !== index);
         const next = {
           ...prev,
-          [editingTarget.key]: { ranges: arr, blocked: info.blocked || false },
+          [editingTarget.key]: { ...info, ranges: arr, blocked: info.blocked || false },
         };
         saveLocalAvailability(getAllLocalRanges(next, availabilityWeekdayMap), next);
         return next;
@@ -1510,11 +1520,126 @@ const DoctorCalendar = () => {
       setApiError("");
       setAvailabilityDateMap(prev => {
         const info = prev[dateKey] || { ranges: [], blocked: false };
-        const next = { ...prev, [dateKey]: { ...info, blocked: !currentlyBlocked, globalBlocked: false, reason: "" } };
+        const next = { ...prev, [dateKey]: {
+          ...info,
+          blocked: !currentlyBlocked,
+          // Marking a date closes it at every clinic, so undoing it needs the same scope.
+          globalBlocked: !currentlyBlocked,
+          reason: "",
+          unavailableSlots: currentlyBlocked ? [] : info.unavailableSlots,
+        } };
         saveLocalAvailability(getAllLocalRanges(next), next);
         return next;
       });
-      setSlotPreview([]);
+    } catch (error) {
+      setUnavailableError(error.response?.data?.message || "Availability could not be saved. Please try again.");
+    } finally {
+      setSavingUnavailable(false);
+    }
+  };
+
+  const updateUnavailableSlots = (dateKey, update) => {
+    setAvailabilityDateMap((prev) => {
+      const info = prev[dateKey] || { ranges: [], blocked: false };
+      const next = { ...prev, [dateKey]: { ...info, unavailableSlots: sortAvailabilityRanges(update(info.unavailableSlots || [])) } };
+      saveLocalAvailability(getAllLocalRanges(next), next);
+      return next;
+    });
+  };
+
+  // Upcoming slots of the open date, or of its whole week, grouped by day.
+  const getUnavailabilityDays = (scope = unavailableScope) => {
+    if (editingTarget?.type !== "date") return [];
+    const now = new Date();
+    const today = formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+    const dates = scope === "week" ? weekDates(editingTarget.key, today) : [editingTarget.key];
+    return dates.map((date) => {
+      const [y, m, d] = date.split("-").map(Number);
+      const info = availabilityDateMap[date] || {};
+      const slots = new Map();
+      getRangesForDateOrWeek(y, m - 1, d).forEach((range, index) => {
+        const duration = Number(range.duration || 15);
+        generateSlotsForRange(y, m - 1, d, range, index).forEach((slot) => {
+          const start = timeToMinutes(slot.time);
+          if (slots.has(slot.time) || isPastDateTime(y, m - 1, d, Math.floor(start / 60), start % 60)) return;
+          slots.set(slot.time, {
+            key: `${date}|${slot.time}`, date, start, duration, time: slot.time, tokenNumber: slot.tokenNumber,
+            unavailable: isSlotUnavailable(start, duration, info.unavailableSlots),
+          });
+        });
+      });
+      return {
+        date,
+        weekday: days[new Date(y, m - 1, d).getDay()],
+        blocked: Boolean(info.blocked),
+        unavailableSlots: info.unavailableSlots || [],
+        slots: [...slots.values()].sort((a, b) => a.start - b.start),
+      };
+    });
+  };
+
+  const setSlotsChecked = (slots, checked) => {
+    const keys = slots.filter((slot) => !slot.unavailable).map((slot) => slot.key);
+    setCheckedSlots((prev) => checked ? [...new Set([...prev, ...keys])] : prev.filter((key) => !keys.includes(key)));
+    setUnavailableError("");
+  };
+
+  // Choosing a time ticks every slot inside it, on each day shown.
+  const chooseUnavailableTime = (time, scope = unavailableScope) => {
+    setUnavailableTime(time);
+    setUnavailableError("");
+    if (!isUsableTimeRange(time)) return;
+    setCheckedSlots(getUnavailabilityDays(scope).flatMap((day) => day.slots)
+      .filter((slot) => !slot.unavailable && isSlotUnavailable(slot.start, slot.duration, [time])).map((slot) => slot.key));
+  };
+
+  const changeUnavailableScope = (scope) => {
+    setUnavailableScope(scope);
+    setKeptBookings(0);
+    setUnavailableError("");
+    if (isUsableTimeRange(unavailableTime)) return chooseUnavailableTime(unavailableTime, scope);
+    if (scope === "date") setCheckedSlots((prev) => prev.filter((key) => key.startsWith(`${editingTarget.key}|`)));
+  };
+
+  const markSlotsUnavailable = async () => {
+    if (savingUnavailable) return;
+    const selected = getUnavailabilityDays().flatMap((day) => day.slots).filter((slot) => !slot.unavailable && checkedSlots.includes(slot.key));
+    if (!selected.length) return setUnavailableError("Select at least one slot.");
+    const requestedClinicId = selectedClinic.id;
+    setKeptBookings(0);
+    setSavingUnavailable(true);
+    setUnavailableError("");
+    try {
+      const { data } = await axios.post(`${AVAILABILITY_BASE_URL}/unavailable-slots`, {
+        doctor_id: doctorId, clinic_id: String(requestedClinicId), slots: slotsToWindows(selected),
+      }, { headers: getAuthHeaders() });
+      if (String(selectedClinicIdRef.current) !== String(requestedClinicId)) return;
+      const saved = data.unavailableSlots.map((slot) => ({ ...normalizeRange(slot), blocked: true }));
+      const savedIds = new Set(saved.map((slot) => String(slot.id)));
+      // A live refresh may already have added these blocks.
+      [...new Set(saved.map((slot) => slot.date))].forEach((date) => updateUnavailableSlots(date, (slots) => [
+        ...slots.filter((slot) => !savedIds.has(String(slot.id))), ...saved.filter((slot) => slot.date === date),
+      ]));
+      setCheckedSlots([]);
+      setUnavailableTime({ start: "", end: "" });
+      setKeptBookings(data.existingBookings || 0);
+    } catch (error) {
+      setUnavailableError(error.response?.data?.message || "Availability could not be saved. Please try again.");
+    } finally {
+      setSavingUnavailable(false);
+    }
+  };
+
+  const restoreUnavailableTime = async (dateKey, slotId) => {
+    if (savingUnavailable) return;
+    setSavingUnavailable(true);
+    setUnavailableError("");
+    setKeptBookings(0);
+    try {
+      await axios.delete(`${AVAILABILITY_BASE_URL}/unavailable-slots/${encodeURIComponent(slotId)}`, {
+        headers: getAuthHeaders(), data: { doctor_id: doctorId },
+      });
+      updateUnavailableSlots(dateKey, (slots) => slots.filter((slot) => String(slot.id) !== String(slotId)));
     } catch (error) {
       setUnavailableError(error.response?.data?.message || "Availability could not be saved. Please try again.");
     } finally {
@@ -1575,29 +1700,14 @@ const DoctorCalendar = () => {
   };
 
   const buildLocalSlotPreview = () => {
-    const month = currentDate.getMonth();
-    const year = currentDate.getFullYear();
-    const totalDays = getDaysInMonth(month, year);
-
+    const now = new Date();
+    const todayKey = formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
     const final = [];
 
-    const dateSet = new Set();
-    for (let d = 1; d <= totalDays; d++) {
-      const dateKey = formatDateKey(year, month, d);
-      if (isPastDateKey(dateKey)) continue;
-      const weekday = new Date(year, month, d).getDay();
-      const isBlocked = Boolean(availabilityDateMap[dateKey]?.blocked);
-      const dateRanges = availabilityDateMap[dateKey]?.ranges || [];
-      const weeklyRanges = availabilityWeekdayMap[weekday] || [];
-      if (isBlocked || dateRanges.length || weeklyRanges.length) {
-        dateSet.add(d);
-      }
-    }
-
-    Array.from(dateSet)
-      .sort((a, b) => a - b)
-      .forEach((d) => {
-        const dateKey = formatDateKey(year, month, d);
+    previewDates(currentDate.getFullYear(), currentDate.getMonth(), todayKey)
+      .forEach((dateKey) => {
+        const [year, monthNumber, d] = dateKey.split("-").map(Number);
+        const month = monthNumber - 1;
         const dateInfo = availabilityDateMap[dateKey] || {};
         if (dateInfo.blocked) {
           final.push({
@@ -1621,7 +1731,10 @@ const DoctorCalendar = () => {
 
         const slots = [];
         filteredRanges.forEach((r, rangeIndex) => {
-          slots.push(...generateSlotsForRange(year, month, d, r, rangeIndex));
+          slots.push(...generateSlotsForRange(year, month, d, r, rangeIndex).map((slot) => ({
+            ...slot,
+            unavailable: isSlotUnavailable(timeToMinutes(slot.time), Number(r.duration || 15), dateInfo.unavailableSlots),
+          })));
         });
 
         if (slots.length) {
@@ -1632,8 +1745,8 @@ const DoctorCalendar = () => {
     return final;
   };
 
-  const generateAllSlots = async () => {
-    const preview = buildLocalSlotPreview()
+  const buildSlotPreview = () =>
+    buildLocalSlotPreview()
       .map((entry) => ({
         ...entry,
         slots: Array.from(
@@ -1643,8 +1756,10 @@ const DoctorCalendar = () => {
       .filter((entry) => entry.blocked || entry.slots.length > 0)
       .sort((a, b) => a.date.localeCompare(b.date));
 
-    setSlotPreview(preview);
-    if (!preview.length) {
+  const generateAllSlots = () => {
+    const hasSlots = buildSlotPreview().length > 0;
+    setShowSlotPreview(hasSlots);
+    if (!hasSlots) {
       alert(translateUi(`No valid time ranges found for ${selectedClinic?.name || "the selected hospital"}. Please add Start Time, End Time and Slot Duration first.`));
     }
   };
@@ -1665,10 +1780,10 @@ const DoctorCalendar = () => {
     setSelectedDays([]);
     setRecurringWeekdays([]);
     setAvailabilityDateMap((current) => Object.fromEntries(
-      Object.entries(current).filter(([, value]) => value.blocked).map(([date, value]) => [date, { ...value, ranges: [] }])
+      Object.entries(current).filter(([, value]) => value.blocked).map(([date, value]) => [date, { ...value, ranges: [], unavailableSlots: [] }])
     ));
     setAvailabilityWeekdayMap({});
-    setSlotPreview([]);
+    setShowSlotPreview(false);
     setEditingTarget(null);
     setQuickRanges({});
     setAdditionalTime({
@@ -1706,13 +1821,8 @@ const DoctorCalendar = () => {
     : `${monthName} ${new Date().getDate()}, ${year}`;
   const configuredDatesCount = Object.values(availabilityDateMap).filter((item) => item?.ranges?.length).length;
   const recurringConfiguredCount = Object.values(availabilityWeekdayMap).filter((ranges) => ranges?.length).length;
-  const visibleSlotPreview = slotPreview.filter((entry) => {
-    if (isPastDateKey(entry.date)) return false;
-    const dateInfo = availabilityDateMap[entry.date] || {};
-    if (activeCalendarTab === "unavailable") return Boolean(entry.blocked || dateInfo.blocked);
-    const summary = dateAvailability(entry.date, availabilityDateMap, availabilityWeekdayMap);
-    return !entry.blocked && Boolean(summary.weekly.length || summary.specific.length);
-  });
+  // Built from the current availability, so new blocks and ranges appear immediately.
+  const visibleSlotPreview = showSlotPreview ? buildSlotPreview() : [];
   const selectedWeekdayDates = specificDatesForWeekdays(availabilityDateMap, recurringWeekdays, formatDateKey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
   const crossScheduleConflicts = activeCalendarTab === "recurring"
     ? selectedWeekdayDates.filter(({ ranges }) => additionalTimeRows.some(row => row.start && row.end && getRangeConflict(row, ranges)))
@@ -1722,7 +1832,11 @@ const DoctorCalendar = () => {
       const weekly = dateAvailability(date, availabilityDateMap, availabilityWeekdayMap).weekly;
       return additionalTimeRows.some(row => row.start && row.end && getRangeConflict(row, weekly)) ? date : null;
     }).filter(Boolean);
-  const futureSlotPreview = slotPreview.filter((entry) => !isPastDateKey(entry.date));
+  const futureSlotPreview = visibleSlotPreview;
+  const unavailabilityDays = getUnavailabilityDays();
+  const openSlots = unavailabilityDays.flatMap((day) => day.slots).filter((slot) => !slot.unavailable);
+  const checkedCount = openSlots.filter((slot) => checkedSlots.includes(slot.key)).length;
+  const markedTimes = unavailabilityDays.flatMap((day) => day.unavailableSlots.map((slot) => ({ ...slot, date: day.date, weekday: day.weekday })));
 
   const getPeriodLabel = (time = "00:00") => {
     const h = parseInt(String(time).split(":")[0], 10);
@@ -1762,7 +1876,7 @@ const DoctorCalendar = () => {
     <div className="doctor-calendar-root calendar-portal">
       <header className="calendar-portal-header">
         <div>
-          <h1><PortalText text={"Calendar & Availability"} /></h1>
+          <h1><PortalText text={"Appointment Availability"} /></h1>
           <p><PortalText text={"Recurring & date-specific availability"} /></p>
         </div>
         <div className="calendar-header-actions">
@@ -1787,7 +1901,7 @@ const DoctorCalendar = () => {
                       setAvailabilityWeekdayMap({});
                       setSelectedDays([]);
                       setRecurringWeekdays([]);
-                      setSlotPreview([]);
+                      setShowSlotPreview(false);
                       setEditingTarget(null);
                       setShowClinicDropdown(false);
                     }}
@@ -1869,10 +1983,11 @@ const DoctorCalendar = () => {
                 const dateInfo = !cell.muted ? availabilityDateMap[dateKey] || {} : {};
                 const recurringRanges = !cell.muted ? availabilityWeekdayMap[weekday] || [] : [];
                 const isBlocked = Boolean(dateInfo.blocked);
+                const unavailableSlots = dateInfo.unavailableSlots || [];
                 const isRecurring = !cell.muted && (recurringWeekdays.includes(weekday) || recurringRanges.length > 0);
                 const specificRangeCount = (dateInfo.ranges || []).length;
                 const recurringRangeCount = recurringRanges.length;
-                const isConfigured = !cell.muted && (activeCalendarTab === "unavailable" ? isBlocked : specificRangeCount > 0 || recurringRangeCount > 0);
+                const isConfigured = !cell.muted && (activeCalendarTab === "unavailable" ? isBlocked || unavailableSlots.length > 0 : specificRangeCount > 0 || recurringRangeCount > 0);
                 const isPast = !cell.muted && isPastDate(year, month, cell.day);
                 const tabSelected =
                   activeCalendarTab === "recurring"
@@ -1907,6 +2022,11 @@ const DoctorCalendar = () => {
                     {activeCalendarTab === "unavailable" && isBlocked && (
                       <em className="unavailable-label"><PortalText text={"Unavailable"} /></em>
                     )}
+                    {activeCalendarTab === "unavailable" && !isBlocked && unavailableSlots.length > 0 && (
+                      <em className="unavailable-label" title={unavailableSlots.map((slot) => `${slot.start} - ${slot.end}`).join(", ")}>
+                        {unavailableSlots[0].start} - {unavailableSlots[0].end}{unavailableSlots.length > 1 ? ` +${unavailableSlots.length - 1}` : ""}
+                      </em>
+                    )}
                     {activeCalendarTab !== "unavailable" && (specificRangeCount > 0 || recurringRangeCount > 0) && (
                       <em className="calendar-source-label">
                         {recurringRangeCount > 0 && <span>Weekly {recurringRangeCount}</span>}
@@ -1938,7 +2058,7 @@ const DoctorCalendar = () => {
                   {visibleSlotPreview.map((entry, index) => (
                     <article key={`${entry.date}-${index}`}>
                       <strong>{entry.date}</strong>
-                      <span>{entry.blocked ? <PortalText text={"Unavailable"} /> : <PortalTemplate text={"{0} slots"} values={[entry.slots?.length || 0]} />}</span>
+                      <span>{entry.blocked ? <PortalText text={"Unavailable"} /> : <PortalTemplate text={"{0} slots"} values={[(entry.slots || []).filter((slot) => !slot.unavailable).length]} />}</span>
                       {entry.blocked && (
                         <div className="slot-unavailable-message">
                           <i className="fa-solid fa-ban"></i>
@@ -1952,12 +2072,12 @@ const DoctorCalendar = () => {
                               <span className="slot-period-label slot-schedule-label">
                                 <span><PortalText text={"Schedule "} />{scheduleIndex + 1}</span>
                                 <strong>{group.rangeLabel}</strong>
-                                <em>{group.period} • {group.slots.length}<PortalText text={" slots"} /></em>
+                                <em>{group.period} • {group.slots.filter((slot) => !slot.unavailable).length}<PortalText text={" slots"} /></em>
                               </span>
                               <div className="slot-period-pills">
                                 {group.slots.map((slot, slotIndex) => (
-                                  <small key={`${slot.time}-${slotIndex}`}>
-                                    {slot.time} <b>#{slot.tokenNumber}</b>
+                                  <small key={`${slot.time}-${slotIndex}`} className={slot.unavailable ? "slot-pill-unavailable" : ""}>
+                                    {slot.time} {slot.unavailable ? <PortalText text={"Unavailable for this time"} /> : <b>#{slot.tokenNumber}</b>}
                                   </small>
                                 ))}
                               </div>
@@ -2023,7 +2143,7 @@ const DoctorCalendar = () => {
           <section className="recurring-rules-card">
             <div className="recurring-title">
               <div>
-                <h3><PortalText text={"Recurring Rules"} /></h3>
+                <h3><PortalText text={"Recurring Availability"} /></h3>
                 <p className="weekday-select-label"><PortalText text={"Select days"} /></p>
               </div>
               <label className="calendar-switch">
@@ -2187,6 +2307,113 @@ const DoctorCalendar = () => {
             </div>
 
             <div className="calendar-unavailable-panel">
+              {!availabilityDateMap[editingTarget.key]?.blocked && (
+                <div className="calendar-unavailable-time">
+                  <h4><PortalText text={"Mark unavailability for"} /></h4>
+                  <PortalElement as="div" className="calendar-unavailable-options" role="group" aria-label="Mark unavailability for">
+                    <button type="button" className={unavailableScope === "date" ? "active" : ""} aria-pressed={unavailableScope === "date"} disabled={savingUnavailable} onClick={() => changeUnavailableScope("date")}><PortalText text={"This day"} /></button>
+                    <button type="button" className={unavailableScope === "week" ? "active" : ""} aria-pressed={unavailableScope === "week"} disabled={savingUnavailable} onClick={() => changeUnavailableScope("week")}><PortalText text={"Whole week"} /></button>
+                  </PortalElement>
+                  {unavailabilityDays.some((day) => day.slots.length) ? (
+                    <>
+                      <p><PortalText text={"Tick the slots when you are unavailable, or set a time to tick them together."} /></p>
+                      <div className="calendar-unavailable-fields">
+                        <label><PortalText text={"Unavailable from"} /><input
+                            type="time"
+                            value={unavailableTime.start}
+                            onChange={(event) => chooseUnavailableTime({ ...unavailableTime, start: event.target.value })}
+                          />
+                        </label>
+                        <label><PortalText text={"Unavailable until"} /><input
+                            type="time"
+                            value={unavailableTime.end}
+                            onChange={(event) => chooseUnavailableTime({ ...unavailableTime, end: event.target.value })}
+                          />
+                        </label>
+                      </div>
+                      {openSlots.length > 0 && (
+                        <label className="calendar-slot-check-all">
+                          <input
+                            type="checkbox"
+                            checked={checkedCount === openSlots.length}
+                            disabled={savingUnavailable}
+                            onChange={(event) => setSlotsChecked(openSlots, event.target.checked)}
+                          />
+                          {unavailableScope === "week" ? <PortalText text={"Select the whole week"} /> : <PortalText text={"Select all slots of this day"} />}
+                        </label>
+                      )}
+                      <div className="calendar-slot-days">
+                        {unavailabilityDays.map((day) => {
+                          const open = day.slots.filter((slot) => !slot.unavailable);
+                          return (
+                            <div className="calendar-slot-day" key={day.date}>
+                              {unavailableScope === "week" && (
+                                <label className="calendar-slot-check-all">
+                                  <input
+                                    type="checkbox"
+                                    checked={open.length > 0 && open.every((slot) => checkedSlots.includes(slot.key))}
+                                    disabled={savingUnavailable || !open.length}
+                                    onChange={(event) => setSlotsChecked(open, event.target.checked)}
+                                  />
+                                  <PortalText text={day.weekday} /> {day.date}
+                                  {!day.slots.length && <small>{day.blocked ? <PortalText text={"Unavailable"} /> : <PortalText text={"No slots"} />}</small>}
+                                </label>
+                              )}
+                              {day.slots.length > 0 && (
+                                <div className="calendar-slot-checks">
+                                  {day.slots.map((slot) => (
+                                    <label key={slot.key} className={slot.unavailable ? "unavailable" : checkedSlots.includes(slot.key) ? "checked" : ""}>
+                                      <input
+                                        type="checkbox"
+                                        checked={slot.unavailable || checkedSlots.includes(slot.key)}
+                                        disabled={slot.unavailable || savingUnavailable}
+                                        onChange={(event) => setSlotsChecked([slot], event.target.checked)}
+                                      />
+                                      <span>{slot.time} {slot.unavailable ? <small><PortalText text={"Unavailable for this time"} /></small> : <small>#{slot.tokenNumber}</small>}</span>
+                                    </label>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <small className="calendar-unavailable-note"><PortalTemplate text={"{0} slots selected"} values={[checkedCount]} /></small>
+                      <button
+                        type="button"
+                        className="calendar-danger-btn"
+                        disabled={savingUnavailable || !isRealClinicId(selectedClinic?.id) || !checkedCount}
+                        onClick={markSlotsUnavailable}
+                      >
+                        {savingUnavailable ? <PortalText text={"Saving..."} /> : <PortalText text={"Mark Unavailability for Selected Slots"} />}
+                      </button>
+                    </>
+                  ) : (
+                    <p>{unavailableScope === "week" ? <PortalText text={"No upcoming slots are set for this week."} /> : <PortalText text={"No upcoming slots are set for this date."} />}</p>
+                  )}
+                  {keptBookings > 0 && <p role="status"><PortalTemplate text={"{0} existing appointments in this time are kept. Cancel or reschedule them if needed."} values={[keptBookings]} /></p>}
+                  {markedTimes.length > 0 && (
+                    <>
+                      <h4><PortalText text={"Unavailable times"} /></h4>
+                      <div className="calendar-modal-range-list">
+                        {markedTimes.map((slot) => (
+                          <div className="time-range-row" key={slot.id}>
+                            <i className="fa-solid fa-ban"></i>
+                            <span>{unavailableScope === "week" && <><PortalText text={slot.weekday} /> {slot.date.slice(8)}, </>}{slot.start}</span>
+                            <small>&rarr;</small>
+                            <span>{slot.end}</span>
+                            <PortalElement as="button" type="button" disabled={savingUnavailable} onClick={() => restoreUnavailableTime(slot.date, slot.id)} aria-label="Make this time available again">
+                              <i className="fa-solid fa-trash"></i>
+                            </PortalElement>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  <hr />
+                  <h4><PortalText text={"Whole day"} /></h4>
+                </div>
+              )}
               <p><PortalText text={"Stop new bookings for this date at "} />{selectedClinic?.name}<PortalText text={". Your saved timings and existing appointments are kept."} /></p>
               {availabilityDateMap[editingTarget.key]?.globalBlocked && <p><PortalText text={"This date has an all-clinic block. Restoring it removes that block across clinics."} /></p>}
               {unavailableError && <p role="alert" className="text-danger">{translateUi(unavailableError)}</p>}
@@ -2196,7 +2423,7 @@ const DoctorCalendar = () => {
                 disabled={savingUnavailable || !selectedClinic?.id}
                 onClick={() => toggleBlockDate(editingTarget.key, editingTarget.year, editingTarget.month, editingTarget.day)}
               >
-                {savingUnavailable ? <PortalText text={"Saving..."} /> : availabilityDateMap[editingTarget.key]?.globalBlocked ? <PortalText text={"Remove All-Clinic Block"} /> : availabilityDateMap[editingTarget.key]?.blocked ? <PortalText text={"Mark Available Again"} /> : <PortalText text={"Mark Unavailable for This Date"} />}
+                {savingUnavailable ? <PortalText text={"Saving..."} /> : availabilityDateMap[editingTarget.key]?.globalBlocked ? <PortalText text={"Remove All-Clinic Block"} /> : availabilityDateMap[editingTarget.key]?.blocked ? <PortalText text={"Mark Available Again"} /> : <PortalText text={"Mark Unavailability for This Date"} />}
               </button>
               {availabilityDateMap[editingTarget.key]?.blocked && (
                 <small className="calendar-unavailable-note"><PortalText text={"This unavailability applies only to "} />{editingTarget.key}<PortalText text={". Weekly availability remains active for other matching days."} /></small>
@@ -2287,7 +2514,7 @@ const DoctorCalendar = () => {
           <span className="pending"><i></i><PortalText text={" Pending changes: "} />{selectedDays.length ? 2 : 0}</span>
         </div>
         <div className="calendar-bottom-actions">
-          <button type="button" className="clear-preview-btn" onClick={() => setSlotPreview([])}><PortalText text={"Clear Preview"} /></button>
+          <button type="button" className="clear-preview-btn" onClick={() => setShowSlotPreview(false)}><PortalText text={"Clear Preview"} /></button>
           <button type="button" className="generate-slots-btn" onClick={generateAllSlots}>
             <i className="fa-solid fa-bolt"></i><PortalText text={" Generate Slots"} /></button>
         </div>
@@ -2517,7 +2744,7 @@ const DoctorCalendar = () => {
             </button>
             <button
               className="btn btn-outline-secondary"
-              onClick={() => setSlotPreview([])}
+              onClick={() => setShowSlotPreview(false)}
             ><PortalText text={"Clear Preview"} /></button>
           </div>
         </div>

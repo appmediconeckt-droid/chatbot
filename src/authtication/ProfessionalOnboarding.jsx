@@ -5,7 +5,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../axiosConfig";
 import footerHorizontalLogo from "../assets/humaeli-logo-horizontal-cropped.png";
 import { isStrongPassword, STRONG_PASSWORD_ERROR } from "../utils/passwordStrength";
+import mindCrawllerLogo from '../assets/mindcrawller logo icon without background.png';
+
 import LicenceUpload from "./LicenceUpload";
+import { countryFromDevice, countryOptions, currencyLabel, timeZoneFor, timeZoneLabel, timeZonesFor } from "../utils/regionSettings.js";
 import { qualificationOptionsFor, CONSULTANT_SPECIALIZATIONS as specializations } from "../utils/professionalOptions.js";
 import "./ProfessionalOnboarding.css";
 
@@ -48,11 +51,15 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
   const [otp, setOtp] = useState("");
   const [emailVerified, setEmailVerified] = useState(false);
   const [emailVerificationToken, setEmailVerificationToken] = useState("");
-  const [data, setData] = useState({
+  const [data, setData] = useState(() => {
+    const country = countryFromDevice();
+    return {
     fullName: "", email: "", phoneNumber: "", password: "", confirmPassword: "", dateOfBirth: "", gender: "", 
     category: "Clinical mental health", otherCategory: "", designation: "Psychiatrist", otherDesignation: "", qualification: "", otherQualification: "", experience: "", licenseNumber: "", issuedBy: "", licenseDocument: null, selectedSpecializations: [], otherSpecialization: "",
-    country: "India", timezone: "IST, UTC+5:30", languages: ["English", "Hindi"], ageGroups: ["Adolescents 15+", "Adults", "Seniors"], onlineModes: ["Chat", "Voice", "Video"], addressLine1: "", addressLine2: "", city: "", state: "", pincode: "",
+    country, timezone: timeZoneFor(country), languages: ["English", "Hindi"], ageGroups: ["Adolescents 15+", "Adults", "Seniors"], onlineModes: ["Chat", "Voice", "Video"], addressLine1: "", addressLine2: "", city: "", state: "", pincode: "",
+    };
   });
+  const timeZones = timeZonesFor(data.country);
   const update = (key, value) => setData((previous) => ({ ...previous, [key]: value }));
   const toggle = (key, value) => setData((previous) => ({ ...previous, [key]: previous[key].includes(value) ? previous[key].filter((item) => item !== value) : [...previous[key], value] }));
   const designationOptions = categories[data.category] || [];
@@ -171,16 +178,24 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
           {step === 1 && <div className="pro-onboard-fields">
             <div className="pro-onboard-two"><label>Professional category *<select value={data.category} onChange={(e) => { update("category", e.target.value); update("designation", e.target.value === "Other" ? "Other" : categories[e.target.value][0]); update("qualification", ""); }}><option value="">Choose a category</option>{categoryOptions.map((item) => <option key={item}>{item}</option>)}<option value="Other">Other</option></select></label><label>Current designation *<select value={data.designation} onChange={(e) => { update("designation", e.target.value); update("qualification", ""); }}><option value="">Choose a designation</option>{designationOptions.map((item) => <option key={item}>{item}</option>)}<option value="Other">Other</option></select></label></div>
             {data.category === "Other" && <label>Add professional category *<div className="pro-onboard-inline"><input value={data.otherCategory} onChange={(e) => update("otherCategory", e.target.value)} placeholder="Enter your professional category" /><button type="button" disabled={!data.otherCategory.trim()} onClick={() => update("category", "Other")}>Add</button></div></label>}
-            {data.designation === "Other" && <label>Add current designation *<div className="pro-onboard-inline"><input value={data.otherDesignation} onChange={(e) => update("otherDesignation", e.target.value)} placeholder="Enter your designation" /><button type="button" disabled={!data.otherDesignation.trim()} onClick={() => update("designation", "Other")}>Add</button></div></label>}
+            {data.designation === "Other" && <label>Add current designation *<div className="pro-onboard-inline"><input value={data.otherDesignation} onChange={(e) => update("otherDesignation", e.target.value)} placeholder="Please Specify" /><button type="button" disabled={!data.otherDesignation.trim()} onClick={() => update("designation", "Other")}>Add</button></div></label>}
             <div className="pro-onboard-hint">{categoryDescriptions[data.category] || "Choose or add the professional category that best describes your work."}</div>
-            <div className="pro-onboard-label">Specializations * <small>(choose any)</small></div><div className="pro-onboard-chips">{specializations.map((item) => <button type="button" className={data.selectedSpecializations.includes(item) ? "selected" : ""} onClick={() => toggle("selectedSpecializations", item)} key={item}>{data.selectedSpecializations.includes(item) ? "✓ " : ""}{item}</button>)}</div>
+            <div className="pro-onboard-label">Specializations * <small>(You can select mutliple)</small></div><div className="pro-onboard-chips">{specializations.map((item) => <button type="button" className={data.selectedSpecializations.includes(item) ? "selected" : ""} onClick={() => toggle("selectedSpecializations", item)} key={item}>{data.selectedSpecializations.includes(item) ? "✓ " : ""}{item}</button>)}</div>
             <label>Add specialization<div className="pro-onboard-inline"><input value={data.otherSpecialization} onChange={(e) => update("otherSpecialization", e.target.value)} placeholder="Add another specialization" /><button type="button" onClick={() => { const value = data.otherSpecialization.trim(); if (value && !data.selectedSpecializations.includes(value)) update("selectedSpecializations", [...data.selectedSpecializations, value]); update("otherSpecialization", ""); }}>Add</button></div></label>
-            <div className="pro-onboard-two"><label>Licence / registration no. *<input value={data.licenseNumber} onChange={(e) => update("licenseNumber", e.target.value)} /></label><label>Issued by *<input value={data.issuedBy} onChange={(e) => update("issuedBy", e.target.value)} placeholder="Board or institution" /></label></div>
+            <div className="pro-onboard-two"><label>Licence / registration no. *<input value={data.licenseNumber} onChange={(e) => update("licenseNumber", e.target.value)} /></label><label>Issued by *<input value={data.issuedBy} onChange={(e) => update("issuedBy", e.target.value)} placeholder="Board or Institution" /></label></div>
             <div className="pro-onboard-two"><label>Qualification *<select value={data.qualification} onChange={(e) => update("qualification", e.target.value)}><option value="">Choose qualification</option>{qualificationOptions.map((item) => <option key={item}>{item}</option>)}</select></label>{data.qualification === "Other" && <label>Add qualification *<input value={data.otherQualification} onChange={(e) => update("otherQualification", e.target.value)} placeholder="Enter degree or certification" /></label>}<label>Experience *<input type="number" min="0" value={data.experience} onChange={(e) => update("experience", e.target.value)} placeholder="Years" /></label></div>
             <LicenceUpload file={data.licenseDocument} onChange={(file) => update("licenseDocument", file)} />
           </div>}
           {step === 2 && <div className="pro-onboard-fields">
-            <div className="pro-onboard-two"><label>Country *<select value={data.country} onChange={(e) => update("country", e.target.value)}>{["India", "United States", "United Kingdom", "Canada", "Australia", "South Africa", "United Arab Emirates", "Latin America"].map((country) => <option key={country}>{country}</option>)}</select></label><label>Time zone *<input value={data.timezone} onChange={(e) => update("timezone", e.target.value)} /></label></div>
+            <div>
+              <label>Country *<select value={data.country} onChange={(e) => { update("country", e.target.value); update("timezone", timeZoneFor(e.target.value)); }}>{countryOptions.map(({ code, name }) => <option key={code} value={name}>{name}</option>)}</select></label>
+              <div className="pro-onboard-region">
+                <span>Time zone: {timeZones.length > 1
+                  ? <select aria-label="Time zone" value={data.timezone} onChange={(e) => update("timezone", e.target.value)}>{timeZones.map((zone) => <option key={zone} value={zone}>{zone.split("/").at(-1).replaceAll("_", " ")} - {timeZoneLabel(zone)}</option>)}</select>
+                  : timeZoneLabel(data.timezone)}</span>
+                <span>Currency: {currencyLabel(data.country)}</span>
+              </div>
+            </div>
             <ChoiceGroup title="Languages spoken *" items={languages} selected={data.languages} onToggle={(item) => toggle("languages", item)} />
             <ChoiceGroup title="Target age group *" items={ageGroups} selected={data.ageGroups} onToggle={(item) => toggle("ageGroups", item)} />
             {!isDoctor && <ChoiceGroup title="Online modes *" items={onlineModes} selected={data.onlineModes} onToggle={(item) => toggle("onlineModes", item)} />}
@@ -194,7 +209,7 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
           <p className="pro-onboard-login">Already registered? <Link to="/login">Log in</Link></p>
         </div>
       </section>
-      <footer className="pro-onboard-footer">© Humaeli · Human Empowered Mental Wellness Support</footer>
+      <footer className="pro-onboard-footer"><img className="footer-venture-logo" src={mindCrawllerLogo} alt="" /> &nbsp;  A Venture of mindcrawller global private limited</footer>
       {otpOpen && <div className="pro-onboard-modal" onClick={() => setOtpOpen(false)}><section onClick={(event) => event.stopPropagation()}><button className="pro-onboard-modal-close" type="button" onClick={() => setOtpOpen(false)}><FaTimes /></button><h3>Verify your email</h3><p>Enter the six-digit code sent to {data.email}.</p><input aria-label="Email verification code" inputMode="numeric" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} /><button type="button" className="pro-onboard-continue" disabled={busy || otp.length !== 6} onClick={verifyCode}>{busy ? "Verifying..." : "Verify email"}</button></section></div>}
     </main>
   );

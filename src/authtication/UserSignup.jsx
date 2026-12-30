@@ -22,6 +22,7 @@ import "./FestivalAuth.css";
 import { logoHorizontal } from "../assets/brandAssets";
 import { useFestivalTheme, useFestivalAuthStyle, FestivalAuthVideo, festivalAssetUrl } from '../Component/common/FestivalTheme';
 import logoHorizontalDarkText from "../assets/humaeli-logo-horizontal-tagline.png";
+import mindCrawllerLogo from '../assets/mindcrawller logo icon without background.png';
 import { API_BASE_URL } from "../axiosConfig";
 import GoogleAuthButton from "./GoogleAuthButton";
 import { dashboardForRole, persistAuthSession } from "./authSession";
@@ -1408,6 +1409,13 @@ const UserSignup = ({ initialSignup = false, roleSelector, sharedFestival, onBac
               </p>
             )}
           </form>
+
+          {isLogin && (
+            <footer className="us-login-footer">
+              <img className="footer-venture-logo" src={mindCrawllerLogo} alt="" />
+              <span>A venture of mindcrawller global private limited</span>
+            </footer>
+          )}
         </div>
       </div>
 

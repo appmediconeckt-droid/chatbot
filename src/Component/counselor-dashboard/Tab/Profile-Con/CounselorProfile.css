@@ -2485,4 +2485,6 @@
     min-width: 0;
   }
 }
-.consultation-mode-fees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.consultation-mode-fees label{display:grid;gap:6px;color:#526176;font-size:12px;font-weight:650}.consultation-mode-fees p{display:flex;flex-direction:column;gap:4px;margin:0;padding:10px;border:1px solid #dce5ef;border-radius:10px;background:#f8fafc;color:#334155}.consultation-mode-fees p strong{color:#64748b;font-size:11px}@media(max-width:640px){.consultation-mode-fees{grid-template-columns:1fr}}
+.consultation-session-fee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}.consultation-session-fee label{display:grid;gap:6px;color:#526176;font-size:12px;font-weight:650}@media(max-width:640px){.consultation-session-fee{grid-template-columns:1fr}}
+
+.consultation-plans{display:grid;gap:10px;margin:12px 0}.consultation-plans label{display:flex;align-items:flex-start;gap:8px;color:#334155;font-size:13px;line-height:1.45}.consultation-plans input[type=checkbox]{width:16px;height:16px;margin:2px 0 0;flex:none}.consultation-plans label.consultation-plans__rate{display:grid;gap:6px;max-width:320px;color:#526176;font-size:12px;font-weight:650}

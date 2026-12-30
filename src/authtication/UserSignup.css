@@ -1714,3 +1714,22 @@
   width: 0;
   height: 0;
 }
+
+/* Company credit at the bottom of the login form. */
+.us-login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 20px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.us-login-footer .footer-venture-logo {
+  flex-shrink: 0;
+  width: auto;
+  height: 22px;
+  object-fit: contain;
+}

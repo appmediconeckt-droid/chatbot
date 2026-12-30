@@ -1,5 +1,6 @@
 import useConsultationSession from '../../../common/session/useConsultationSession';
 import SessionBar from '../../../common/session/SessionBar';
+import SessionTimePrompt from '../../../common/session/SessionTimePrompt';
 import { askSessionDetails } from '../../../common/session/SessionRequestDialog';
 import { subscribeSocketRefresh } from "../../../../hooks/useSocketRefresh";
 import useSocketRefresh from "../../../../hooks/useSocketRefresh";
@@ -148,6 +149,8 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
   const [photoPreview, setPhotoPreview] = useState(null);
   const [photoSending, setPhotoSending] = useState(false);
   const ratingPromptedRef = useRef(false);
+  const [ratingError, setRatingError] = useState("");
+  const [ratingSuccess, setRatingSuccess] = useState(false);
   const sessionChatIdRef = useRef(chatId || null);
   const messageGenerationRef = useRef(0);
 
@@ -186,15 +189,15 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
   const resolveCounselorId = () => currentCounselor?.id?.toString() || currentCounselor?._id?.toString() || counselorId || currentChat?.counselorId?.toString() || null;
 
   const peerCounselorId = resolveCounselorId();
-  const { session, reload: reloadSession, complete: completeSession } = useConsultationSession(peerCounselorId);
+  const { session, reload: reloadSession, complete: completeSession, continuePerMinute } = useConsultationSession(peerCounselorId);
   // Only a known closed session blocks the conversation.
   const sessionClosed = Boolean(session) && !session.open && session.status !== "pending";
   const callsClosed = Boolean(session) && !session.open;
   const composerLocked = chatBlocked || sessionClosed;
 
   const handleCompleteSession = async () => {
-    await completeSession();
-    if (!session?.doctor) triggerRatingPrompt();
+    const { askRating } = await completeSession();
+    if (askRating) triggerRatingPrompt();
   };
   const handleRequestSession = async () => {
     try {
@@ -361,21 +364,20 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
     }
   }, []);
 
-  const handleSubmitRating = async ({ stars, comment }) => {
+  const handleSubmitRating = async ({ rating, review }) => {
     if (!ratingTarget) return;
     setRatingSubmitting(true);
+    setRatingError("");
     try {
       await ratingService.submitRating({
         counselorId: ratingTarget.counselorId,
-        stars,
-        comment,
-        chatId: ratingTarget.chatId,
+        rating,
+        review,
       });
-      setShowRatingModal(false);
-      alert("Thank you! Your rating helps others find the right counselor.");
+      setRatingSuccess(true);
+      setTimeout(() => setShowRatingModal(false), 1500);
     } catch (e) {
-      console.log("submitRating failed:", e?.message);
-      alert("Couldn't submit. Please try again in a moment.");
+      setRatingError(e.response?.data?.error || "Couldn't submit. Please try again in a moment.");
     } finally {
       setRatingSubmitting(false);
     }
@@ -383,8 +385,8 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
 
   const handleDismissRating = () => {
     setShowRatingModal(false);
+    setRatingError("");
     ratingPromptedRef.current = false;
-    navigate(-1);
   };
 
   const getChatIdForAPI = () => {
@@ -1020,7 +1022,12 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
 
       setMessages((prev) => prev.filter((msg) => msg.id !== tempUserMessage.id));
 
-      if (isBlocked) {
+      if (status === 402) {
+        // The time or the wallet is used up: keep the text and show the question.
+        setOriginalMessages((prev) => prev.filter((msg) => msg.id !== tempUserMessage.id));
+        setNewMessage(messageText);
+        await reloadSession();
+      } else if (isBlocked) {
         setBlockedPopup({ show: true, reason: serverError });
       } else {
         const errorMessage = {
@@ -1935,6 +1942,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
       
     } catch (error) {
       console.error("Error sending file:", error);
+      if (error.response?.status === 402) await reloadSession();
       setMessages((prev) => prev.map((msg) => 
         msg.id === tempFileMessage.id 
           ? { ...msg, status: "error", error: "Failed to send file" } 
@@ -2048,7 +2056,9 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
       setPhotoPreview(null);
     } catch (error) {
       console.error('Error sending photo:', error);
-      alert('Failed to send photo. Please try again.');
+      setMessages((prev) => prev.filter((msg) => !String(msg.id).startsWith("temp_photo_")));
+      if (error.response?.status === 402) await reloadSession();
+      else alert('Failed to send photo. Please try again.');
     } finally {
       setPhotoSending(false);
     }
@@ -2362,6 +2372,8 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
         {(isRefreshing || refreshNotice) && <div role="status" className="chat-refresh-notice">{isRefreshing ? "Refreshing chat..." : refreshNotice}</div>}
         {chatBlocked && <div role="status" className="call-error-banner">{blockedByUser ? "You blocked this chat. Use the menu to unblock it." : "This chat is blocked by the consultant."}</div>}
         {session ? <SessionBar session={session} onComplete={handleCompleteSession} onRequest={handleRequestSession} /> : renderChatStatusBanner()}
+        {/* During a call the same question is shown inside the call window. */}
+        {session && !session.counting && <SessionTimePrompt session={session} onContinue={continuePerMinute} onEnd={handleCompleteSession} reload={reloadSession} />}
 
         {callError && (
           <div className="call-error-banner">
@@ -2547,7 +2559,9 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
         counselorPhoto={ratingTarget?.counselorPhoto || getProfilePhotoUrl(currentCounselor)}
         submitting={ratingSubmitting}
         onSubmit={handleSubmitRating}
-        onDismiss={handleDismissRating}
+        success={ratingSuccess}
+        error={ratingError}
+        onClose={handleDismissRating}
       />
 
       <IncomingCallModal

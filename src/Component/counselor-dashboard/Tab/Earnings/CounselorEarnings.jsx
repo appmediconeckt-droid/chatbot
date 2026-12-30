@@ -4,12 +4,9 @@ import { FaArrowRight, FaCalendarAlt, FaCheckCircle, FaComments, FaFilter, FaPho
 import axiosInstance from "../../../../axiosConfig";
 import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import "./CounselorEarnings.css";
+import EarningsCurrencyNote from "../../../common/EarningsCurrencyNote.jsx";
+import { formatEarning, formatInr } from "../../../../utils/earningsCurrency.js";
 
-const money = (value) =>
-  `₹${Number(value || 0).toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
 
 const EarningsPagination = ({ total, page, pageSize, onPageChange, onPageSizeChange, t, label }) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -29,6 +26,7 @@ const CounselorEarnings = () => {
   const { t, lang } = useCounselorTranslation();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const money = (value) => formatEarning(value, data?.displayCurrency);
   const [error, setError] = useState("");
   const [showWithdrawal, setShowWithdrawal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -187,6 +185,7 @@ const CounselorEarnings = () => {
       <header className="earnings-page-title portal-page-header">
         <h1>{t("earnings_overview")}</h1>
       </header>
+      <EarningsCurrencyNote display={data?.displayCurrency} />
 
       <div className="earnings-overview-layout">
         <div className="earnings-overview-main">
@@ -333,7 +332,7 @@ const CounselorEarnings = () => {
 
           <div className="withdrawal-balance">
             <span>{t("available_balance")}</span>
-            <strong>{money(data?.balance)}</strong>
+            <strong>{formatInr(data?.balance)}</strong>
             <small>{t("withdrawal_balance_hint")}</small>
           </div>
 
@@ -403,9 +402,9 @@ const CounselorEarnings = () => {
               {instantOption.isFirstFree ? (
                 <p><strong>Your first instant payout is free.</strong> No instant transfer fee will be deducted this time.</p>
               ) : (
-                <p>Instant payout fee ({selectedFeePercent}%): <strong>-{money(estimatedFee)}</strong></p>
+                <p>Instant payout fee ({selectedFeePercent}%): <strong>-{formatInr(estimatedFee)}</strong></p>
               )}
-              <div><span>{t("you_will_receive")}</span><strong>{money(estimatedPayout)}</strong></div>
+              <div><span>{t("you_will_receive")}</span><strong>{formatInr(estimatedPayout)}</strong></div>
             </div>
           )}
 
@@ -574,8 +573,8 @@ const CounselorEarnings = () => {
                     <p className="text-xs text-slate-500">{item.metadata?.estimatedArrival || t("standard_processing")}</p>
                   </td>
                   <td className="px-4 py-4 text-right">
-                    <p className="font-bold text-slate-900">{money(item.metadata?.netAmount ?? item.amount)}</p>
-                    {Number(item.metadata?.feeAmount || 0) > 0 && <p className="text-xs text-rose-600">Fee {money(item.metadata.feeAmount)}</p>}
+                    <p className="font-bold text-slate-900">{formatInr(item.metadata?.netAmount ?? item.amount)}</p>
+                    {Number(item.metadata?.feeAmount || 0) > 0 && <p className="text-xs text-rose-600">Fee {formatInr(item.metadata.feeAmount)}</p>}
                   </td>
                   <td className="px-5 py-4">
                     <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${withdrawalStatusClass(item.status)}`}>{t(String(item.status || "pending").toLowerCase())}</span>

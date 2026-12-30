@@ -1849,6 +1849,131 @@ i.empty {
   gap: 8px;
 }
 
+.calendar-unavailable-time {
+  display: grid;
+  gap: 12px;
+}
+
+.calendar-unavailable-time h4 {
+  color: #202633;
+  font-size: 15px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.calendar-unavailable-time p,
+.calendar-unavailable-time hr {
+  margin: 0;
+}
+
+.calendar-unavailable-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.calendar-unavailable-options button {
+  background: #ffffff;
+  border: 1px solid #f3b4b4;
+  border-radius: 8px;
+  color: #202838;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 12px;
+}
+
+.calendar-unavailable-options button.active {
+  background: #fee2e2;
+  border-color: #dc2626;
+  color: #991b1b;
+}
+
+.slot-preview-list small.slot-pill-unavailable {
+  background: #fee2e2;
+  color: #991b1b;
+  gap: 4px;
+}
+
+.calendar-slot-days {
+  display: grid;
+  gap: 14px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.calendar-slot-day {
+  display: grid;
+  gap: 8px;
+}
+
+.calendar-unavailable-panel .calendar-slot-check-all {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+}
+
+.calendar-slot-checks {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+
+.calendar-unavailable-panel .calendar-slot-checks label {
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #d8dfec;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  font-weight: 700;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.calendar-unavailable-panel .calendar-slot-checks label.checked {
+  background: #fee2e2;
+  border-color: #dc2626;
+}
+
+.calendar-unavailable-panel .calendar-slot-checks label.unavailable {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+  cursor: not-allowed;
+}
+
+.calendar-slot-day input[type="checkbox"],
+.calendar-slot-check-all input[type="checkbox"] {
+  accent-color: #dc2626;
+  flex: 0 0 auto;
+  height: 16px;
+  margin: 0;
+  width: 16px;
+}
+
+.calendar-unavailable-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.calendar-unavailable-fields input {
+  background: #ffffff;
+  border: 1px solid #f3b4b4;
+  border-radius: 8px;
+  color: #202838;
+  height: 42px;
+  min-width: 0;
+  padding: 0 12px;
+  width: 100%;
+}
+
+.calendar-danger-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .calendar-unavailable-panel textarea {
   border: 1px solid #f3b4b4;
   border-radius: 8px;

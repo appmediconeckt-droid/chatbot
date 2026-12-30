@@ -673,6 +673,15 @@
   pointer-events: none !important;
   text-decoration: line-through !important;
 }
+/* Times the doctor has closed stay readable. */
+.abm-time.unavailable:disabled {
+  opacity: 1 !important;
+  background: #fff7f7 !important;
+  border-color: #fecaca !important;
+  color: #64748b !important;
+  text-decoration: none !important;
+}
+.abm-time.unavailable:disabled small { color: #b91c1c; }
 .consultant-abm-times .abm-time:disabled { opacity: 1 !important; text-decoration: none !important; }
 .consultant-abm-times .abm-time:disabled small { color: #a33; }
 

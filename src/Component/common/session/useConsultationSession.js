@@ -39,9 +39,15 @@ export default function useConsultationSession(peerId) {
   useSocketRefresh(reload, ['session:updated', 'chats:updated', 'appointments:updated'], Boolean(id), { initial: false, refreshKey: id });
 
   const complete = useCallback(async () => {
-    await completeSessionWith(id);
+    const { data } = await completeSessionWith(id);
     await reload();
+    return data;
   }, [id, reload]);
 
-  return { session: state.id === id ? state.session : null, reload, complete };
+  const continuePerMinute = useCallback(async () => {
+    try { await axiosInstance.post(`/api/chat/session/${id}/continue`); }
+    finally { await reload(); }
+  }, [id, reload]);
+
+  return { session: state.id === id ? state.session : null, reload, complete, continuePerMinute };
 }

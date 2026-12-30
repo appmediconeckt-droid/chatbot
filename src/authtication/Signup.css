@@ -180,3 +180,9 @@
   .signup-role-options { gap: 7px; }
   .signup-role-card { font-size: 12px; padding-inline: 3px; }
 }
+.footer-venture-logo {
+  display: inline-block;
+  width: auto;
+  height: 1.5em;
+  vertical-align: middle;
+}

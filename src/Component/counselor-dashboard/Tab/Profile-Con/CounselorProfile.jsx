@@ -1,3 +1,4 @@
+import { SESSION_MINUTES, minuteRateOf, providerMinutes } from '../../../common/session/sessionState';
 import { phoneCountryLabel } from '../../../../utils/phoneCountries.js';
 import { phoneCountryForLocation } from '../../../../utils/locationApi.js';
 import LocationSelect from '../../../common/LocationSelect.jsx';
@@ -142,7 +143,10 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
         specialization: [],
         experience: 0,
         consultationFee: "",
-        consultationFees: { chat: "", voice: "", video: "" },
+        sessionMinutes: 60,
+        freeSessionEnabled: false,
+        perMinuteEnabled: false,
+        perMinuteRate: '',
         education: '',
         email: '',
         phoneNumber: '',
@@ -323,11 +327,10 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                         (userData.specialization ? [userData.specialization] : []),
                     experience: userData.experience || 0,
                     consultationFee: userData.consultationFee ?? "",
-                    consultationFees: {
-                        chat: userData.consultationFees?.chat ?? userData.consultationFee ?? "",
-                        voice: userData.consultationFees?.voice ?? userData.consultationFee ?? "",
-                        video: userData.consultationFees?.video ?? userData.consultationFee ?? "",
-                    },
+                    sessionMinutes: providerMinutes(userData),
+                    freeSessionEnabled: Boolean(userData.freeSessionEnabled),
+                    perMinuteEnabled: Boolean(userData.perMinuteEnabled),
+                    perMinuteRate: userData.perMinuteRate ?? '',
                     consultationCurrency: userData.consultationCurrency,
                     education: userData.education || userData.qualification || '',
                     professionalCategory: userData.professionalCategory || '',
@@ -1042,10 +1045,15 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                 PHONE_COUNTRIES.find(({ code }) => code === phoneCountry) || PHONE_COUNTRIES[0];
             formData.append('phoneCountryCode', selectedPhoneCountry.dial);
             formData.append('qualification', editedData.education);
-            const consultationFees = editedData.consultationFees || {};
             const consultationCurrency = currencyForCountry(editedData.address?.country);
-            if (['chat', 'voice', 'video'].some(mode => !validFee(consultationFees[mode], consultationCurrency))) throw new Error('Enter a valid chat, voice and video fee for your profile country.');
-            formData.append('consultationFees', JSON.stringify({ chat: Number(consultationFees.chat), voice: Number(consultationFees.voice), video: Number(consultationFees.video) }));
+            if (!validFee(editedData.consultationFee, consultationCurrency)) throw new Error('Enter a valid session fee for your profile country.');
+            formData.append('consultationFee', Number(editedData.consultationFee));
+            formData.append('sessionMinutes', editedData.sessionMinutes);
+            const minuteRate = String(editedData.perMinuteRate ?? '').trim();
+            if (minuteRate && (!validFee(minuteRate, consultationCurrency) || Number(minuteRate) <= 0)) throw new Error('Enter a per-minute price above zero, or leave it empty.');
+            formData.append('freeSessionEnabled', Boolean(editedData.freeSessionEnabled));
+            formData.append('perMinuteEnabled', Boolean(editedData.perMinuteEnabled));
+            formData.append('perMinuteRate', minuteRate);
             formData.append('consultationCurrency', consultationCurrency);
             formData.append('experience', editedData.experience.toString());
             formData.append('location', editedData.location);
@@ -1397,7 +1405,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     <main className="counselor-profile-reference__right">
                         <section className="counselor-profile-details-card">
                             {[
-                                [<FaBriefcase />, 'Checkup Fee', counselor?.consultationFee != null ? formatFee(counselor.consultationFee, feeCurrency(counselor)) : t('not_specified')],
+                                [<FaBriefcase />, 'Session fee', counselor?.consultationFee != null ? `${formatFee(counselor.consultationFee, feeCurrency(counselor))} / ${providerMinutes(counselor)} min` : t('not_specified')],
                                 [<FaCalendarAlt />, t('age'), counselorAge ?? t('not_specified')],
                                 [<FaUser />, t('gender'), counselor?.gender || t('not_specified')],
                                 [<FaEnvelope />, t('email'), counselor?.email || t('not_specified')],
@@ -1912,13 +1920,20 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     </div>
 
                     <div className={`${COUNSELOR_PROFILE_CLASS}__card`}>
-                        <h3 className={`${COUNSELOR_PROFILE_CLASS}__card-title`}>Consultation fees ({currencyForCountry(editedData.address?.country) || "select country"})</h3>
-                        {isEditing ? <div className="consultation-mode-fees">
-                            {['chat', 'voice', 'video'].map(mode => <label key={mode}>{mode.charAt(0).toUpperCase() + mode.slice(1)}<input className={`${COUNSELOR_PROFILE_CLASS}__input`} aria-label={`${mode} consultation fee`} type="number" min="0" max="9999999.99" step={currencyForCountry(editedData.address?.country) ? 10 ** -currencyDigits(currencyForCountry(editedData.address.country)) : "any"} value={editedData.consultationFees?.[mode] ?? ''} onChange={e => setEditedData(previous => ({ ...previous, consultationFees: { ...previous.consultationFees, [mode]: e.target.value } }))} placeholder={`${mode} fee per session`} /></label>)}
-                        </div> : <div className="consultation-mode-fees">
-                            {['chat', 'voice', 'video'].map(mode => <p key={mode}><strong>{mode.charAt(0).toUpperCase() + mode.slice(1)}</strong>{formatFee(counselor?.consultationFees?.[mode] ?? counselor?.consultationFee ?? 0, feeCurrency(counselor))} / session</p>)}
-                        </div>}
-                        <p role="status">Fee review: {counselor?.feeReview?.status || 'pending'}. Your fee and location are reviewed by the admin before your profile is visible to users.{counselor?.feeReview?.note ? ` Admin note: ${counselor.feeReview.note}` : ''}</p>
+                        <h3 className={`${COUNSELOR_PROFILE_CLASS}__card-title`}>Session fee and time ({currencyForCountry(editedData.address?.country) || "select country"})</h3>
+                        {isEditing ? <div className="consultation-session-fee">
+                            <label>Session fee<input className={`${COUNSELOR_PROFILE_CLASS}__input`} type="number" min="0" max="9999999.99" step={currencyForCountry(editedData.address?.country) ? 10 ** -currencyDigits(currencyForCountry(editedData.address.country)) : "any"} value={editedData.consultationFee ?? ''} onChange={e => handleInputChange('consultationFee', e.target.value)} placeholder="Fee for one session" /></label>
+                            <label>Session time<select className={`${COUNSELOR_PROFILE_CLASS}__input`} value={editedData.sessionMinutes} onChange={e => handleInputChange('sessionMinutes', Number(e.target.value))}>{SESSION_MINUTES.map(value => <option key={value} value={value}>{value} minutes</option>)}</select></label>
+                        </div> : <p><strong>{formatFee(counselor?.consultationFee ?? 0, feeCurrency(counselor))}</strong> for {providerMinutes(counselor)} minutes</p>}
+                        <p>One fee covers chat, voice and video. The user can use any of them until the session time is used up.</p>
+                        {isEditing ? <div className="consultation-plans">
+                            <label><input type="checkbox" checked={Boolean(editedData.freeSessionEnabled)} onChange={e => handleInputChange('freeSessionEnabled', e.target.checked)} /><span><strong>Free</strong> – one free {editedData.sessionMinutes} minute session for each new user</span></label>
+                            <label><input type="checkbox" checked disabled readOnly /><span><strong>Standard</strong> – the fixed session fee above</span></label>
+                            <label><input type="checkbox" checked={Boolean(editedData.perMinuteEnabled)} onChange={e => handleInputChange('perMinuteEnabled', e.target.checked)} /><span><strong>Flexible</strong> – no fixed fee, the user pays per minute</span></label>
+                            <label className="consultation-plans__rate">Price per minute<input className={`${COUNSELOR_PROFILE_CLASS}__input`} type="number" min="0" step="any" value={editedData.perMinuteRate ?? ''} onChange={e => handleInputChange('perMinuteRate', e.target.value)} placeholder={editedData.consultationFee ? `${minuteRateOf({ ...editedData, perMinuteRate: '' })} (session fee ÷ minutes)` : 'Session fee ÷ minutes'} /></label>
+                        </div> : <p>Plans: {[counselor?.freeSessionEnabled && 'Free (1 session)', 'Standard', counselor?.perMinuteEnabled && 'Flexible'].filter(Boolean).join(', ')}. Price per minute: <strong>{formatFee(minuteRateOf(counselor), feeCurrency(counselor))}</strong></p>}
+                        <p>The price per minute is also used when a user continues after the session time is over.</p>
+                        <p role="status">Fee review: {counselor?.feeReview?.status || 'pending'}. Your fee, price per minute, session time and location are reviewed by the admin before your profile is visible to users.{counselor?.feeReview?.note ? ` Admin note: ${counselor.feeReview.note}` : ''}</p>
                         {counselor?.feeReview?.marketMin != null && counselor?.feeReview?.marketMax != null && <p>Admin-reviewed market range: {formatFee(counselor.feeReview.marketMin, feeCurrency(counselor))} – {formatFee(counselor.feeReview.marketMax, feeCurrency(counselor))}</p>}
                     </div>
                     {/* Experience */}
