@@ -1,5 +1,6 @@
 import ProviderRating from './ProviderRating.jsx';
 import { FaCalendarAlt, FaCheckCircle, FaEllipsisH, FaArrowRight } from "react-icons/fa";
+import { timeText } from "../../../common/session/bookingChoices.js";
 import ProfileAvatar from "../../../common/ProfileAvatar.jsx";
 
 export default function AppointmentProviderCard({ group, role, schedule, t, onOpen, featured = false }) {
@@ -22,6 +23,7 @@ export default function AppointmentProviderCard({ group, role, schedule, t, onOp
       <span><FaCalendarAlt />{group.appointments.length} {t(group.appointments.length === 1 ? "appointment" : "appointments")}</span>
       <span><FaCheckCircle />{completed} {t("completed")}</span>
     </div>
+    {group.latest.consultation_time?.balance?.available >= 60 && <div className="user-provider-card-counts"><span><FaCheckCircle />{timeText(group.latest.consultation_time.balance.available)} {t("remaining")}</span></div>}
     <div className="user-provider-card-latest"><FaCalendarAlt /><div><span>{t("Latest appointment")}</span><strong>{schedule.date}{schedule.time && <> &middot; {schedule.time}</>}</strong></div></div>
     <button type="button" className="user-provider-card-open" onClick={() => onOpen()} aria-label={`${t("View appointments")}: ${name}`}><span>{t("View appointments")}</span><FaArrowRight /></button>
   </article>;

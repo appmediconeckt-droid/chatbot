@@ -1,6 +1,9 @@
 import '../../../common/session/session.css';
 import { providerMinutes } from '../../../common/session/sessionState';
-import { useEffect, useMemo, useState } from "react";
+import TimeChoices, { useBookingChoices } from '../../../common/session/TimeChoices';
+import ProviderPaymentChoices from '../../../common/ProviderPaymentChoices.jsx';
+import { isOnlinePayment, payForAppointment, useProviderPaymentOptions } from '../../../../utils/providerPayments.js';
+import { useEffect, useMemo, useRef, useState } from "react";
 import axiosInstance from "../../../../axiosConfig";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./AppointmentBookingModal.css";
@@ -41,6 +44,17 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [complete, setComplete] = useState(false);
+  const time = useBookingChoices(consultantId);
+  const choice = time.choice;
+  const providerPayments = useProviderPaymentOptions(consultantId);
+  // A session is booked only after the server has confirmed the payment.
+  const payments = useMemo(() => ({ ...providerPayments,
+    methods: providerPayments.methods.filter((item) => isOnlinePayment(item.id)),
+    displayMethods: providerPayments.displayMethods?.filter((item) => isOnlinePayment(item.id)) }), [providerPayments]);
+  const [pickedMethod, setPickedMethod] = useState("");
+  const paymentMethod = payments.methods.some((item) => item.id === pickedMethod) ? pickedMethod : payments.methods[0]?.id || "";
+  // Sent again with the same key, a request never makes a second booking.
+  const requestKey = useRef("");
 
   useEffect(() => {
     let active = true;
@@ -58,11 +72,12 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
     return () => { active = false; };
   }, [consultantId, refreshAvailability]);
 
+  const chosenMinutes = choice?.minutes || sessionLength;
   // A session of the chosen length must not overlap another booked session.
   const isBooked = (date, time) => {
     const start = asMinutes(time);
     return start !== null && bookedTimes.some((slot) => slot.date === date &&
-      asMinutes(slot.time) < start + sessionLength && asMinutes(slot.time) + (Number(slot.minutes) || 60) > start);
+      asMinutes(slot.time) < start + chosenMinutes && asMinutes(slot.time) + (Number(slot.minutes) || 60) > start);
   };
 
   const hasSchedule = availability.length > 0;
@@ -103,15 +118,16 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
       const duration = sessionLength;
       if (start === null || end === null || end <= start) return [];
       const result = [];
-      for (let minute = start; minute + duration <= end; minute += duration) {
+      for (let minute = start; minute + chosenMinutes <= end; minute += duration) {
         const time = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
         if (Date.parse(`${selectedDate}T${time}:00+05:30`) > Date.now()) result.push(time);
       }
       return result;
     });
-  }, [availability, selectedDate, sessionLength]);
+  }, [availability, selectedDate, sessionLength, chosenMinutes]);
+  useEffect(() => { requestKey.current = ""; }, [choice?.key, paymentMethod, selectedDate, selectedTime, mode]);
 
-  const fee = consultant?.consultationFee ?? 0;
+  const fee = choice?.price ?? 0;
   const currency = feeCurrency(consultant || {}) || "INR";
   const selectedDateInfo = dates.find((date) => date.iso === selectedDate);
   const displayName = consultant?.fullName || consultant?.name || "Consultant";
@@ -137,22 +153,42 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
       setError("Choose one of the consultant's available slots.");
       return;
     }
+    if (!choice) {
+      setError("Choose a session time.");
+      return;
+    }
+    if (choice.needsPayment && !paymentMethod) {
+      setError("Choose a payment method.");
+      return;
+    }
     setBusy(true);
     setError("");
+    requestKey.current ||= globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    let booked = false;
     try {
-      await axiosInstance.post("/api/appointments", {
+      const { data: saved } = await axiosInstance.post("/api/appointments", {
         counselorId: consultantId,
         appointment_date: selectedDate,
         appointment_time: selectedTime,
         consultation_mode: mode,
-        notes: `${notes.trim()} | ${modes.find((item) => item.id === mode)?.label} consultation (${formatFee(fee, currency)} / ${sessionLength} min session)`,
+        notes: `${notes.trim()} | ${modes.find((item) => item.id === mode)?.label} consultation (${choice.name})`,
+        idempotency_key: requestKey.current,
+        ...(choice.needsPayment ? { payment_method: paymentMethod } : {}),
+        ...choice.body,
       });
+      booked = true;
+      if (choice.needsPayment && saved?.status === "awaiting_payment") await payForAppointment(String(saved._id || saved.id), paymentMethod);
       setComplete(true);
     } catch (requestError) {
-      // Without a server message the reply was lost, so the booking may be saved.
-      const message = requestError.response?.data?.message;
-      setError(message || "The server did not reply. Your booking may already be saved, so check My Appointments before trying again.");
-      if (!message || requestError.response?.status === 409) { setSelectedTime(""); setRefreshAvailability((value) => value + 1); }
+      // Without a server message the reply was lost. The same request can be sent
+      // again safely, because the server returns the booking it already saved.
+      const message = requestError.response?.data?.message || (requestError.config ? "" : requestError.message);
+      setError(message || "The server did not reply. Please try again; you will not be booked or charged twice.");
+      // An unfinished payment is retried for the same appointment.
+      if (booked ? requestError.slotReleased : message) requestKey.current = "";
+      if (["REMAINING_TIME_AVAILABLE", "PRICE_CHANGED", "NOT_ENOUGH_REMAINING_TIME", "NO_REMAINING_TIME", "FREE_SESSION_NOT_AVAILABLE"].includes(requestError.response?.data?.code)) time.reload();
+      else if (requestError.slotReleased) setRefreshAvailability((value) => value + 1);
+      else if (!booked && requestError.response?.status === 409) { setSelectedTime(""); setRefreshAvailability((value) => value + 1); }
     } finally {
       setBusy(false);
     }
@@ -179,8 +215,10 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
             </div>
 
             <div className="abm-card consultant-abm-mode-card"><h3>Choose how to talk</h3><div className="consultant-abm-modes">{modes.map((item) => <button type="button" key={item.id} className={`consultant-abm-mode${mode === item.id ? " selected" : ""}`} onClick={() => setMode(item.id)}><i className={`fa-solid ${item.icon}`} /><span>{item.label}</span></button>)}</div>
-              <p className="consultant-abm-included">{sessionLength} minute session for {formatFee(fee, currency)}. Chat, voice and video are all included.</p>
+              <p className="consultant-abm-included">Chat, voice and video are all included in your session time.</p>
             </div>
+
+            <div className="abm-card"><TimeChoices booking={time} disabled={busy} /></div>
 
             <div className="abm-card consultant-abm-calendar"><div className="consultant-abm-calendar-heading"><h3>Choose appointment date</h3><span>{new Date(`${selectedDate}T12:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" })}</span></div>
               <div className="abm-legend"><span className="abm-legend-item"><i className="abm-legend-dot available" /> Available</span><span className="abm-legend-item"><i className="abm-legend-dot unavailable" /> No slots</span><span className="abm-legend-item"><i className="abm-legend-dot selected" /> Selected</span></div>
@@ -191,11 +229,12 @@ export default function ConsultantAppointmentBookingModal({ consultant, initialD
               </div>
               <label className="consultant-abm-notes">What would you like help with?<textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Briefly describe what you would like to discuss" rows={3} /></label>
             </div>
+            {choice?.needsPayment && <ProviderPaymentChoices options={payments} value={paymentMethod} onChange={setPickedMethod} disabled={busy} />}
           </div>
 
           <aside className="abm-summary"><h3 className="abm-summary-title">Booking summary</h3><div className="abm-summary-doctor">{displayName}</div><div className="abm-timeline">
-            {[{ title: "Date & time", value: selectedTime ? `${selectedDateInfo?.day}, ${selectedDateInfo?.label} · ${timeLabel(selectedTime)}` : "Choose a date and time", icon: "fa-calendar" }, { title: "Location", value: location, icon: "fa-location-dot" }, { title: "Consultation mode", value: modes.find((item) => item.id === mode)?.label, icon: modes.find((item) => item.id === mode)?.icon }, { title: "Session length", value: `${sessionLength} minutes`, icon: "fa-clock" }, { title: "Fee", value: `${formatFee(fee, currency)} / ${sessionLength} min`, icon: "fa-credit-card" }].map((item) => <div className="abm-step" key={item.title}><div className="abm-step-icon"><i className={`fa-solid ${item.icon}`} /></div><div className="abm-step-body"><div className="abm-step-label">{item.title}</div><div className="abm-step-value">{item.value}</div></div></div>)}
-          </div><div className="abm-total"><span className="abm-total-label">Session fee</span><span className="abm-total-amount">{formatFee(fee, currency)}</span></div><small className="consultant-abm-duration">One fee for the whole session, taken from your wallet when it starts. Chat, voice and video are included. Only the time you talk is counted, over any number of days.</small><button className="abm-confirm" type="button" onClick={book} disabled={busy || loadingAvailability || !!availabilityError || !selectedTime || isBooked(selectedDate, selectedTime) || !notes.trim()}>{busy ? "Sending request..." : "Confirm appointment request"}<i className="fa-solid fa-arrow-right" /></button></aside>
+            {[{ title: "Date & time", value: selectedTime ? `${selectedDateInfo?.day}, ${selectedDateInfo?.label} · ${timeLabel(selectedTime)}` : "Choose a date and time", icon: "fa-calendar" }, { title: "Location", value: location, icon: "fa-location-dot" }, { title: "Consultation mode", value: modes.find((item) => item.id === mode)?.label, icon: modes.find((item) => item.id === mode)?.icon }, { title: "Session length", value: choice?.name || "Choose a session time", icon: "fa-clock" }, { title: "Fee", value: choice?.kind === "remaining" ? "From your remaining time" : choice?.kind === "free" ? "Free session" : formatFee(fee, currency), icon: "fa-credit-card" }].map((item) => <div className="abm-step" key={item.title}><div className="abm-step-icon"><i className={`fa-solid ${item.icon}`} /></div><div className="abm-step-body"><div className="abm-step-label">{item.title}</div><div className="abm-step-value">{item.value}</div></div></div>)}
+          </div><div className="abm-total"><span className="abm-total-label">Session fee</span><span className="abm-total-amount">{formatFee(fee, currency)}</span></div><small className="consultant-abm-duration">{choice?.kind === "remaining" ? "Nothing to pay. The time is taken from what you already bought." : choice?.needsPayment ? "You pay now, once. Minutes you do not use stay with you for another appointment with this professional." : choice?.kind === "free" ? "Nothing to pay for your free session." : "The fee is taken from your wallet when the session starts."} Only the time you talk is counted.</small><button className="abm-confirm" type="button" onClick={book} disabled={busy || !choice || time.loading || (choice.needsPayment && !paymentMethod) || loadingAvailability || !!availabilityError || !selectedTime || isBooked(selectedDate, selectedTime) || !notes.trim()}>{busy ? "Please wait..." : choice?.needsPayment ? `Pay ${formatFee(fee, currency)} & book` : "Confirm appointment request"}<i className="fa-solid fa-arrow-right" /></button></aside>
         </div>
       </div>}
     </section>

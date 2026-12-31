@@ -5,6 +5,8 @@ import { getAppointmentPatientDisplay as getAppointmentDisplay } from "../appoin
 import { useCounselorTranslation } from "../../../../i18n/LanguageContext";
 import ParticipantPhoto from "../../../common/ParticipantPhoto";
 import CancelAppointmentDialog from "./CancelAppointmentDialog";
+import { TimeBalance } from "../../../common/session/TimeChoices";
+import { timeText } from "../../../common/session/bookingChoices";
 import { canCancelAppointment } from "../../../../utils/appointmentCancellation.js";
 
 export default function AppointmentsTab({
@@ -232,6 +234,9 @@ export default function AppointmentsTab({
               <div><FaClock /><div><span>{t("Time")}</span><strong>{new Date(detailAppointment.date).toLocaleTimeString(lang || undefined, { hour: "2-digit", minute: "2-digit" })}</strong></div></div>
               <div><FaVideo /><div><span>{t("Session type")}</span><strong>{t(detailAppointment.sessionType || "Video Session")}</strong></div></div>
             </div>
+            {detailAppointment.consultation_time && <div className="apt-detail-section"><h4>{t("Session time")}</h4>
+              {detailAppointment.consultation_time.allottedSeconds != null && <p>{t("This appointment")}: {timeText(detailAppointment.consultation_time.allottedSeconds)} · {t("used")} {timeText(detailAppointment.consultation_time.usedSeconds)}{detailAppointment.consultation_time.funding === "balance" ? ` · ${t("from remaining time")}` : detailAppointment.consultation_time.funding === "free" ? ` · ${t("free session")}` : ""}</p>}
+              <TimeBalance balance={detailAppointment.consultation_time.balance} /></div>}
             {detailAppointment.symptoms && <div className="apt-detail-section"><h4>{t("Symptoms")}</h4><p>{detailAppointment.symptoms}</p></div>}
             {detailAppointment.diagnosis && <div className="apt-detail-section"><h4>{t("Diagnosis")}</h4><p>{detailAppointment.diagnosis}</p></div>}
             {detailAppointment.notes && <div className="apt-detail-section"><h4><FaRegFileAlt />{t("Notes")}</h4><p>{detailAppointment.notes}</p></div>}

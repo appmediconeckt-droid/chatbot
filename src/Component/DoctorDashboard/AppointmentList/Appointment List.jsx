@@ -1,3 +1,5 @@
+import { TimeBalance } from "../../common/session/TimeChoices";
+import { timeText } from "../../common/session/bookingChoices";
 import EntriesSelect from "../EntriesSelect.jsx";
 import { usePortalLocale, usePortalTranslator, PortalTemplate, PortalText, PortalElement } from "../../common/PortalTranslation";
 import React, { useEffect, useRef, useState } from "react";
@@ -343,11 +345,12 @@ export default function AppointmentList() {
         normalizeType(appointment.consultation_mode || appointment.type || appointment.mode),
       ...getAppointmentPatientDetails(appointment, API_BASE_URL),
       paymentMethod: String(appointment.payment_method || appointment.paymentMethod || "").toLowerCase(),
-      paymentAmount: appointment.payment_amount || appointment.amount_paid || appointment.consultation_fee || appointment.paymentAmount || "",
+      paymentAmount: String(appointment.payment_method).toLowerCase() === "free" ? "0" : appointment.payment_amount || appointment.amount_paid || appointment.consultation_fee || appointment.paymentAmount || "",
       paymentReference: appointment.payment_reference || appointment.transaction_id || appointment.upi_reference || appointment.paymentReference || "",
       paymentStatus: String(appointment.payment_status || appointment.paymentStatus || "pending").toLowerCase(),
       doctorRating: appointment.doctorRating,
       clinicRating: appointment.clinicRating,
+      sessionTime: appointment.consultation_time || null,
     };
   };
 
@@ -1013,6 +1016,8 @@ export default function AppointmentList() {
               <div><span><PortalText text={"Payment Method"} /></span><strong>{viewAppointment.paymentMethod ? viewAppointment.paymentMethod.toUpperCase() : <PortalText text={"N/A"} />}</strong></div>
               <div><span><PortalText text={"Amount"} /></span><strong>{viewAppointment.paymentAmount ? `₹${viewAppointment.paymentAmount}` : <PortalText text={"N/A"} />}</strong></div>
               <div><span><PortalText text={"Payment Status"} /></span><strong>{viewAppointment.paymentStatus || <PortalText text={"N/A"} />}</strong></div>
+              {viewAppointment.sessionTime?.allottedSeconds != null && <div><span><PortalText text={"Session time"} /></span><strong>{timeText(viewAppointment.sessionTime.allottedSeconds)} (<PortalText text="used" /> {timeText(viewAppointment.sessionTime.usedSeconds)})</strong></div>}
+              {viewAppointment.sessionTime?.balance && <div className="wide-field"><span><PortalText text={"Consultation time"} /></span><TimeBalance balance={viewAppointment.sessionTime.balance} /></div>}
               {viewAppointment.paymentReference && <div><span><PortalText text={"Payment Reference"} /></span><strong>{viewAppointment.paymentReference}</strong></div>}
               <div className="wide-field"><span><PortalText text={"Location"} /></span><strong>{viewAppointment.location}</strong></div>
             </div>

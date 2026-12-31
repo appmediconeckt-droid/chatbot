@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeProviderPaymentOptions } from '../src/utils/providerPaymentOptions.js';
+import { normalizeProviderPaymentOptions, withFreeSession } from '../src/utils/providerPaymentOptions.js';
 
 test('booking includes selectable Wallet for live INR even when the API lists only cash or no optional methods', () => {
   for (const methods of [['cash'], []]) {
@@ -45,4 +45,13 @@ test('legacy API Wallet restrictions cannot disable the internal payment option'
     assert.equal(result.unavailableMethods.upi, 'UPI is unavailable.');
     assert.ok(input.unavailableMethods.wallet, 'normalization must not mutate the API response');
   }
+});
+
+test('offers the free session only for video and only while it is unused', () => {
+  const options = normalizeProviderPaymentOptions({ currency: 'INR', methods: ['cash'], freeSession: { available: true, used: false } });
+  assert.deepEqual(withFreeSession(options, 'video').methods.map(method => method.id), ['free', 'cash', 'wallet']);
+  assert.equal(withFreeSession(options, 'video').displayMethods[0].id, 'free');
+  assert.equal(withFreeSession(options, 'in-clinic'), options);
+  const used = { ...options, freeSession: { available: false, used: true } };
+  assert.equal(withFreeSession(used, 'video'), used);
 });

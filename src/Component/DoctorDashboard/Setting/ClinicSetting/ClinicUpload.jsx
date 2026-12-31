@@ -20,7 +20,7 @@ export default function ClinicSettings() {
   const [address, setAddress] = useState("");
   const [openingTime, setOpeningTime] = useState("");
   const [closingTime, setClosingTime] = useState("");
-  const [location, setLocation] = useState({ lat: null, lng: null });
+  const [location, setLocation] = useState({ lat: null, lng: null, accuracy: null, capturedAt: null });
   const [photos, setPhotos] = useState([]);
   const [clinicLogo, setClinicLogo] = useState(null);
   const [logoPreview, setLogoPreview] = useState('');
@@ -78,9 +78,12 @@ export default function ClinicSettings() {
         setLocation({
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          capturedAt: new Date(pos.timestamp || Date.now()).toISOString(),
         });
       },
-      () => alert(translateUi("Unable to fetch current location"))
+      () => alert(translateUi("Unable to fetch current location")),
+      { enableHighAccuracy: true, timeout: 15000 }
     );
   };
 
@@ -132,6 +135,12 @@ export default function ClinicSettings() {
     formData.append('clinic_name', clinicName);
     formData.append('phone_number', phone);
     formData.append('location', address);
+    if (location.lat != null && location.lng != null) {
+      formData.append('latitude', location.lat);
+      formData.append('longitude', location.lng);
+      if (location.accuracy != null) formData.append('location_accuracy', location.accuracy);
+      if (location.capturedAt) formData.append('location_captured_at', location.capturedAt);
+    }
     formData.append('opening_time', openingTime);
     formData.append('closing_time', closingTime);
 
@@ -175,7 +184,7 @@ export default function ClinicSettings() {
     setAddress("");
     setOpeningTime("");
     setClosingTime("");
-    setLocation({ lat: null, lng: null });
+    setLocation({ lat: null, lng: null, accuracy: null, capturedAt: null });
     setPhotos([]);
     setClinicLogo(null);
     setPreviewUrls([]);
@@ -252,7 +261,7 @@ export default function ClinicSettings() {
 
             <button className="btn-location" onClick={getCurrentLocation}><PortalText text={"📍 Get Current Location"} /></button>
 
-            {location.lat && (
+            {location.lat != null && (
               <div className="location-coordinates">
                 <div className="coord-box">
                   <span className="coord-label"><PortalText text={"Latitude:"} /></span>

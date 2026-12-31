@@ -1,7 +1,7 @@
 import { usePortalTranslator, PortalElement, PortalText } from "../../../common/PortalTranslation";
 import React, { useEffect, useState } from 'react';
 import axios from '../../../../axiosConfig.js';
-import { ChevronLeft, CreditCard, QrCode, ShieldCheck, Banknote, Landmark } from 'lucide-react';
+import { ChevronLeft, CreditCard, QrCode, ShieldCheck, Banknote, Gift, Landmark } from 'lucide-react';
 import './PaymentSettings.css';
 import { CardBrands } from '../../../common/PaymentMethodVisuals.jsx';
 import { normalizePaymentMethods, togglePaymentMethod, paymentSettingsError } from './paymentSettingsState.js';
@@ -21,6 +21,8 @@ function PaymentSwitch({ checked, onChange, label, controls }) {
 export default function PaymentSettings({ onBack, theme = 'doctor' }) {
   const translateUi = usePortalTranslator();
   const [methods, setMethods] = useState([]);
+  // null for consultants, who set this with their session plans.
+  const [freeSession, setFreeSession] = useState(null);
   const [bank, setBank] = useState(EMPTY_BANK);
   const [confirmAccount, setConfirmAccount] = useState('');
   const [upiId, setUpiId] = useState('');
@@ -49,6 +51,7 @@ export default function PaymentSettings({ onBack, theme = 'doctor' }) {
       if (!active) return;
       if (!data?.success || !Array.isArray(data.methods)) throw new Error('Invalid payment settings response');
       setMethods(normalizePaymentMethods(data.methods));
+      setFreeSession(typeof data.freeSessionEnabled === 'boolean' ? data.freeSessionEnabled : null);
       setAvailabilityNotice([...new Set(Object.entries(data.unavailableMethods || {}).filter(([method]) => method !== 'wallet').map(([, reason]) => reason))].join(' '));
       setBank({ ...EMPTY_BANK, ...data.bankAccount });
       setConfirmAccount(data.bankAccount?.accountNumber || '');
@@ -68,7 +71,7 @@ export default function PaymentSettings({ onBack, theme = 'doctor' }) {
     if (bankStarted && bank.accountNumber !== confirmAccount) { setError('Account numbers do not match.'); return; }
     setSaving(true); setError(''); setSaved(false);
     try {
-      const { data } = await axios.put('/api/payments/preferences', { methods, bankAccount: bank, upiId, upiApp }, { timeout: 30000 });
+      const { data } = await axios.put('/api/payments/preferences', { methods, bankAccount: bank, upiId, upiApp, ...(freeSession === null ? {} : { freeSessionEnabled: freeSession }) }, { timeout: 30000 });
       if (!data?.success || !Array.isArray(data.methods)) throw new Error('Payment settings were not saved. Please try again.');
       const savedMethods = normalizePaymentMethods(data.methods);
       if (savedMethods.length !== methods.length || methods.some(method => !savedMethods.includes(method))) throw new Error('Selected payment methods were not saved. Please try again.');
@@ -113,6 +116,13 @@ export default function PaymentSettings({ onBack, theme = 'doctor' }) {
         </div>
         {id === 'card' && <CardBrands />}
       </section>; })}
+      {freeSession !== null && <section className={'pps-method-card pps-payment-option ' + (freeSession ? 'is-enabled' : '')}>
+        <div className="pps-method-heading">
+          <span className="pps-method-icon pps-card-icon"><Gift aria-hidden="true" /></span>
+          <div className="pps-method-copy"><h3><PortalText text={"Free session"} /></h3><p><PortalText text={"Offer a free video consultation. Each patient can use only one free session in the app, with any one consultant or doctor. You are not paid for it."} /></p></div>
+          <PaymentSwitch checked={freeSession} label="Offer a free video consultation" onChange={enabled => { setFreeSession(enabled); change(); }} />
+        </div>
+      </section>}
       <details className="pps-method-card" id="pps-bank-details">
           <summary><PortalText text={"Receiving bank details"} /></summary>
           <div className="pps-details-heading"><Landmark size={24} aria-hidden="true" /><div><h3 id="pps-bank-title"><PortalText text={"Receiving bank details"} /></h3><p><PortalText text={"Add or update your receiving bank account. Payment methods can be selected and saved without adding bank details."} /></p></div></div>

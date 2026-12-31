@@ -37,6 +37,6 @@ export default function SessionBar({ session, viewer = 'user', onComplete, onReq
           <button type="button" className="session-btn" disabled={busy} onClick={complete}>{busy ? 'Completing...' : 'Yes, complete'}</button>
         </div>
       : <button type="button" className="session-btn" onClick={() => setConfirming(true)}>Complete session</button>)}
-    {!open && !session.doctor && session.status !== 'pending' && onRequest && <button type="button" className="session-btn" onClick={onRequest}>{session.canRenew ? 'Take new package' : 'Request session'}</button>}
+    {!open && !session.doctor && session.status !== 'pending' && onRequest && <button type="button" className="session-btn" onClick={onRequest}>{session.plans?.free ? 'Request free session' : 'Book appointment'}</button>}
   </section>;
 }

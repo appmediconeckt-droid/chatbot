@@ -31,3 +31,6 @@
 /* Set from the country, shown in small text. */
 .pro-onboard-region { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; color: #64748b; font-size: 12px; font-weight: 400; }
 .pro-onboard-page .pro-onboard-region select { width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 4px; border: 0; background: transparent; color: inherit; font-size: 12px; text-decoration: underline; }
+.pro-onboard-fields .pro-onboard-phone { display: flex; gap: 8px; }
+.pro-onboard-fields .pro-onboard-phone select { flex: 0 0 112px; width: 112px; min-width: 0; }
+.pro-onboard-fields .pro-onboard-phone input { flex: 1; min-width: 0; }

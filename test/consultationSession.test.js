@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isAppointmentSessionOpen, minuteRateOf, minutesLeft, sessionPrompt, sessionSummary } from '../src/Component/common/session/sessionState.js';
+import { areCallsClosed, isAppointmentSessionOpen, minuteRateOf, minutesLeft, sessionPrompt, sessionSummary } from '../src/Component/common/session/sessionState.js';
 
 const now = Date.parse('2026-12-29T10:00:00Z');
 const visit = extra => ({ status: 'confirmed', consultation_mode: 'video', date: '2026-12-29T09:30:00Z', ...extra });
@@ -22,6 +22,16 @@ test('doctor sessions need an online appointment', () => {
 test('a doctor appointment closes when its minutes are used', () => {
   assert.equal(open({ session_used_seconds: 3000 }, { doctor: true }), true);
   assert.equal(open({ session_used_seconds: 3600 }, { doctor: true }), false);
+  assert.equal(open({ allotted_seconds: 600, session_used_seconds: 300 }, { doctor: true }), true);
+  assert.equal(open({ allotted_seconds: 600, session_used_seconds: 595 }, { doctor: true }), false);
+});
+test('chat opens on confirmation and calls at the appointment time', () => {
+  const session = { open: true, minutes: 60, remainingSeconds: 3600, callsOpenAt: '2026-12-30T09:20:00Z' };
+  assert.equal(areCallsClosed(session, now), true);
+  assert.match(sessionSummary(session, { now }).title, /chat is open/);
+  assert.equal(areCallsClosed(session, Date.parse('2026-12-30T09:21:00Z')), false);
+  assert.equal(areCallsClosed({ open: true }, now), false);
+  assert.equal(areCallsClosed(null, now), false);
 });
 test('shows the talk time left, whatever the date', () => {
   const session = { open: true, minutes: 45, remainingSeconds: 1920, startedAt: '2026-12-01T09:30:00Z' };
@@ -33,7 +43,7 @@ test('shows the talk time left, whatever the date', () => {
 });
 test('says what to do when the minutes are finished', () => {
   const used = { open: false, status: 'used_up', minutes: 45, remainingSeconds: 0 };
-  assert.match(sessionSummary(used).detail, /new package/);
+  assert.match(sessionSummary(used).detail, /Book an appointment/);
   assert.match(sessionSummary({ ...used, doctor: true }).detail, /new appointment/);
   assert.equal(minutesLeft({ open: true }), null);
   assert.equal(sessionSummary({ open: false, status: 'completed' }, { now }).tone, 'closed');

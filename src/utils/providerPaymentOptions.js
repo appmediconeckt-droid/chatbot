@@ -4,6 +4,13 @@ const methodIds = values => (Array.isArray(values) ? values : []).flatMap(value 
   return id === 'online' ? ['credit_card', 'debit_card'] : labels[id] ? [id] : [];
 });
 
+// Adds the user's one free session when this doctor offers it and it is unused.
+export function withFreeSession(options, mode) {
+  if (!options.freeSession?.available || mode !== 'video') return options;
+  const free = { method: 'free', id: 'free', label: 'Free session', icon: 'fa-gift', unavailableReason: '' };
+  return { ...options, methods: [free, ...options.methods], displayMethods: [free, ...(options.displayMethods || options.methods)] };
+}
+
 // Wallet is a permanent booking option, independent of the doctor's optional
 // card/UPI/cash choices and of older APIs that omit it from configuredMethods.
 export function normalizeProviderPaymentOptions(data = {}) {

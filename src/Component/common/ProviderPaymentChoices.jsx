@@ -35,7 +35,9 @@ export default function ProviderPaymentChoices({ options, value, onChange, disab
           : <><h4>Choose your UPI app</h4><UpiAppChoices value={upiApp} disabled={disabled} onChange={app => { setUpiApp(app); onChange('upi'); }} />{upiApp && <p>{upiApps.find(([id]) => id === upiApp)?.[1]} selected. Continue to secure UPI checkout and approve the payment in your app.</p>}</>}</div>}
       </section>;
     })}</div>
-    {value === 'wallet' && options.methods.some(method => method.id === 'wallet' && !method.unavailableReason) && <p>The appointment fee will be deducted from your wallet and recorded in your doctor's earnings wallet.</p>}
+    {value === 'free' && <p>Nothing is charged. You can use your free session once, with any one consultant or doctor.</p>}
+    {options.freeSession?.used && <p>You have already used your free session. It can be used once, with one consultant or doctor.</p>}
+    {value === 'wallet' && options.methods.some(method => method.id === 'wallet' && !method.unavailableReason) && <p>The appointment fee will be deducted from your wallet and recorded in the professional's earnings.</p>}
     {isOnlinePayment(value) && value !== 'wallet' && options.mode !== "test" && <p>{value === 'upi' ? 'Choose your UPI app, such as Google Pay, PhonePe, Paytm or another supported app, in secure Razorpay checkout.' : 'Enter your card number, expiry and CVV in secure Razorpay checkout when you continue.'}</p>}
   </div>;
 }

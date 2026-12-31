@@ -10,6 +10,8 @@ import mindCrawllerLogo from '../assets/mindcrawller logo icon without backgroun
 import LicenceUpload from "./LicenceUpload";
 import { countryFromDevice, countryOptions, currencyLabel, timeZoneFor, timeZoneLabel, timeZonesFor } from "../utils/regionSettings.js";
 import { qualificationOptionsFor, CONSULTANT_SPECIALIZATIONS as specializations } from "../utils/professionalOptions.js";
+import { PHONE_COUNTRIES, phoneCountryLabel, splitPhoneNumber } from "../utils/phoneCountries.js";
+import { getLocalPhoneLengths, limitPhoneDigits } from "../utils/profileCompletion.js";
 import "./ProfessionalOnboarding.css";
 
 const categories = {
@@ -54,7 +56,7 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
   const [data, setData] = useState(() => {
     const country = countryFromDevice();
     return {
-    fullName: "", email: "", phoneNumber: "", password: "", confirmPassword: "", dateOfBirth: "", gender: "", 
+    fullName: "", email: "", phoneCountry: countryOptions.find((item) => item.name === country)?.code || "IN", phoneNumber: "", password: "", confirmPassword: "", dateOfBirth: "", gender: "", 
     category: "Clinical mental health", otherCategory: "", designation: "Psychiatrist", otherDesignation: "", qualification: "", otherQualification: "", experience: "", licenseNumber: "", issuedBy: "", licenseDocument: null, selectedSpecializations: [], otherSpecialization: "",
     country, timezone: timeZoneFor(country), languages: ["English", "Hindi"], ageGroups: ["Adolescents 15+", "Adults", "Seniors"], onlineModes: ["Chat", "Voice", "Video"], addressLine1: "", addressLine2: "", city: "", state: "", pincode: "",
     };
@@ -62,6 +64,13 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
   const timeZones = timeZonesFor(data.country);
   const update = (key, value) => setData((previous) => ({ ...previous, [key]: value }));
   const toggle = (key, value) => setData((previous) => ({ ...previous, [key]: previous[key].includes(value) ? previous[key].filter((item) => item !== value) : [...previous[key], value] }));
+  const phoneDial = (PHONE_COUNTRIES.find(({ code }) => code === data.phoneCountry) || PHONE_COUNTRIES.find(({ code }) => code === "IN")).dial;
+  const updatePhone = (value, country = data.phoneCountry) => {
+    // A pasted or autofilled number can already contain its country code.
+    const phone = splitPhoneNumber(value, country);
+    const dial = PHONE_COUNTRIES.find(({ code }) => code === phone.country)?.dial;
+    setData((previous) => ({ ...previous, phoneCountry: phone.country, phoneNumber: limitPhoneDigits(phone.number, dial) }));
+  };
   const designationOptions = categories[data.category] || [];
   const qualificationOptions = qualificationOptionsFor(data.category, data.designation);
   const isDoctor = data.category === "Clinical mental health" && data.designation === "Psychiatrist";
@@ -75,7 +84,7 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
       if (!data.gender) return "Choose your gender.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return "Enter a valid email address.";
       if (!emailVerified) return "Verify your email before continuing.";
-      if (data.phoneNumber.replace(/\D/g, "").length < 7) return "Enter a valid phone number.";
+      if (!getLocalPhoneLengths(phoneDial).includes(data.phoneNumber.length)) return "Enter a valid phone number for the selected country code.";
       if (!isStrongPassword(data.password)) return STRONG_PASSWORD_ERROR;
       if (data.password !== data.confirmPassword) return "Passwords do not match.";
     }
@@ -124,7 +133,7 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
     try {
       const body = new FormData();
       const fields = {
-        fullName: data.fullName.trim(), email: data.email.trim().toLowerCase(), phoneNumber: data.phoneNumber,
+        fullName: data.fullName.trim(), email: data.email.trim().toLowerCase(), phoneNumber: data.phoneNumber, phoneCountryCode: phoneDial,
         dateOfBirth: data.dateOfBirth, age, gender: data.gender,
         password: data.password, confirmPassword: data.confirmPassword, role: isDoctor ? "doctor" : "counsellor", accountRole: isDoctor ? "doctor" : "consultant",
         qualification: (data.qualification === "Other" ? data.otherQualification : data.qualification).trim(), specialization: data.selectedSpecializations.join(","), experience: data.experience,
@@ -171,7 +180,7 @@ export default function ProfessionalOnboarding({ onBackToRole }) {
             <div className="pro-onboard-two"><label>Date of birth *<input type="date" value={data.dateOfBirth} max={new Date().toISOString().slice(0, 10)} onChange={(e) => update("dateOfBirth", e.target.value)} autoComplete="bday" /></label><label>Age *<input type="number" value={age} readOnly placeholder="Calculated from date of birth" /></label></div>
             <label>Gender *<select value={data.gender} onChange={(e) => update("gender", e.target.value)}><option value="">Choose your gender</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
             <label>Email *<div className="pro-onboard-inline"><input type="email" value={data.email} onChange={(e) => { update("email", e.target.value); setEmailVerified(false); setEmailVerificationToken(""); }} placeholder="you@example.com" autoComplete="email" /><button type="button" onClick={sendCode} disabled={busy || emailVerified}>{emailVerified ? "Verified ✓" : "Email code"}</button></div></label>
-            <label>Phone *<input type="tel" value={data.phoneNumber} onChange={(e) => update("phoneNumber", e.target.value)} placeholder="+91 98220 45117" autoComplete="tel" /></label>
+            <label htmlFor="pro-onboard-phone">Phone *<div className="pro-onboard-phone"><select value={data.phoneCountry} onChange={(e) => updatePhone(data.phoneNumber, e.target.value)} aria-label="Phone country code">{PHONE_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{phoneCountryLabel(country, data.phoneCountry)}</option>)}</select><input id="pro-onboard-phone" type="tel" inputMode="tel" value={data.phoneNumber} onChange={(e) => updatePhone(e.target.value)} placeholder="Phone number" aria-label="Phone number" autoComplete="tel" /></div></label>
             <label>Password *<div className="pro-onboard-password"><input type={showPassword ? "text" : "password"} value={data.password} onChange={(e) => update("password", e.target.value)} placeholder="Create a password" aria-label="Password" autoComplete="new-password" /><button type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <FaEyeSlash /> : <FaEye />}</button></div></label>
             <label>Confirm password *<div className="pro-onboard-password"><input type={showConfirmPassword ? "text" : "password"} value={data.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)} placeholder="Re-enter your password" aria-label="Confirm password" autoComplete="new-password" /><button type="button" onClick={() => setShowConfirmPassword((shown) => !shown)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}>{showConfirmPassword ? <FaEyeSlash /> : <FaEye />}</button></div></label>
           </div>}

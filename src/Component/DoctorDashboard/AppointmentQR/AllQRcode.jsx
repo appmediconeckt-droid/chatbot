@@ -152,6 +152,7 @@ export default function QRcode() {
         <h2>{selected.clinic.name}</h2><p>{selected.doctor.name}</p>
         {selected.clinic.room && <p><strong><PortalText text={"Room "} />{selected.clinic.room}</strong></p>}
         <div className="doctor-qr-frame"><img src={selected.walkinQrCode} alt={`Appointment QR for ${selected.clinic.name}`} /></div>
+        <p>Id : {selected.clinic.id}</p>
         <p><PortalText text={"Scan to join today's queue at "} />{selected.clinic.name}.</p>
         <p className="doctor-qr-scan-help"><PortalText text="Scan with your phone camera or QR scanner, then tap the detected website link." /></p>
         <div className="doctor-qr-management">{selected.clinicId && <div className="doctor-qr-logo-upload">

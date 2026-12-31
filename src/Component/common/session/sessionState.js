@@ -15,8 +15,8 @@ const timestamp = value => value ? new Date(value).getTime() : NaN;
 // before its time until the user completes it or its minutes are used.
 export function isAppointmentSessionOpen(appointment, { doctor = false, now = Date.now() } = {}) {
   if (lower(appointment?.status) !== 'confirmed' || lower(appointment.appointment_type) === 'walkin') return false;
-  const minutes = Number(appointment.session_minutes) === 45 ? 45 : 60;
-  if (Number(appointment.session_used_seconds || 0) >= minutes * 60 - 10) return false;
+  const seconds = Number(appointment.allotted_seconds) > 0 ? Number(appointment.allotted_seconds) : (Number(appointment.session_minutes) === 45 ? 45 : 60) * 60;
+  if (Number(appointment.session_used_seconds || 0) >= seconds - 10) return false;
   const mode = lower(appointment.consultation_mode);
   if (doctor ? !['video', 'voice', 'audio', 'chat'].includes(mode) : mode === 'in-clinic') return false;
   if (['completed', 'canceled', 'cancelled', 'no_show', 'skipped', 'awaiting_payment'].includes(lower(appointment.queue_status)) || appointment.consultation_ended_at) return false;
@@ -24,6 +24,9 @@ export function isAppointmentSessionOpen(appointment, { doctor = false, now = Da
   if (!Number.isFinite(start) || start > now + EARLY_MS) return false;
   return Boolean(appointment.session_started_at || appointment.consultation_started_at) || start >= now - DAY_MS;
 }
+
+// Chat opens when the appointment is confirmed; voice and video at its time.
+export const areCallsClosed = (session, now = Date.now()) => Boolean(session) && (!session.open || timestamp(session.callsOpenAt) > now);
 
 // Talk time left, or null for a session without a minute limit. loadedAt is
 // when this state arrived; during a call the time keeps running from there.
@@ -63,17 +66,21 @@ export function sessionSummary(session, { viewer = 'user', now = Date.now() } = 
   if (session.open && session.overtime?.waiting) return { tone: 'waiting', title: 'Session time is over', detail: viewer === 'user'
     ? `The chat stays open. Continue at ${rupees(session.overtime.rate)}/min or end the session.`
     : 'The chat stays open. Waiting for the user to continue or end the session.' };
+  if (session.open && timestamp(session.callsOpenAt) > now) {
+    const at = new Date(session.callsOpenAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    return { tone: 'open', title: 'Appointment confirmed \u2013 chat is open', detail: `Voice and video calls open on ${at}.` };
+  }
   if (session.open) {
     const left = minutesLeft(session, now);
     if (left === null) return { tone: 'open', title: `${length} in progress`, detail: 'Chat, voice and video are available.' };
-    if (left <= LOW_MINUTES) return { tone: 'waiting', title: `Only ${left} min left`, detail: !session.overtime ? 'Chat and calls close when the minutes are used.'
+    if (left <= LOW_MINUTES) return { tone: 'waiting', title: `Only ${left} min left`, detail: !session.overtime ? viewer === 'user' ? 'Finish your session or book more time. Nothing is charged automatically.' : 'Chat and calls close when the minutes are used.'
       : session.overtime.accepted ? `Then ${rupees(session.overtime.rate)}/min.` : viewer === 'user' ? 'Then you can continue per minute or end the session.' : 'Then the user can continue per minute or end the session.' };
     return { tone: 'open', title: `${left} of ${session.minutes} min left`, detail: 'Only the time you talk is counted. Use it over any number of days.' };
   }
   if (session.status === 'used_up') return { tone: 'closed', title: 'Session minutes finished', detail: session.doctor
     ? viewer === 'user' ? 'Book a new appointment to talk again.' : 'You can now complete the appointment.'
-    : viewer === 'user' ? 'Take a new package to keep talking.' : 'The user can take a new package to continue.' };
+    : viewer === 'user' ? 'Book an appointment to talk again.' : 'The user can book another appointment to continue.' };
   if (session.status === 'pending') return { tone: 'waiting', title: 'Session requested', detail: viewer === 'user' ? 'Waiting for the consultant to accept.' : 'Accept the request to start the session.' };
-  if (session.status === 'completed') return { tone: 'closed', title: 'Session completed', detail: viewer === 'user' ? 'Request a new session to talk again.' : 'The user completed this session. Messages and calls are closed.' };
-  return { tone: 'closed', title: 'No open session', detail: session.doctor ? 'Chat and calls open during a confirmed video appointment.' : viewer === 'user' ? 'Request a session to start talking.' : 'Chat and calls open when you accept a session request.' };
+  if (session.status === 'completed') return { tone: 'closed', title: 'Session completed', detail: viewer === 'user' ? 'Book an appointment to talk again.' : 'The user completed this session. Messages and calls are closed.' };
+  return { tone: 'closed', title: 'No open session', detail: session.doctor ? 'Chat and calls open during a confirmed video appointment.' : viewer === 'user' ? 'Book an appointment to start talking.' : 'Chat and calls open during a confirmed appointment.' };
 }

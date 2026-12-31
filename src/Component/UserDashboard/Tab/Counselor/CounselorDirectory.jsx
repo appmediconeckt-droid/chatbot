@@ -335,6 +335,9 @@ const CounselorTable = () => {
     return Array.from(treatments).sort((a, b) => a.localeCompare(b));
   }, [counselorsData]);
 
+  // Counsellor, Therapist, Psychologist, Psychiatrist: only those who are listed.
+  const professionalCategories = [...new Set(counselorsData.map((item) => String(item.professionalCategory || "").trim()).filter(Boolean))].sort();
+
   const filteredCounselors = counselorsData.filter((counselor) => {
     const name = counselor.fullName || counselor.name || "";
     const specializations = normalizeArray(counselor.specialization);
@@ -355,6 +358,7 @@ const CounselorTable = () => {
     const matchesSearch = searchableText.includes(searchTerm.toLowerCase());
     const matchesCategory =
       selectedCategory === "all" ||
+      String(counselor.professionalCategory || "").toLowerCase() === selectedCategory.toLowerCase() ||
       specializations.some(
         (item) => item.toLowerCase() === selectedCategory.toLowerCase(),
       );
@@ -407,7 +411,7 @@ const CounselorTable = () => {
           >
             {t('all')}
           </button>
-          {allTreatments.slice(0, 12).map((treatment) => (
+          {[...professionalCategories, ...allTreatments.filter((item) => !professionalCategories.some((name) => name.toLowerCase() === item.toLowerCase())).slice(0, 12)].map((treatment) => (
             <button
               key={treatment}
               className={`filter-chip ${selectedCategory === treatment ? "active" : ""}`}

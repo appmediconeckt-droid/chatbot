@@ -3,6 +3,8 @@ import axiosInstance from '../../../axiosConfig';
 import useSocketRefresh from '../../../hooks/useSocketRefresh';
 import { minutesLeft } from './sessionState';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export const completeSessionWith = peerId =>
   axiosInstance.patch(`/api/chat/session/${encodeURIComponent(peerId)}/complete`);
 
@@ -36,6 +38,14 @@ export default function useConsultationSession(peerId) {
   }, [id]);
 
   useEffect(() => { void reload(); }, [reload]);
+  // Calls open while the conversation is on screen.
+  const callsOpenAt = state.id === id ? state.session?.callsOpenAt : null;
+  useEffect(() => {
+    const wait = callsOpenAt ? new Date(callsOpenAt).getTime() - Date.now() : 0;
+    if (!(wait > 0) || wait > DAY_MS) return undefined;
+    const timer = window.setTimeout(reload, wait + 1000);
+    return () => window.clearTimeout(timer);
+  }, [callsOpenAt, reload]);
   useSocketRefresh(reload, ['session:updated', 'chats:updated', 'appointments:updated'], Boolean(id), { initial: false, refreshKey: id });
 
   const complete = useCallback(async () => {

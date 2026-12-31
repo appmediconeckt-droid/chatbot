@@ -636,6 +636,7 @@ export default function ClinicPage() {
               <MapPin size={14} />
               {clinic.address}
             </span>
+            {clinic.mapUrl && <a href={clinic.mapUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}><PortalText text={"View on map"} /></a>}
             <span>
               <Star size={14} fill="currentColor" />
               {clinic.stats.rating !== "N/A" ? <PortalTemplate text={"{0} Rating"} values={[clinic.stats.rating]} /> : <PortalText text={"No rating available"} />}

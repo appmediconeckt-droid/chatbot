@@ -3534,6 +3534,7 @@ import {
 } from "../../../../utils/anonymousUser";
 import TranslatedMessage from "../../../common/TranslatedMessage";
 import SessionBar from "../../../common/session/SessionBar";
+import { areCallsClosed } from "../../../common/session/sessionState";
 import useConsultationSession from "../../../common/session/useConsultationSession";
 import { getCallHistoryTone } from "../../../common/callHistoryStyle";
 import { logoHorizontal } from "../../../../assets/brandAssets";
@@ -3871,8 +3872,8 @@ const SMSInput = ({ manageIncomingCalls = true, embeddedUser = null, embeddedCha
 
   const { session } = useConsultationSession(getSelectedUserId());
   // Only a known closed session blocks the conversation.
-  const callsClosed = Boolean(session) && !session.open;
-  const sessionClosed = callsClosed && session.status !== "pending";
+  const callsClosed = areCallsClosed(session);
+  const sessionClosed = Boolean(session) && !session.open && session.status !== "pending";
   const composerLocked = chatBlocked || sessionClosed;
 
   const getUserDetails = () => {

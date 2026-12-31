@@ -1,5 +1,7 @@
+import { withFreeSession } from '../../../../utils/providerPaymentOptions.js';
 import { useProviderPaymentOptions, payForAppointment, isOnlinePayment } from '../../../../utils/providerPayments.js';
 import ProviderPaymentChoices from '../../../common/ProviderPaymentChoices.jsx';
+import TimeChoices, { useBookingChoices } from '../../../common/session/TimeChoices';
 import { feeCurrency, formatFee } from '../../../../utils/consultationCurrency.js';
 import { subscribeSocketRefresh } from "../../../../hooks/useSocketRefresh";
 import { PortalTemplate, PortalElement, PortalText } from "../../../common/PortalTranslation";
@@ -7,7 +9,7 @@ import { getClinicSchedule } from "./clinicSchedule.js";
 import { canSendEmergency, emergencyBookingPayload } from "./emergencyBooking.js";
 import { appointmentRecordToSlot, buildSlotsFromAvailabilityRanges, getScheduleTokenForTime, isActiveAppointmentRecord } from "./appointmentSlotTokens.js";
 import { isSlotUnavailable, unavailableSlotsForDate } from '../../../../utils/unavailableSlots.js';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import axios from 'axios';
 import '@fortawesome/fontawesome-free/css/all.min.css';
@@ -39,7 +41,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
   const [clinicOpen, setClinicOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
   const [selectedClinicId, setSelectedClinicId] = useState(incoming?.followUpClinicId || null);
-  const [selectedModeId, setSelectedModeId] = useState('in-clinic');
+  const [selectedModeId, setSelectedModeId] = useState(incoming?.initialMode === 'video' ? 'video' : 'in-clinic');
   const [appointmentLocation, setAppointmentLocation] = useState(incoming?.location || '');
   const [availabilityRanges, setAvailabilityRanges] = useState([]);
   const [unavailableDates, setUnavailableDates] = useState([]);
@@ -70,7 +72,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
     const clinic = row.clinic_id?._id || row.clinic_id?.id || row.clinic_id;
     return String(provider || '') === String(doctorId || '') && String(clinic || '') === String(selectedClinicId || '') && ['pending', 'upcoming', 'due_today'].includes(String(row.status || '').toLowerCase().replace(/[\s-]+/g, '_'));
   });
-  const paymentOptions = useProviderPaymentOptions(doctorId);
+  const providerPaymentOptions = useProviderPaymentOptions(doctorId);
 
   const [refreshRevision, setRefreshRevision] = useState(0);
   useEffect(() => {
@@ -197,6 +199,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
     id: c._id || c.id || `clinic-${i + 1}`,
     name: c.clinic_name || c.name || 'Clinic',
     address: c.location || c.address || c.city || 'Clinic Address',
+    mapUrl: c.map_url || '',
     phone: c.phone_number || c.phone || '',
     ...(availabilityLoading ? { days: 'Loading availability...', timings: 'Loading availability...' }
       : getClinicSchedule(availabilityRanges, c._id || c.id, unavailableDates, undefined, selectedDate?.iso)),
@@ -225,7 +228,17 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
   ];
 
   const selectedMode = modes.find((m) => m.id === selectedModeId) || modes[0];
+  const paymentOptions = useMemo(() => withFreeSession(providerPaymentOptions, selectedMode?.id), [providerPaymentOptions, selectedMode?.id]);
   const totalFee = (Number(selectedClinic?.fee) || 0) + (Number(selectedMode?.fee) || 0);
+  // Session time for a video consultation: remaining minutes or a new payment.
+  const isVideo = selectedMode.id === 'video';
+  const time = useBookingChoices(doctorId, { clinicId: selectedClinicId, mode: 'video', enabled: isVideo && Boolean(selectedClinicId), free: false });
+  const timeChoice = isVideo ? time.choice : null;
+  const usesRemaining = timeChoice?.kind === 'remaining' && paymentMethod !== 'free';
+  const sessionFee = timeChoice?.kind === 'paid' ? timeChoice.price : totalFee;
+  const payableFee = paymentMethod === 'free' || usesRemaining ? 0 : sessionFee;
+  const requestKey = useRef('');
+  useEffect(() => { requestKey.current = ''; }, [timeChoice?.key, paymentMethod, selectedDate?.iso, selectedTime, selectedClinicId, selectedModeId]);
 
   // Auto-populate location field if clinic changes
   useEffect(() => {
@@ -479,8 +492,8 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
 
   const confirmBooking = async () => {
     if (booking) return;
-    if (!isEmergency && !paymentMethods.some(method => method.id === paymentMethod)) { setBookError('Select an available payment method.'); return; }
-    if (requestId && isOnlinePayment(paymentMethod)) {
+    if (!isEmergency && !usesRemaining && !paymentMethods.some(method => method.id === paymentMethod)) { setBookError('Select an available payment method.'); return; }
+    if (requestId && !usesRemaining && isOnlinePayment(paymentMethod)) {
       setBooking(true); setBookError('');
       try { await payForAppointment(requestId, paymentMethod); setStep('success'); }
       catch (error) { if (error.slotReleased) setRequestId(''); if (error.code !== 'PAYMENT_CANCELLED') setBookError(error.response?.data?.message || error.message); }
@@ -516,6 +529,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
     setBooking(true);
     setBookError('');
 
+    requestKey.current ||= globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
     const formattedTime = to24Hour(selectedTime);
     const isoDate = `${selectedDate?.iso}T${formattedTime}+05:30`;
 
@@ -536,8 +550,10 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
       patient_location: appointmentLocation.trim(),
       appointment_location: appointmentLocation.trim(),
       consultation_mode: selectedMode.id,
-      fee: totalFee,
-      payment_method: paymentMethod,
+      fee: payableFee,
+      payment_method: usesRemaining ? undefined : paymentMethod,
+      ...(timeChoice && paymentMethod !== 'free' ? timeChoice.body : {}),
+      idempotency_key: requestKey.current,
       follow_up_id: selectedFollowUp || undefined,
       notes: `Consultation: ${selectedMode.name} at ${selectedClinic.name}. Location: ${appointmentLocation.trim()}`,
       booking_source: 'online',
@@ -560,10 +576,14 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
       const appointmentId = String(data._id || data.id || '');
       setRequestId(appointmentId);
       if (selectedFollowUp) onFollowUpBooked?.(selectedFollowUp);
-      if (isOnlinePayment(paymentMethod)) await payForAppointment(appointmentId, paymentMethod);
+      if (!usesRemaining && isOnlinePayment(paymentMethod)) await payForAppointment(appointmentId, paymentMethod);
       setStep('success');
     } catch (err) {
       if (err.slotReleased) setRequestId('');
+      if (err.response || err.slotReleased) requestKey.current = '';
+      if (['REMAINING_TIME_AVAILABLE', 'PRICE_CHANGED', 'NOT_ENOUGH_REMAINING_TIME', 'NO_REMAINING_TIME'].includes(err.response?.data?.code)) time.reload();
+      // Reload the choices so a used free session is no longer offered.
+      if (err.response?.data?.code === 'FREE_SESSION_NOT_AVAILABLE') window.dispatchEvent(new CustomEvent('provider-payment-settings-updated'));
       if (err.code !== 'PAYMENT_CANCELLED') setBookError(err.response?.data?.message || err.message || 'Failed to book appointment. Please try again.');
     } finally {
       setBooking(false);
@@ -657,7 +677,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
                   <div className="abm-pay-row"><span><i className="fa-regular fa-clock"></i><PortalText text={" Time"} /></span><strong>{isEmergency ? <PortalText text={"Clinic will confirm"} /> : selectedTime}</strong></div>
                 </div>
 
-                {!isEmergency && <div className="abm-pay-row abm-pay-total abm-success-total"><span><PortalText text={"Total Fee"} /></span><strong>{displayFee(totalFee)}</strong></div>}
+                {!isEmergency && <div className="abm-pay-row abm-pay-total abm-success-total"><span><PortalText text={"Total Fee"} /></span><strong>{displayFee(payableFee)}</strong></div>}
               </div>
 
               <button className="abm-confirm abm-success-btn" onClick={bookAnother}>
@@ -705,7 +725,8 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
                     </div>
                   </div>
 
-                  <ProviderPaymentChoices options={paymentOptions} value={paymentMethod} onChange={setPaymentMethod} disabled={booking || Boolean(requestId)} />
+                  {isVideo && (time.options || time.loading) && <div className="abm-pay-card"><TimeChoices booking={{ ...time, choice: paymentMethod === 'free' ? null : time.choice, pick: key => { time.pick(key); if (paymentMethod === 'free') setPaymentMethod(paymentMethods.find(method => method.id !== 'free')?.id || ''); } }} disabled={booking || Boolean(requestId)} /></div>}
+                  {(!usesRemaining || paymentOptions.freeSession?.available) && <ProviderPaymentChoices options={usesRemaining ? { ...paymentOptions, methods: paymentOptions.methods.filter(method => method.id === 'free'), displayMethods: paymentOptions.displayMethods?.filter(method => method.id === 'free') } : paymentOptions} value={usesRemaining ? '' : paymentMethod} onChange={setPaymentMethod} disabled={booking || Boolean(requestId)} />}
                   {matchingFollowUps.length > 0 && <div className="abm-pay-card"><label htmlFor="appointment-followup"><strong>Is this a follow-up visit?</strong></label><select id="appointment-followup" value={selectedFollowUp} onChange={event => setSelectedFollowUp(event.target.value)} disabled={booking || Boolean(requestId) || Boolean(incoming?.followUpId)} style={{ display: 'block', width: '100%', marginTop: 8, padding: 10 }}><option value="">Normal appointment</option>{matchingFollowUps.map(row => <option key={row.id || row._id} value={row.id || row._id}>{new Date(row.follow_up_date).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })} — {row.reason || 'Follow-up'} ({String(row.status).replace(/_/g, ' ')})</option>)}</select>{incoming?.followUpId && <p role="status">This appointment is linked to the selected follow-up.</p>}</div>}
                   {followUpNotice && <p role="status">{followUpNotice}</p>}
 
@@ -732,14 +753,17 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
                     {selectedMode.fee > 0 && (
                       <div className="abm-pay-row"><span>{selectedMode.name}</span><strong>+{displayFee(selectedMode.fee)}</strong></div>
                     )}
-                    <div className="abm-pay-row abm-pay-total"><span><PortalText text={"Total"} /></span><strong>{displayFee(totalFee)}</strong></div>
+                    {usesRemaining && totalFee > 0 && <div className="abm-pay-row"><span><PortalText text={"Paid with remaining time"} /></span><strong>-{displayFee(totalFee)}</strong></div>}
+                    {timeChoice?.kind === 'paid' && paymentMethod !== 'free' && <div className="abm-pay-row"><span><PortalText text={"Session time"} /> ({timeChoice.name})</span><strong>{sessionFee === totalFee ? <PortalText text={"Included"} /> : `${sessionFee > totalFee ? '+' : '-'}${displayFee(Math.abs(sessionFee - totalFee))}`}</strong></div>}
+                    {paymentMethod === 'free' && totalFee > 0 && <div className="abm-pay-row"><span><PortalText text={"Free session"} /></span><strong>-{displayFee(totalFee)}</strong></div>}
+                    <div className="abm-pay-row abm-pay-total"><span><PortalText text={"Total"} /></span><strong>{displayFee(payableFee)}</strong></div>
                   </div>
 
-                  <button className="abm-btn-confirm2 abm-pay-confirm-full" onClick={confirmBooking} disabled={booking || !paymentMethod || paymentOptions.loading || Boolean(paymentOptions.error)} type="button">
+                  <button className="abm-btn-confirm2 abm-pay-confirm-full" onClick={confirmBooking} disabled={booking || (isVideo && time.loading) || (!usesRemaining && (!paymentMethod || paymentOptions.loading || Boolean(paymentOptions.error)))} type="button">
                     {booking ? (
                       <><i className="fa-solid fa-spinner fa-spin"></i><PortalText text={" Booking…"} /></>
                     ) : (
-                      <><i className="fa-solid fa-lock"></i><PortalText text={requestId ? ' Retry Payment · ' : isOnlinePayment(paymentMethod) ? ' Pay & Book · ' : ' Confirm & Book · '} />{displayFee(totalFee)}</>
+                      <><i className="fa-solid fa-lock"></i><PortalText text={requestId ? ' Retry Payment · ' : !usesRemaining && isOnlinePayment(paymentMethod) ? ' Pay & Book · ' : ' Confirm & Book · '} />{displayFee(payableFee)}</>
                     )}
                   </button>
                   {bookError && <p className="abm-pay-error">{bookError}</p>}
@@ -799,7 +823,7 @@ const AppointmentBookingModal = ({ doctorData, onClose, onFollowUpBooked }) => {
                 <div className="abm-side-stack">
                   <div className="abm-card abm-clinic-details">
                     <div className="abm-cd-title"><i className="fa-solid fa-hospital"></i><PortalText text={" Clinic Details"} /></div>
-                    <div className="abm-cd-row"><span className="abm-cd-key"><PortalText text={"Location:"} /></span> {selectedClinic.address || <PortalText text={"Not specified"} />}</div>
+                    <div className="abm-cd-row"><span className="abm-cd-key"><PortalText text={"Location:"} /></span> {selectedClinic.address || <PortalText text={"Not specified"} />}{selectedClinic.mapUrl && <> <a href={selectedClinic.mapUrl} target="_blank" rel="noopener noreferrer"><PortalText text={"View on map"} /></a></>}</div>
                     <div className="abm-cd-row"><span className="abm-cd-key"><PortalText text={"Available Days:"} /></span> {selectedClinic.days}</div>
                     <div className="abm-cd-row"><span className="abm-cd-key"><PortalText text={"Timings:"} /></span> {selectedClinic.timings}</div>
                     <div className="abm-cd-row"><span className="abm-cd-key"><PortalText text={"Consultation Fee:"} /></span> {displayFee(selectedClinic.fee)}</div>

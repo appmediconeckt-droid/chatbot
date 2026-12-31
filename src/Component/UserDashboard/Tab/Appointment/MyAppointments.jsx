@@ -45,6 +45,9 @@ import { getAppointmentDuration } from './appointmentDuration.js';
 import ProfileAvatar from '../../../common/ProfileAvatar.jsx';
 import CancellationNotice from './CancellationNotice.jsx';
 import ConsultantAppointmentBookingModal from './ConsultantAppointmentBookingModal.jsx';
+import AppointmentBookingModal from './AppointmentBookingModal.jsx';
+import { TimeBalance } from '../../../common/session/TimeChoices';
+import { timeText } from '../../../common/session/bookingChoices';
 const MyAppointments = () => {
   const { t, lang } = useUserTranslation();
   const tr = (key, fallback) => {
@@ -436,6 +439,10 @@ const MyAppointments = () => {
   const getCounselorId = (apt) =>
     apt?.counselor?._id || apt?.counselor?.id || apt?.counselorId || apt?.doctor?._id || apt?.doctor?.id || apt?.doctor_id || apt?.doctorId;
 
+  // Time bought from this professional that can still be booked.
+  const remainingWith = (apt) => apt?.appointment_type === 'walkin' ? 0 : Number(apt?.consultation_time?.balance?.available || 0);
+  const canBookAgain = (apt) => remainingWith(apt) >= 60;
+
   // Chat, voice and video work from the appointment time until the user completes it.
   const sessionOpen = (apt) => isAppointmentSessionOpen(apt, { doctor: getProfessionalRole(apt).isDoctor });
 
@@ -664,6 +671,13 @@ const MyAppointments = () => {
             </div>
           </div>
 
+                  {selectedApt.consultation_time && <section className="appointment-detail-queue" aria-label="Session time"><h3><PortalText text="Session time" /></h3>
+                    {selectedApt.consultation_time.allottedSeconds != null && <span><PortalText text="This appointment" />: {timeText(selectedApt.consultation_time.allottedSeconds)} · <PortalText text="used" /> {timeText(selectedApt.consultation_time.usedSeconds)}</span>}
+                    <span><PortalText text="Payment" />: <PortalText text={selectedApt.consultation_time.funding === 'balance' ? 'Paid with remaining time' : selectedApt.consultation_time.funding === 'free' ? 'Free session' : selectedApt.payment_status === 'paid' ? 'Paid' : 'Not paid yet'} /></span>
+                    <TimeBalance balance={selectedApt.consultation_time.balance} />
+                    {canBookAgain(selectedApt) && <button type="button" className="user-appointment-action secondary" onClick={() => { setShowModal(false); setRebookAppointment(selectedApt); }}><PortalText text="Book Again Using Remaining Minutes" /></button>}
+                  </section>}
+
                   {getProfessionalRole(selectedApt).isDoctor && (selectedApt.delay_minutes > 0 && selectedApt.estimatedTime || ['pending', 'confirmed'].includes(selectedApt.status) || ['PATIENT_LATE', 'NO_SHOW_24_HOURS'].includes(selectedApt.cancellationReason)) && <section className="appointment-detail-queue" aria-label="Queue updates"><h3><PortalText text="Queue updates" /></h3>
                     {selectedApt.delay_minutes > 0 && selectedApt.estimatedTime && <span>{selectedApt.status === 'completed' ? <PortalText text={"Consultation started"} /> : <PortalText text={"Updated estimate"} />}: {new Date(selectedApt.estimatedTime).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}<PortalText text={" · Doctor/queue delay: "} />{selectedApt.delay_minutes}<PortalText text={" min"} /></span>}
                     {['pending', 'confirmed'].includes(selectedApt.status) && <>
@@ -792,6 +806,10 @@ const MyAppointments = () => {
               <div><h2>{selectedProvider.latest.counselor?.fullName || selectedProvider.latest.counselor?.name || <PortalText text="Provider unavailable" />}</h2>{renderRoleBadge(selectedProvider.latest)}<p>{selectedProviderAppointments.length} <PortalText text={selectedProviderAppointments.length === 1 ? 'appointment' : 'appointments'} /></p></div>
             </div>}
           </div>}
+          {selectedProvider?.latest?.consultation_time?.balance && <section className="uap-time-summary" aria-label="Consultation time">
+            <TimeBalance balance={selectedProvider.latest.consultation_time.balance} />
+            {canBookAgain(selectedProvider.latest) && <button type="button" className="session-btn" onClick={() => setRebookAppointment(selectedProvider.latest)}><PortalText text="Book Again Using Remaining Minutes" /></button>}
+          </section>}
           {!selectedProviderKey && <div className="user-provider-list-heading"><FaUsers aria-hidden="true" /><div><h2><PortalText text="Doctors & Consultants" /></h2><p><PortalText text="Select a doctor or consultant to view your appointment history." /></p></div></div>}
           {selectedProviderKey && <div className="uap-history-filters">
             <label className="uap-history-search"><span><PortalText text="Search appointments" /></span><PortalElement as="input" type="search" placeholder={showDoctorColumns ? "Search token, clinic, mode..." : "Search appointments..."} value={historySearch} onChange={event => setHistorySearch(event.target.value)} /></label>
@@ -829,7 +847,8 @@ const MyAppointments = () => {
                     <td><strong>{appointmentSchedule.date}</strong><span className="uap-table-subtext">{appointmentSchedule.time || tr("unavailable", "Unavailable")}</span>{apt.priority === 'emergency' && <span className="user-emergency-badge"><PortalText text="Emergency" /></span>}</td>
                     {showDoctorColumns && <><td><span className="uap-table-token">{appointmentToken != null ? appointmentToken : '--'}</span></td>
                     <td><strong>{apt.clinic_name || apt.clinic_id?.clinic_name || apt.clinic_id?.name || <PortalText text="Not provided" />}</strong></td></>}
-                    <td><PortalText text={apt.appointment_type === 'walkin' ? 'Walk-in' : 'Online booking'} /></td>
+                    <td><PortalText text={apt.appointment_type === 'walkin' ? 'Walk-in' : 'Online booking'} />
+                      {apt.consultation_time?.allottedSeconds != null && <span className="uap-table-subtext">{timeText(apt.consultation_time.allottedSeconds)} · <PortalText text="used" /> {timeText(apt.consultation_time.usedSeconds)}</span>}</td>
                     <td><span className={`user-appointment-status ${apt.status || "pending"}`}><i></i>{t(apt.status || "pending")}</span>
                       {!getProfessionalRole(apt).isDoctor && <CancellationNotice appointment={apt} lang={lang} onBookAgain={setRebookAppointment} />}</td>
                     <td>
@@ -945,7 +964,10 @@ const MyAppointments = () => {
               })}
             </section>
           </div>, document.body)}
-        {rebookAppointment && createPortal(<ConsultantAppointmentBookingModal consultant={rebookAppointment.counselor}
+        {rebookAppointment && getProfessionalRole(rebookAppointment).isDoctor && createPortal(<AppointmentBookingModal
+          doctorData={{ ...rebookAppointment.counselor, id: getCounselorId(rebookAppointment), followUpClinicId: rebookAppointment.clinic_id, initialMode: 'video' }}
+          onClose={() => { setRebookAppointment(null); void fetchAppointments(); }} />, document.body)}
+        {rebookAppointment && !getProfessionalRole(rebookAppointment).isDoctor && createPortal(<ConsultantAppointmentBookingModal consultant={rebookAppointment.counselor}
           initialDate={rebookAppointment.next_availability?.date}
           onClose={() => { setRebookAppointment(null); void fetchAppointments(); }} />, document.body)}
         {emergencyAppointment && createPortal(<PatientEmergencyModal appointment={emergencyAppointment} token={token}

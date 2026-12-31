@@ -1,5 +1,6 @@
 import useConsultationSession from '../../../common/session/useConsultationSession';
 import SessionBar from '../../../common/session/SessionBar';
+import { areCallsClosed } from '../../../common/session/sessionState';
 import SessionTimePrompt from '../../../common/session/SessionTimePrompt';
 import { askSessionDetails } from '../../../common/session/SessionRequestDialog';
 import { subscribeSocketRefresh } from "../../../../hooks/useSocketRefresh";
@@ -192,7 +193,7 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
   const { session, reload: reloadSession, complete: completeSession, continuePerMinute } = useConsultationSession(peerCounselorId);
   // Only a known closed session blocks the conversation.
   const sessionClosed = Boolean(session) && !session.open && session.status !== "pending";
-  const callsClosed = Boolean(session) && !session.open;
+  const callsClosed = areCallsClosed(session);
   const composerLocked = chatBlocked || sessionClosed;
 
   const handleCompleteSession = async () => {
@@ -201,11 +202,10 @@ const ChatBox = ({ manageIncomingCalls = true, embedded = false, conversation = 
   };
   const handleRequestSession = async () => {
     try {
-      const details = await askSessionDetails(peerCounselorId, currentCounselor || {}, { allowRenew: true });
+      const details = await askSessionDetails(peerCounselorId, currentCounselor || {});
       if (!details) return;
       const token = localStorage.getItem("token") || localStorage.getItem("accessToken");
-      const renew = Boolean(session?.canRenew);
-      await axios.post(`${API_BASE_URL}/api/chat/${renew ? `session/${peerCounselorId}/renew` : "start"}`, { counselorId: peerCounselorId, ...details },
+      await axios.post(`${API_BASE_URL}/api/chat/start`, { counselorId: peerCounselorId, ...details },
         { headers: { Authorization: `Bearer ${token}` } });
       await fetchMessagesFromAPI({ forceRefresh: true });
     } catch (error) {

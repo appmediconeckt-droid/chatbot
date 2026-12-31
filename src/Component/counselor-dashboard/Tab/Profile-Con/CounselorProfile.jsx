@@ -1,4 +1,4 @@
-import { SESSION_MINUTES, minuteRateOf, providerMinutes } from '../../../common/session/sessionState';
+import { SESSION_MINUTES, providerMinutes } from '../../../common/session/sessionState';
 import { phoneCountryLabel } from '../../../../utils/phoneCountries.js';
 import { phoneCountryForLocation } from '../../../../utils/locationApi.js';
 import LocationSelect from '../../../common/LocationSelect.jsx';
@@ -40,6 +40,9 @@ import {
 } from 'react-icons/fa';
 
 // Unique class name prefix to avoid conflicts
+// A professional sells 45 and 60 minutes; this is the length that is not the standard one.
+const otherMinutes = minutes => SESSION_MINUTES.find(value => value !== Number(minutes));
+
 const COUNSELOR_PROFILE_CLASS = 'counselor-profile-container';
 
 const ACTIVE_CHAT_STATUSES = new Set(['active', 'accepted', 'ongoing']);
@@ -145,8 +148,7 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
         consultationFee: "",
         sessionMinutes: 60,
         freeSessionEnabled: false,
-        perMinuteEnabled: false,
-        perMinuteRate: '',
+        otherDurationPrice: '',
         education: '',
         email: '',
         phoneNumber: '',
@@ -329,8 +331,8 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                     consultationFee: userData.consultationFee ?? "",
                     sessionMinutes: providerMinutes(userData),
                     freeSessionEnabled: Boolean(userData.freeSessionEnabled),
-                    perMinuteEnabled: Boolean(userData.perMinuteEnabled),
-                    perMinuteRate: userData.perMinuteRate ?? '',
+                    durationPrices: userData.durationPrices || {},
+                    otherDurationPrice: userData.durationPrices?.[otherMinutes(providerMinutes(userData))] ?? '',
                     consultationCurrency: userData.consultationCurrency,
                     education: userData.education || userData.qualification || '',
                     professionalCategory: userData.professionalCategory || '',
@@ -1049,11 +1051,10 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
             if (!validFee(editedData.consultationFee, consultationCurrency)) throw new Error('Enter a valid session fee for your profile country.');
             formData.append('consultationFee', Number(editedData.consultationFee));
             formData.append('sessionMinutes', editedData.sessionMinutes);
-            const minuteRate = String(editedData.perMinuteRate ?? '').trim();
-            if (minuteRate && (!validFee(minuteRate, consultationCurrency) || Number(minuteRate) <= 0)) throw new Error('Enter a per-minute price above zero, or leave it empty.');
+            const otherPrice = String(editedData.otherDurationPrice ?? '').trim();
+            if (otherPrice && (!validFee(otherPrice, consultationCurrency) || Number(otherPrice) <= 0)) throw new Error(`Enter a price above zero for ${otherMinutes(editedData.sessionMinutes)} minutes, or leave it empty.`);
             formData.append('freeSessionEnabled', Boolean(editedData.freeSessionEnabled));
-            formData.append('perMinuteEnabled', Boolean(editedData.perMinuteEnabled));
-            formData.append('perMinuteRate', minuteRate);
+            formData.append('otherDurationPrice', otherPrice);
             formData.append('consultationCurrency', consultationCurrency);
             formData.append('experience', editedData.experience.toString());
             formData.append('location', editedData.location);
@@ -1927,13 +1928,12 @@ const CounselorProfile = ({ initialEditing = false, onRequestClose, onSaved, cur
                         </div> : <p><strong>{formatFee(counselor?.consultationFee ?? 0, feeCurrency(counselor))}</strong> for {providerMinutes(counselor)} minutes</p>}
                         <p>One fee covers chat, voice and video. The user can use any of them until the session time is used up.</p>
                         {isEditing ? <div className="consultation-plans">
-                            <label><input type="checkbox" checked={Boolean(editedData.freeSessionEnabled)} onChange={e => handleInputChange('freeSessionEnabled', e.target.checked)} /><span><strong>Free</strong> – one free {editedData.sessionMinutes} minute session for each new user</span></label>
+                            <label><input type="checkbox" checked={Boolean(editedData.freeSessionEnabled)} onChange={e => handleInputChange('freeSessionEnabled', e.target.checked)} /><span><strong>Free</strong> – a free {editedData.sessionMinutes} minute session for users who have not used their one free session yet</span></label>
                             <label><input type="checkbox" checked disabled readOnly /><span><strong>Standard</strong> – the fixed session fee above</span></label>
-                            <label><input type="checkbox" checked={Boolean(editedData.perMinuteEnabled)} onChange={e => handleInputChange('perMinuteEnabled', e.target.checked)} /><span><strong>Flexible</strong> – no fixed fee, the user pays per minute</span></label>
-                            <label className="consultation-plans__rate">Price per minute<input className={`${COUNSELOR_PROFILE_CLASS}__input`} type="number" min="0" step="any" value={editedData.perMinuteRate ?? ''} onChange={e => handleInputChange('perMinuteRate', e.target.value)} placeholder={editedData.consultationFee ? `${minuteRateOf({ ...editedData, perMinuteRate: '' })} (session fee ÷ minutes)` : 'Session fee ÷ minutes'} /></label>
-                        </div> : <p>Plans: {[counselor?.freeSessionEnabled && 'Free (1 session)', 'Standard', counselor?.perMinuteEnabled && 'Flexible'].filter(Boolean).join(', ')}. Price per minute: <strong>{formatFee(minuteRateOf(counselor), feeCurrency(counselor))}</strong></p>}
-                        <p>The price per minute is also used when a user continues after the session time is over.</p>
-                        <p role="status">Fee review: {counselor?.feeReview?.status || 'pending'}. Your fee, price per minute, session time and location are reviewed by the admin before your profile is visible to users.{counselor?.feeReview?.note ? ` Admin note: ${counselor.feeReview.note}` : ''}</p>
+                            <label className="consultation-plans__rate">Price for {otherMinutes(editedData.sessionMinutes)} minutes (optional)<input className={`${COUNSELOR_PROFILE_CLASS}__input`} type="number" min="0" step="any" value={editedData.otherDurationPrice ?? ''} onChange={e => handleInputChange('otherDurationPrice', e.target.value)} placeholder={`Leave empty to offer only ${editedData.sessionMinutes} minutes`} /></label>
+                        </div> : <p>Plans: {[counselor?.freeSessionEnabled && 'Free (1 session)', 'Standard'].filter(Boolean).join(', ')}.{Number(counselor?.durationPrices?.[otherMinutes(providerMinutes(counselor))]) > 0 && <> {otherMinutes(providerMinutes(counselor))} minutes: <strong>{formatFee(counselor.durationPrices[otherMinutes(providerMinutes(counselor))], feeCurrency(counselor))}</strong></>}</p>}
+                        <p>The user pays once when booking. Minutes that are not used stay with the user for another appointment with you.</p>
+                        <p role="status">Fee review: {counselor?.feeReview?.status || 'pending'}. Your prices, session time and location are reviewed by the admin before your profile is visible to users.{counselor?.feeReview?.note ? ` Admin note: ${counselor.feeReview.note}` : ''}</p>
                         {counselor?.feeReview?.marketMin != null && counselor?.feeReview?.marketMax != null && <p>Admin-reviewed market range: {formatFee(counselor.feeReview.marketMin, feeCurrency(counselor))} – {formatFee(counselor.feeReview.marketMax, feeCurrency(counselor))}</p>}
                     </div>
                     {/* Experience */}
